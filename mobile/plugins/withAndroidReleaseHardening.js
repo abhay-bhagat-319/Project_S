@@ -8,22 +8,20 @@ const fs = require('fs');
 const path = require('path');
 
 const ABI_SPLITS_MARKER = '// [project_s] ABI splits (opt-in via -PenableAbiSplits=true)';
-const VERSION_CODE_MARKER = '// [project_s] Monotonic semantic versionCode';
+const VERSION_CODE_MARKER = '// [project_s] Semantic versionCode:';
 const PROGUARD_MARKER = '# [project_s] R8 keep rules';
 
-const VERSION_CODE_HELPER_BLOCK = `
-${VERSION_CODE_MARKER}
-def computeSemanticVersionCode = { String rawVer ->
-    def core = (rawVer ?: "1.0.0").replaceFirst(/^v/i, "").split("-")[0]
-    def parts = core.tokenize(".").collect { part ->
-        try { part.toInteger() } catch (Exception ignored) { 0 }
-    }
-    def major = parts.size() > 0 ? parts[0] : 1
-    def minor = parts.size() > 1 ? parts[1] : 0
-    def patch = parts.size() > 2 ? parts[2] : 0
-    return Math.max(1, (major * 10000) + (minor * 100) + patch)
+function computeSemanticVersionCode(rawVer) {
+  const core = String(rawVer || '1.0.0').replace(/^v/i, '').split('-')[0];
+  const parts = core.split('.').map((p) => {
+    const parsed = parseInt(p, 10);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  });
+  const major = parts[0] ?? 1;
+  const minor = parts[1] ?? 0;
+  const patch = parts[2] ?? 0;
+  return Math.max(1, major * 10000 + minor * 100 + patch);
 }
-`;
 
 const ABI_SPLITS_BLOCK = `
     ${ABI_SPLITS_MARKER}
@@ -103,18 +101,12 @@ const withAndroidReleaseHardening = (config) => {
     let contents = config.modResults.contents;
 
     if (!contents.includes(VERSION_CODE_MARKER)) {
-      const androidBlockMatch = contents.match(/android\s*\{/);
-      if (androidBlockMatch && androidBlockMatch.index !== undefined) {
-        contents =
-          contents.slice(0, androidBlockMatch.index) +
-          VERSION_CODE_HELPER_BLOCK +
-          '\n' +
-          contents.slice(androidBlockMatch.index);
-      }
+      const targetVersion = config.version || '1.0.0';
+      const semanticCode = computeSemanticVersionCode(targetVersion);
       contents = contents.replace(
-        /versionCode\s+\d+\s*\n(\s*versionName\s+"([^"]+)")/,
-        (_match, versionNameLine, verStr) =>
-          `versionCode computeSemanticVersionCode("${verStr}")\n${versionNameLine}`
+        /(versionCode\s+\d+)(\s*\n\s*versionName\s+"[^"]+")/,
+        (_match, _versionCodeLine, versionNameLine) =>
+          `versionCode ${semanticCode} ${VERSION_CODE_MARKER} ${targetVersion}${versionNameLine}`
       );
     }
 

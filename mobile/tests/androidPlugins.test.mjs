@@ -158,8 +158,9 @@ test('Android config plugins generate valid, idempotent Kotlin, Manifest, Gradle
     assert.equal((mainAppKt.match(/UpdateDownloadHelper\.pruneOnStartupAsync\(this\)/g) || []).length, 1);
 
     const buildGradle = fs.readFileSync(path.join(androidApp, 'build.gradle'), 'utf8');
-    assert.equal((buildGradle.match(/computeSemanticVersionCode/g) || []).length >= 2, true);
-    assert.match(buildGradle, /versionCode computeSemanticVersionCode\("1\.3\.6"\)/);
+    assert.equal((buildGradle.match(/\[project_s\] Semantic versionCode:/g) || []).length, 1);
+    assert.match(buildGradle, /versionCode 10306 \/\/ \[project_s\] Semantic versionCode: 1\.3\.6/);
+    assert.equal(buildGradle.includes('def computeSemanticVersionCode'), false);
 
     const proguardTxt = fs.readFileSync(path.join(androidApp, 'proguard-rules.pro'), 'utf8');
     assert.match(proguardTxt, /-keep class com\.iiserb\.project_s\.IiserbTrustManager \{ \*; \}/);
