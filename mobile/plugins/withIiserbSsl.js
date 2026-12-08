@@ -82,6 +82,26 @@ const withIiserbSsl = (config) => {
 `;
       fs.writeFileSync(path.join(resXmlDir, 'network_security_config.xml'), networkSecurityConfigContent);
 
+      // --- DEBUG-ONLY network_security_config.xml ---
+      // Android's android:networkSecurityConfig overrides debug/AndroidManifest.xml's usesCleartextTraffic="true".
+      // Provide a debug variant overlay so Metro (http://localhost:8081 / LAN IP) works in dev builds
+      // without weakening release builds.
+      const debugResXmlDir = path.join(projectRoot, 'android', 'app', 'src', 'debug', 'res', 'xml');
+      if (!fs.existsSync(debugResXmlDir)) {
+        fs.mkdirSync(debugResXmlDir, { recursive: true });
+      }
+      const debugNetworkSecurityConfigContent = `<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
+`;
+      fs.writeFileSync(path.join(debugResXmlDir, 'network_security_config.xml'), debugNetworkSecurityConfigContent);
+
       // Package directory
       const packageDir = path.join(androidAppDir, 'java', 'com', 'iiserb', 'project_s');
       if (!fs.existsSync(packageDir)) {

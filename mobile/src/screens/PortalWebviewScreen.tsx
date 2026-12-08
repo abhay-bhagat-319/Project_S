@@ -64,7 +64,7 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
   onClearTargetUrl,
 }, ref) {
   const insets = useSafeAreaInsets();
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<any>(null);
   const initialUri = targetUrl && isAllowedIiserbUrl(targetUrl) ? targetUrl : DEFAULT_URL;
   const [initialSource] = useState({ uri: initialUri });
   const [currentUrl, setCurrentUrl] = useState<string>(initialUri);
@@ -364,11 +364,11 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
             setLoading(true);
             setProgress(0.1);
           }}
-          onLoadProgress={({ nativeEvent }) => setProgress(nativeEvent.progress)}
+          onLoadProgress={({ nativeEvent }: { nativeEvent: { progress: number } }) => setProgress(nativeEvent.progress)}
           onLoadEnd={handleLoadEnd}
           onError={handleError}
           onHttpError={handleHttpError}
-          onRenderProcessGone={() => {
+          onRenderProcessGone={(): boolean => {
             setIsCampusError(true);
             return true;
           }}

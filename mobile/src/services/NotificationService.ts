@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
+import * as Application from 'expo-application';
 
 const UPDATE_NOTIFICATION_CHANNEL_ID = 'app-updates';
 const UPDATE_NOTIFICATION_ID = 'project-s-app-update';
@@ -26,7 +27,8 @@ export class NotificationService {
   public static isSupported(): boolean {
     const isExpoGo =
       Constants.appOwnership === 'expo' ||
-      Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+      Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+      Application.applicationId === 'host.exp.exponent';
     return !isExpoGo;
   }
 
