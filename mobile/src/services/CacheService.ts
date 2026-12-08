@@ -46,10 +46,7 @@ export interface ReportItem {
 
 export interface CourseMarkItem {
   componentName: string;
-  maxMarks: number;
-  scoredMarks?: number;
-  weightage?: string;
-  grade?: string;
+  value: string;
   remarks?: string;
 }
 
@@ -57,10 +54,62 @@ export interface CourseMarksData {
   courseCode: string;
   courseTitle?: string;
   components: CourseMarkItem[];
-  totalScore?: number;
-  totalMax?: number;
-  grade?: string;
   lastUpdated?: string;
+  emptyMessage?: string;
+}
+
+export interface TimetableEntry {
+  id: string;
+  dayIndex: number;
+  startMinutes: number;
+  endMinutes: number;
+  courseCode: string;
+  courseTitle: string;
+  room?: string;
+  slotName?: string;
+  type: 'class' | 'break' | 'custom';
+  color?: string;
+  source: 'shiksha' | 'default' | 'user';
+}
+
+export interface UnslottedCourse {
+  courseCode: string;
+  courseTitle: string;
+}
+
+export interface TimetableData {
+  semester: string;
+  fetchedAt: string;
+  baselineSignature: string;
+  baselineEntries: TimetableEntry[];
+  entries: TimetableEntry[];
+  unslottedCourses: UnslottedCourse[];
+  hasCustomEdits: boolean;
+}
+
+export const DEFAULT_TIMETABLE_PALETTE = [
+  '#8B78FF',
+  '#60CC77',
+  '#F99FC6',
+  '#38BDF8',
+  '#FBBF24',
+  '#FB7185',
+  '#A78BFA',
+  '#34D399',
+];
+
+export function buildDefaultLunchEntries(): TimetableEntry[] {
+  return [0, 1, 2, 3, 4].map((dayIndex) => ({
+    id: `default_lunch_${dayIndex}`,
+    dayIndex,
+    startMinutes: 13 * 60,
+    endMinutes: 14 * 60,
+    courseCode: 'LUNCH',
+    courseTitle: 'Lunch Break',
+    type: 'break',
+    color: '#FBBF24',
+    source: 'default',
+  }));
 }
 
 const KEY_PROFILE_DATA = 'shiksha_cache_profile';
@@ -69,6 +118,7 @@ const KEY_COURSES_DATA = 'shiksha_cache_courses';
 const KEY_COURSE_DETAILS = 'shiksha_cache_course_details';
 const KEY_COURSE_MARKS_PREFIX = 'shiksha_cache_marks_';
 const KEY_REPORTS_DATA = 'shiksha_cache_reports';
+const KEY_TIMETABLE_DATA = 'shiksha_cache_timetable';
 const KEY_LAST_SYNC_TIME = 'shiksha_last_sync_time';
 
 export interface ProfileData {
@@ -196,6 +246,19 @@ export const CacheService = {
     return raw ? JSON.parse(raw) : null;
   },
 
+  async cacheTimetableData(data: TimetableData): Promise<void> {
+    await AsyncStorage.setItem(KEY_TIMETABLE_DATA, JSON.stringify(data));
+  },
+
+  async getCachedTimetableData(): Promise<TimetableData | null> {
+    try {
+      const raw = await AsyncStorage.getItem(KEY_TIMETABLE_DATA);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  },
+
   /**
    * Save the last successful sync time
    */
@@ -299,6 +362,7 @@ export const CacheService = {
       KEY_COURSES_DATA,
       KEY_COURSE_DETAILS,
       KEY_REPORTS_DATA,
+      KEY_TIMETABLE_DATA,
       KEY_LAST_SYNC_TIME,
       'project_s_academic_docs_metadata_v1',
     ];

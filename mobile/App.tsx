@@ -11,7 +11,7 @@ import PagerView from 'react-native-pager-view';
 
 import { Theme } from './src/Theme';
 import { SecureStorageService } from './src/services/SecureStorageService';
-import { CacheService, ProfileData, AttendanceData, CourseDetail } from './src/services/CacheService';
+import { CacheService, ProfileData, AttendanceData, CourseDetail, TimetableData } from './src/services/CacheService';
 import { ScraperService } from './src/services/ScraperService';
 import { ReportsService } from './src/services/ReportsService';
 import { SessionLifecycleManager } from './src/services/SessionLifecycleManager';
@@ -26,6 +26,7 @@ import PortalWebviewScreen, { PortalWebviewHandle } from './src/screens/PortalWe
 import SettingsScreen from './src/screens/SettingsScreen';
 import AcademicSchedulesScreen from './src/screens/AcademicSchedulesScreen';
 import ReportsScreen from './src/screens/ReportsScreen';
+import TimetableScreen from './src/screens/TimetableScreen';
 import UpdateModal from './src/screens/UpdateModal';
 import BackgroundDownloadPill from './src/components/BackgroundDownloadPill';
 import { UpdateService, UpdateInfo } from './src/services/UpdateService';
@@ -67,15 +68,16 @@ function AppContent() {
     Portal: 0,
     Settings: 0,
   });
-  const [subScreen, setSubScreen] = useState<'academic_schedules' | 'reports' | null>(null);
+  const [subScreen, setSubScreen] = useState<'academic_schedules' | 'reports' | 'timetable' | null>(null);
   const pagerRef = useRef<PagerView>(null);
-  const blurTargetRef = useRef<View>(null);
+  const blurTargetRef = useRef<React.ComponentRef<typeof BlurTargetView>>(null);
 
   // Scraped Data
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [attendanceData, setAttendanceData] = useState<AttendanceData | null>(null);
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseDetails, setCourseDetails] = useState<Record<string, CourseDetail>>({});
+  const [timetableData, setTimetableData] = useState<TimetableData | null>(null);
 
   // Sync States
   const [syncActive, setSyncActive] = useState(false);
@@ -268,6 +270,7 @@ function AppContent() {
     const cachedAttendance = await CacheService.getCachedAttendanceData();
     const cachedCourses = await CacheService.getCachedCoursesData();
     const cachedDetails = await CacheService.getCachedCourseDetails();
+    const cachedTimetable = await CacheService.getCachedTimetableData();
 
     if (cachedProfile) {
       setProfileData(cachedProfile);
@@ -294,6 +297,9 @@ function AppContent() {
     }
     if (cachedDetails) {
       setCourseDetails(cachedDetails);
+    }
+    if (cachedTimetable) {
+      setTimetableData(cachedTimetable);
     }
 
     setAppState('LOGGED_IN');
@@ -367,6 +373,9 @@ function AppContent() {
           setCourseDetails((prev) => ({ ...prev, ...result.courseDetails }));
         }
         setAttendanceData(result.attendance);
+        if (result.timetable) {
+          setTimetableData(result.timetable);
+        }
       }
     } catch (httpErr: any) {
       console.warn(`[startSync] Direct HTTP sync for scope [${scope}] failed:`, httpErr);
@@ -409,18 +418,8 @@ function AppContent() {
     }
   };
 
-  const handleRefreshMarks = async (courseCode: string): Promise<any> => {
-    try {
-      const fresh = await HttpPortalClient.syncCourses();
-      setCourses(fresh.courses);
-      if (fresh.courseDetails) {
-        setCourseDetails((prev) => ({ ...prev, ...fresh.courseDetails }));
-        return fresh.courseDetails[courseCode] || null;
-      }
-    } catch (e) {
-      console.warn(`Failed to refresh marks for ${courseCode}:`, e);
-    }
-    return null;
+  const handleRefreshMarks = async (courseCode: string) => {
+    return HttpPortalClient.getCourseMarks(courseCode);
   };
 
   // Top level state callbacks
@@ -465,6 +464,7 @@ function AppContent() {
     setAttendanceData(null);
     setCourses([]);
     setCourseDetails({});
+    setTimetableData(null);
     setCredentials(null);
     setSubScreen(null);
     setActiveTab('Profile');
@@ -525,24 +525,24 @@ function AppContent() {
         <LoginScreen onSuccess={handleLoginSuccess} />
       ) : (
         <View style={[styles.container, { paddingTop: insets.top }]}>
-          <StatusBar barStyle="light-content" backgroundColor={Theme.colors.background} />
-
-          {/* Top Header */}
-          {!subScreen && (
-            <View style={styles.header}>
-              <Text style={styles.headerTitle}>
-                {activeTab === 'Courses' ? 'My Courses' : activeTab === 'Portal' ? 'Shiksha Portal' : activeTab}
-              </Text>
-              {syncActive && (
-                <View style={styles.syncSpinner}>
-                  <SyncProgressIndicator size={24} />
-                </View>
-              )}
-            </View>
-          )}
+          <StatusBar barStyle="light-content" />
 
           {/* Screen Content Area with Native Gesture PagerView & Blur Target */}
           <BlurTargetView ref={blurTargetRef} style={styles.content}>
+            {/* Top Header (kept inside BlurTargetView so BlurTargetView bounds stay constant across subScreens) */}
+            {!subScreen && (
+              <View style={styles.header}>
+                <Text style={styles.headerTitle}>
+                  {activeTab === 'Courses' ? 'My Courses' : activeTab === 'Portal' ? 'Shiksha Portal' : activeTab}
+                </Text>
+                {syncActive && (
+                  <View style={styles.syncSpinner}>
+                    <SyncProgressIndicator size={24} />
+                  </View>
+                )}
+              </View>
+            )}
+
             {/*
           Native hardware-accelerated horizontal swipe pager.
           - offscreenPageLimit: 4 keeps all tab views mounted to eliminate pop-in and preserve scroll positions
@@ -569,12 +569,26 @@ function AppContent() {
                     onRefreshPortal={() => startSync('REPORTS', undefined, true)}
                     isSyncing={syncActive && syncScope === 'REPORTS'}
                   />
+                ) : subScreen === 'timetable' ? (
+                  <TimetableScreen
+                    timetableData={timetableData}
+                    attendanceData={attendanceData}
+                    courses={courses}
+                    onTimetableChange={setTimetableData}
+                    onRefresh={async () => {
+                      const fresh = await HttpPortalClient.syncTimetable();
+                      setTimetableData(fresh);
+                      return fresh;
+                    }}
+                    onBack={() => setSubScreen(null)}
+                  />
                 ) : (
                   <DashboardScreen
                     profileData={profileData}
                     onNavigateToTab={(tab) => handleTabPress(tab as TabName)}
                     onOpenAcademicSchedules={() => setSubScreen('academic_schedules')}
                     onOpenReports={() => setSubScreen('reports')}
+                    onOpenTimetable={() => setSubScreen('timetable')}
                     onRefresh={() => handleManualRefresh('PROFILE')}
                     refreshing={refreshing && syncScope === 'PROFILE'}
                   />
@@ -624,6 +638,7 @@ function AppContent() {
                     setAttendanceData(null);
                     setCourses([]);
                     setCourseDetails({});
+                    setTimetableData(null);
                     startSync('ALL', undefined, true);
                   }}
                   hasUpdate={!!updateInfo?.hasUpdate}

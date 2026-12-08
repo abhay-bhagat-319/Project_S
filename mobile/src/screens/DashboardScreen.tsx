@@ -16,6 +16,7 @@ interface DashboardScreenProps {
   onNavigateToTab?: (tab: 'Profile' | 'Attendance' | 'Courses' | 'Portal' | 'Settings') => void;
   onOpenAcademicSchedules?: () => void;
   onOpenReports?: () => void;
+  onOpenTimetable?: () => void;
   onRefresh?: () => Promise<void>;
   refreshing?: boolean;
 }
@@ -25,6 +26,7 @@ export default function DashboardScreen({
   onNavigateToTab,
   onOpenAcademicSchedules,
   onOpenReports,
+  onOpenTimetable,
   onRefresh,
   refreshing = false,
 }: DashboardScreenProps) {
@@ -194,14 +196,14 @@ export default function DashboardScreen({
           </View>
         </TouchableOpacity>
 
-        {/* Timetable (Placeholder) */}
+        {/* Timetable */}
         <TouchableOpacity
           style={styles.quickActionTile}
-          activeOpacity={0.7}
-          onPress={() => Alert.alert('Timetable', 'My Timetable slot view will be available in the upcoming update!')}
+          activeOpacity={0.75}
+          onPress={() => onOpenTimetable && onOpenTimetable()}
         >
           <View style={styles.quickActionIconContainer}>
-            <Table weight="duotone" size={26} color={Theme.colors.textSecondary} />
+            <Table weight="duotone" size={26} color={Theme.colors.lavender} />
           </View>
           <View style={styles.quickActionLabelContainer}>
             <Text
@@ -212,9 +214,6 @@ export default function DashboardScreen({
             >
               Timetable
             </Text>
-          </View>
-          <View style={styles.soonPill}>
-            <Text style={styles.soonPillText}>Soon</Text>
           </View>
         </TouchableOpacity>
 

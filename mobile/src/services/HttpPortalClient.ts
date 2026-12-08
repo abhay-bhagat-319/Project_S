@@ -9,6 +9,13 @@ import {
   ProfileData,
   Course,
   CourseDetail,
+  CourseMarkItem,
+  CourseMarksData,
+  TimetableData,
+  TimetableEntry,
+  UnslottedCourse,
+  DEFAULT_TIMETABLE_PALETTE,
+  buildDefaultLunchEntries,
 } from './CacheService';
 import { HtmlParser } from '../utils/htmlParser';
 
@@ -1232,6 +1239,79 @@ export class HttpPortalClient {
   }
 
   /**
+   * Fetches component-wise evaluation marks from /secure/studentMyCourseInSpreadsheetdb
+   */
+  public static async getCourseMarks(
+    courseCode: string,
+    courseTitle?: string
+  ): Promise<CourseMarksData> {
+    const code = (courseCode || '').trim().toUpperCase();
+    if (!code) {
+      return { courseCode: '', courseTitle, components: [] };
+    }
+
+    const response = await this.postJson<{
+      status?: string;
+      msg?: string;
+      data?: Record<string, { val?: unknown; remark?: unknown } | unknown>;
+    }>(
+      '/secure/studentMyCourseInSpreadsheetdb',
+      { courseId: code },
+      { timeoutMs: 8000 }
+    );
+
+    const resData = response.data;
+    if (resData?.status === 'ok' && resData.data && typeof resData.data === 'object') {
+      const components: CourseMarkItem[] = [];
+      for (const [rawKey, rawEntry] of Object.entries(resData.data)) {
+        const componentName = HtmlParser.stripHtml(rawKey);
+        if (!componentName) continue;
+
+        const isObj = rawEntry !== null && typeof rawEntry === 'object';
+        const rawVal = isObj ? (rawEntry as { val?: unknown }).val : rawEntry;
+        const rawRemark = isObj ? (rawEntry as { remark?: unknown }).remark : '';
+
+        const value =
+          rawVal !== undefined && rawVal !== null
+            ? HtmlParser.stripHtml(String(rawVal))
+            : '';
+        const remarks =
+          rawRemark !== undefined && rawRemark !== null
+            ? HtmlParser.stripHtml(String(rawRemark))
+            : '';
+
+        components.push({
+          componentName,
+          value: value || '—',
+          remarks: remarks || undefined,
+        });
+      }
+
+      const result: CourseMarksData = {
+        courseCode: code,
+        courseTitle,
+        components,
+        lastUpdated: new Date().toISOString(),
+      };
+
+      if (components.length > 0) {
+        await CacheService.cacheCourseMarks(code, result);
+      }
+      return result;
+    }
+
+    return {
+      courseCode: code,
+      courseTitle,
+      components: [],
+      emptyMessage:
+        typeof resData?.msg === 'string' && resData.msg.trim()
+          ? HtmlParser.stripHtml(resData.msg)
+          : undefined,
+    };
+  }
+
+  /**
    * Fetches registered courses list and course details from /secure/studentMyCourses
    */
   public static async getCourses(): Promise<{
@@ -1296,7 +1376,202 @@ export class HttpPortalClient {
   }
 
   /**
-   * Performs an instant complete portal sync of Profile, Courses, Attendance, and Reports
+   * Parses Shiksha /secure/studentClassTimeTable HTML into structured TimetableEntries,
+   * semester label, and unslotted courses (e.g. labs).
+   */
+  public static parseTimetableFromHtml(html: string): {
+    semester: string;
+    slottedEntries: TimetableEntry[];
+    unslottedCourses: UnslottedCourse[];
+  } {
+    const noCommentsHtml = html.replace(/<!--[\s\S]*?-->/g, '');
+
+    // 1. Extract semester string (e.g. "2026-2027-1")
+    const semMatch = noCommentsHtml.match(
+      /My\s+Time\s+Table\s+for\s+([^\s<]+)\s+Semester/i
+    );
+    const semester = semMatch ? semMatch[1].trim() : '';
+
+    // 2. Parse time columns from table headers (fallback to standard 9-period IISERB schedule)
+    const parseTimeTo24hMinutes = (timeStr: string): number => {
+      const [hRaw, mRaw] = timeStr.split(':').map((n) => parseInt(n, 10));
+      const hour = Number.isFinite(hRaw) ? (hRaw < 8 ? hRaw + 12 : hRaw) : 9;
+      const min = Number.isFinite(mRaw) ? mRaw : 0;
+      return hour * 60 + min;
+    };
+
+    const parsedPeriods: Array<{ startMinutes: number; endMinutes: number }> = [];
+    const printSectionMatch = noCommentsHtml.match(/<div[^>]*id=["']printIt["'][^>]*>([\s\S]*?)<\/table>/i);
+    const tableHtml = printSectionMatch ? printSectionMatch[1] : noCommentsHtml;
+    const thRegex = /<th[^>]*>([\s\S]*?)<\/th>/gi;
+    let thMatch: RegExpExecArray | null;
+    while ((thMatch = thRegex.exec(tableHtml)) !== null) {
+      const text = HtmlParser.stripHtml(thMatch[1]);
+      const timeRange = text.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/);
+      if (timeRange) {
+        const startMinutes = parseTimeTo24hMinutes(timeRange[1]);
+        let endMinutes = parseTimeTo24hMinutes(timeRange[2]);
+        if (endMinutes <= startMinutes) endMinutes += 12 * 60;
+        parsedPeriods.push({ startMinutes, endMinutes });
+      }
+    }
+
+    const periods =
+      parsedPeriods.length >= 5
+        ? parsedPeriods
+        : [
+            { startMinutes: 9 * 60, endMinutes: 9 * 60 + 55 },
+            { startMinutes: 10 * 60, endMinutes: 10 * 60 + 55 },
+            { startMinutes: 11 * 60, endMinutes: 11 * 60 + 55 },
+            { startMinutes: 12 * 60, endMinutes: 12 * 60 + 55 },
+            { startMinutes: 14 * 60, endMinutes: 14 * 60 + 55 },
+            { startMinutes: 15 * 60, endMinutes: 15 * 60 + 55 },
+            { startMinutes: 16 * 60, endMinutes: 16 * 60 + 55 },
+            { startMinutes: 17 * 60, endMinutes: 17 * 60 + 55 },
+            { startMinutes: 18 * 60, endMinutes: 18 * 60 + 55 },
+          ];
+
+    // 3. Parse ng-init="init('[...]', ...)" JSON payload
+    const slottedEntries: TimetableEntry[] = [];
+    const initMatch = noCommentsHtml.match(/ng-init\s*=\s*"init\(\s*'([^']*)'/i) ||
+      noCommentsHtml.match(/ng-init\s*=\s*'init\(\s*"([^"]*)"/i);
+
+    if (initMatch && initMatch[1]) {
+      const decodedJson = initMatch[1]
+        .replace(/&#34;|&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>');
+
+      try {
+        const rawItems = JSON.parse(decodedJson);
+        if (Array.isArray(rawItems)) {
+          const courseColorMap: Record<string, string> = {};
+          let colorIdx = 0;
+
+          for (const item of rawItems) {
+            const courseCode = String(item?.course || '').trim().toUpperCase();
+            const courseTitle = HtmlParser.stripHtml(String(item?.cname || courseCode));
+            const room = HtmlParser.stripHtml(String(item?.class || ''));
+            const slotName = String(item?.slotName || '').trim();
+            const slotIds: number[] = Array.isArray(item?.slot) ? item.slot : [];
+
+            if (!courseCode || slotIds.length === 0) continue;
+
+            if (!courseColorMap[courseCode]) {
+              courseColorMap[courseCode] =
+                DEFAULT_TIMETABLE_PALETTE[colorIdx % DEFAULT_TIMETABLE_PALETTE.length];
+              colorIdx++;
+            }
+
+            const periodCount = periods.length;
+            for (const rawId of slotIds) {
+              const slotId = Number(rawId);
+              if (!Number.isFinite(slotId) || slotId < 1) continue;
+              const dayIndex = Math.floor((slotId - 1) / periodCount);
+              const periodIndex = (slotId - 1) % periodCount;
+              if (dayIndex < 0 || dayIndex > 6) continue;
+              const period = periods[periodIndex];
+              if (!period) continue;
+
+              slottedEntries.push({
+                id: `shiksha_${courseCode}_${slotId}`,
+                dayIndex,
+                startMinutes: period.startMinutes,
+                endMinutes: period.endMinutes,
+                courseCode,
+                courseTitle,
+                room: room || undefined,
+                slotName: slotName || undefined,
+                type: 'class',
+                color: courseColorMap[courseCode],
+                source: 'shiksha',
+              });
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('[HttpPortalClient] Failed to parse timetable init JSON:', e);
+      }
+    }
+
+    // 4. Parse Note section for unslotted courses (e.g. Lab courses)
+    const unslottedCourses: UnslottedCourse[] = [];
+    const seenUnslotted = new Set<string>();
+    const unslottedRegex =
+      /Course[\s\S]{0,60}?([A-Z]{2,6}\s*\d{2,4}[A-Z]?)\s*(?:&nbsp;|\s)*:\s*([\s\S]*?)has\s+not\s+been\s+assigned\s+any\s+slot/gi;
+    let unslottedMatch: RegExpExecArray | null;
+    while ((unslottedMatch = unslottedRegex.exec(noCommentsHtml)) !== null) {
+      const courseCode = unslottedMatch[1].replace(/\s+/g, '').toUpperCase();
+      const courseTitle = HtmlParser.stripHtml(unslottedMatch[2]);
+      if (courseCode && !seenUnslotted.has(courseCode)) {
+        seenUnslotted.add(courseCode);
+        unslottedCourses.push({
+          courseCode,
+          courseTitle: courseTitle || courseCode,
+        });
+      }
+    }
+
+    return { semester, slottedEntries, unslottedCourses };
+  }
+
+  /**
+   * Fetches and syncs the student's class timetable from /secure/studentClassTimeTable.
+   * Preserves custom user edits within the same semester; resets automatically on a new semester.
+   */
+  public static async syncTimetable(): Promise<TimetableData> {
+    const response = await this.get<string>('/secure/studentClassTimeTable');
+    const html = response.rawText;
+
+    const { semester, slottedEntries, unslottedCourses } =
+      this.parseTimetableFromHtml(html);
+
+    const baselineEntries: TimetableEntry[] = [
+      ...slottedEntries,
+      ...buildDefaultLunchEntries(),
+    ].sort(
+      (a, b) =>
+        a.dayIndex - b.dayIndex ||
+        a.startMinutes - b.startMinutes ||
+        a.courseCode.localeCompare(b.courseCode)
+    );
+
+    const baselineSignature = JSON.stringify({
+      semester,
+      slotted: slottedEntries
+        .map((e) => `${e.dayIndex}:${e.startMinutes}:${e.courseCode}:${e.room || ''}`)
+        .sort(),
+      unslotted: unslottedCourses.map((u) => u.courseCode).sort(),
+    });
+
+    const cached = await CacheService.getCachedTimetableData();
+    const isNewSemester =
+      !!cached &&
+      semester !== '' &&
+      cached.semester !== '' &&
+      cached.semester !== semester;
+
+    const shouldPreserveCustomEdits =
+      !!cached && cached.hasCustomEdits && !isNewSemester;
+
+    const timetableData: TimetableData = {
+      semester: semester || cached?.semester || '',
+      fetchedAt: new Date().toISOString(),
+      baselineSignature,
+      baselineEntries,
+      entries: shouldPreserveCustomEdits ? cached.entries : baselineEntries,
+      unslottedCourses,
+      hasCustomEdits: shouldPreserveCustomEdits,
+    };
+
+    await CacheService.cacheTimetableData(timetableData);
+    return timetableData;
+  }
+
+  /**
+   * Performs an instant complete portal sync of Profile, Courses, Attendance, Timetable, and Reports
    */
   public static async syncAll(): Promise<{
     profile: ProfileData;
@@ -1304,6 +1579,7 @@ export class HttpPortalClient {
     courseDetails: Record<string, CourseDetail>;
     attendance: AttendanceData;
     reports: ReportItem[];
+    timetable?: TimetableData;
   }> {
     const [profile, coursesResult] = await Promise.all([
       this.syncProfile(),
@@ -1313,15 +1589,29 @@ export class HttpPortalClient {
     const attendance = await this.syncAttendance();
 
     let reports: ReportItem[] = [];
-    try {
-      reports = await this.getStudentReports();
-      if (reports.length > 0) {
-        await CacheService.cacheReportsData(reports);
-      }
-    } catch (e) {
-      console.warn('[HttpPortalClient] Error syncing reports in syncAll:', e);
-      reports = (await CacheService.getCachedReportsData()) || [];
-    }
+    let timetable: TimetableData | undefined;
+
+    await Promise.all([
+      (async () => {
+        try {
+          reports = await this.getStudentReports();
+          if (reports.length > 0) {
+            await CacheService.cacheReportsData(reports);
+          }
+        } catch (e) {
+          console.warn('[HttpPortalClient] Error syncing reports in syncAll:', e);
+          reports = (await CacheService.getCachedReportsData()) || [];
+        }
+      })(),
+      (async () => {
+        try {
+          timetable = await this.syncTimetable();
+        } catch (e) {
+          console.warn('[HttpPortalClient] Error syncing timetable in syncAll:', e);
+          timetable = (await CacheService.getCachedTimetableData()) || undefined;
+        }
+      })(),
+    ]);
 
     await CacheService.setLastSyncTime(Date.now());
 
@@ -1331,6 +1621,7 @@ export class HttpPortalClient {
       courseDetails: coursesResult.courseDetails,
       attendance,
       reports,
+      timetable,
     };
   }
 }

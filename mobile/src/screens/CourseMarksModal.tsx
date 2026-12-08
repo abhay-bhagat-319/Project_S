@@ -10,7 +10,7 @@ import {
   Animated,
   Dimensions,
 } from 'react-native';
-import { ChartBar, X, Wrench, ChartPieSlice } from 'phosphor-react-native';
+import { ChartBar, X, ArrowsClockwise, WifiSlash, ClipboardText } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Theme } from '../Theme';
 import { CacheService, CourseMarksData } from '../services/CacheService';
@@ -25,20 +25,72 @@ interface CourseMarksModalProps {
   onRefreshMarks?: (courseCode: string) => Promise<CourseMarksData | void>;
 }
 
+function formatLastUpdated(iso?: string): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 export default function CourseMarksModal({
   visible,
   courseCode,
   courseTitle,
   onClose,
+  onRefreshMarks,
 }: CourseMarksModalProps) {
   const insets = useSafeAreaInsets();
   const [internalVisible, setInternalVisible] = useState(visible);
+  const [marksData, setMarksData] = useState<CourseMarksData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [offlineError, setOfflineError] = useState<string | null>(null);
+  const activeCodeRef = useRef<string>('');
   const backdropAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
 
+  const fetchLatestMarks = async (code: string, hasCache: boolean) => {
+    if (!onRefreshMarks) return;
+    if (hasCache) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setOfflineError(null);
+
+    try {
+      const fresh = await onRefreshMarks(code);
+      if (activeCodeRef.current !== code) return;
+      if (fresh) {
+        setMarksData(fresh);
+      }
+    } catch (e: any) {
+      if (activeCodeRef.current !== code) return;
+      setOfflineError(
+        e?.message || 'Connect to campus network to fetch latest marks.'
+      );
+    } finally {
+      if (activeCodeRef.current === code) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  };
+
   useEffect(() => {
     if (visible && courseCode) {
+      activeCodeRef.current = courseCode;
       setInternalVisible(true);
+      setMarksData(null);
+      setOfflineError(null);
+      setLoading(true);
+      setRefreshing(false);
+
       backdropAnim.setValue(0);
       slideAnim.setValue(SCREEN_HEIGHT);
       Animated.parallel([
@@ -55,7 +107,19 @@ export default function CourseMarksModal({
           useNativeDriver: true,
         }),
       ]).start();
+
+      (async () => {
+        const cached = await CacheService.getCachedCourseMarks(courseCode);
+        if (activeCodeRef.current !== courseCode) return;
+        const hasCache = !!(cached && cached.components.length > 0);
+        if (hasCache) {
+          setMarksData(cached);
+          setLoading(false);
+        }
+        await fetchLatestMarks(courseCode, hasCache);
+      })();
     } else if (!visible && internalVisible) {
+      activeCodeRef.current = '';
       handleDismiss();
     }
   }, [visible, courseCode]);
@@ -80,6 +144,10 @@ export default function CourseMarksModal({
 
   if (!courseCode || !internalVisible) return null;
 
+  const components = marksData?.components || [];
+  const hasComponents = components.length > 0;
+  const lastUpdatedLabel = formatLastUpdated(marksData?.lastUpdated);
+
   return (
     <Modal
       visible={internalVisible}
@@ -103,7 +171,7 @@ export default function CourseMarksModal({
           style={[
             styles.modalContainer,
             {
-              paddingBottom: Math.max(24, insets.bottom + 16),
+              paddingBottom: Math.max(16, insets.bottom + 8),
               transform: [{ translateY: slideAnim }],
             }
           ]}
@@ -132,25 +200,101 @@ export default function CourseMarksModal({
           {/* Course Title Preview */}
           <Text style={styles.courseTitleText}>{courseTitle}</Text>
 
-          {/* Work in Progress Card */}
-          <View style={styles.placeholderCard}>
-            <View style={styles.wipBadge}>
-              <Wrench weight="duotone" size={14} color="#fef08a" style={{ marginRight: 5 }} />
-              <Text style={styles.wipBadgeText}>Work in Progress</Text>
+          {loading && !hasComponents ? (
+            <View style={styles.placeholderCard}>
+              <ActivityIndicator size="large" color={Theme.colors.primary} />
+              <Text style={styles.placeholderTitle}>Fetching Marks</Text>
+              <Text style={styles.placeholderSubtitle}>
+                Checking Shiksha spreadsheet for {courseCode}...
+              </Text>
             </View>
+          ) : hasComponents ? (
+            <ScrollView
+              style={styles.scrollList}
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.componentsCard}>
+                <View style={styles.cardHeaderRow}>
+                  <Text style={styles.componentsCardTitle}>Uploaded Scores</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    {refreshing && (
+                      <ActivityIndicator size="small" color={Theme.colors.primary} />
+                    )}
+                    {!!lastUpdatedLabel && (
+                      <Text style={styles.lastUpdatedText}>
+                        Updated {lastUpdatedLabel}
+                      </Text>
+                    )}
+                  </View>
+                </View>
 
-            <ChartPieSlice weight="duotone" size={44} color={Theme.colors.primary} style={{ marginVertical: 12 }} />
+                {offlineError && (
+                  <View style={styles.offlineBanner}>
+                    <WifiSlash size={14} color="#fbbf24" style={{ marginRight: 6 }} />
+                    <Text style={styles.offlineBannerText}>
+                      Offline — showing cached marks
+                    </Text>
+                  </View>
+                )}
 
-            <Text style={styles.placeholderTitle}>Assessment Breakdown</Text>
-            <Text style={styles.placeholderSubtitle}>
-              Detailed test scores, mid-sem/end-sem evaluation components, and weightages for {courseCode} are actively being developed for a future release.
-            </Text>
-          </View>
+                {components.map((item, idx) => (
+                  <View
+                    key={`${item.componentName}_${idx}`}
+                    style={[
+                      styles.componentRow,
+                      idx < components.length - 1 && styles.componentRowBorder,
+                    ]}
+                  >
+                    <View style={styles.componentLeft}>
+                      <Text style={styles.componentName}>{item.componentName}</Text>
+                      {!!item.remarks && (
+                        <Text style={styles.componentWeightage}>{item.remarks}</Text>
+                      )}
+                    </View>
+                    <View style={styles.componentRight}>
+                      <Text style={styles.componentScore}>{item.value}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
+          ) : offlineError ? (
+            <View style={styles.placeholderCard}>
+              <WifiSlash weight="duotone" size={40} color="#fbbf24" />
+              <Text style={styles.placeholderTitle}>Campus Network Required</Text>
+              <Text style={styles.placeholderSubtitle}>{offlineError}</Text>
+            </View>
+          ) : (
+            <View style={styles.placeholderCard}>
+              <ClipboardText weight="duotone" size={42} color={Theme.colors.primary} />
+              <Text style={styles.placeholderTitle}>No Marks Uploaded Yet</Text>
+              <Text style={styles.placeholderSubtitle}>
+                {marksData?.emptyMessage ||
+                  `Your instructor hasn't uploaded evaluation marks for ${courseCode} on Shiksha yet.`}
+              </Text>
+            </View>
+          )}
 
-          {/* Dismiss Action Button */}
-          <TouchableOpacity style={styles.actionBtn} onPress={handleDismiss} activeOpacity={0.8}>
-            <Text style={styles.actionBtnText}>Got It</Text>
-          </TouchableOpacity>
+          {/* Full-width Refresh Button */}
+          {onRefreshMarks && (
+            <TouchableOpacity
+              style={[styles.refreshBtn, (loading || refreshing) && { opacity: 0.6 }]}
+              onPress={() => fetchLatestMarks(courseCode, hasComponents)}
+              disabled={loading || refreshing}
+              activeOpacity={0.8}
+            >
+              <ArrowsClockwise
+                weight="bold"
+                size={16}
+                color={Theme.colors.primary}
+                style={{ marginRight: 6 }}
+              />
+              <Text style={styles.refreshBtnText}>
+                {refreshing || loading ? 'Refreshing...' : offlineError && !hasComponents ? 'Retry' : 'Refresh Marks'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </Animated.View>
       </View>
     </Modal>
@@ -237,10 +381,10 @@ const styles = StyleSheet.create({
   },
   scrollList: {
     maxHeight: 340,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   scrollContent: {
-    paddingBottom: 8,
+    paddingBottom: 0,
   },
   componentsCard: {
     backgroundColor: Theme.colors.background,
@@ -248,7 +392,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    marginBottom: 12,
+    marginBottom: 0,
   },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -267,6 +411,22 @@ const styles = StyleSheet.create({
   lastUpdatedText: {
     fontSize: 11,
     color: Theme.colors.textSecondary,
+  },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(251, 191, 36, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(251, 191, 36, 0.3)',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginBottom: 8,
+  },
+  offlineBannerText: {
+    fontSize: 12,
+    color: '#fbbf24',
+    fontWeight: '600',
   },
   componentRow: {
     flexDirection: 'row',
@@ -319,7 +479,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   placeholderTitle: {
     fontSize: 16,
@@ -333,35 +493,22 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: Theme.colors.textSecondary,
     textAlign: 'center',
-    marginBottom: 16,
-  },
-  fetchBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Theme.colors.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: Theme.radii.pill,
-  },
-  fetchBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: 'bold',
   },
   refreshBtn: {
+    width: '100%',
+    height: 46,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(139, 120, 255, 0.25)',
+    backgroundColor: 'rgba(139, 120, 255, 0.2)',
     borderWidth: 1,
     borderColor: Theme.colors.primary,
     borderRadius: Theme.radii.pill,
-    paddingVertical: 10,
   },
   refreshBtnText: {
     color: Theme.colors.primary,
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: 'bold',
   },
   wipBadge: {
     flexDirection: 'row',
@@ -378,16 +525,5 @@ const styles = StyleSheet.create({
     color: '#fef08a',
     fontSize: 12,
     fontWeight: '700',
-  },
-  actionBtn: {
-    backgroundColor: Theme.colors.primary,
-    borderRadius: Theme.radii.pill,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  actionBtnText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: 'bold',
   },
 });
