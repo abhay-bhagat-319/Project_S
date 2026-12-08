@@ -1,4 +1,4 @@
-import { AppState, Linking, NativeModules, Platform } from 'react-native';
+import { AppState, Linking, NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Application from 'expo-application';
 import { File } from 'expo-file-system';
@@ -41,6 +41,7 @@ interface NativeDownloadSnapshot {
   finalPath: string;
   errorMessage: string;
   notificationPosted: boolean;
+  version?: string;
 }
 
 interface NativeUpdateDownloaderBridge {
@@ -59,6 +60,17 @@ interface NativeUpdateDownloaderBridge {
   }>;
   getDownloadState(version: string): Promise<NativeDownloadSnapshot>;
   cancelAndClear(): Promise<boolean>;
+  getSupportedAbis?(): Promise<string[]>;
+  canRequestPackageInstalls?(): Promise<boolean>;
+  openUnknownAppSourcesSettings?(): Promise<boolean>;
+  installApk?(
+    version: string,
+    expectedSha256?: string | null
+  ): Promise<{ launched: boolean; needsInstallPermission: boolean }>;
+  pruneInstalledUpdates?(currentVersion?: string | null): Promise<number>;
+  consumeLaunchInstallVersion?(): Promise<string | null>;
+  addListener?(eventName: string): void;
+  removeListeners?(count: number): void;
 }
 
 const NATIVE_POLL_INTERVAL_MS = 450;
@@ -73,7 +85,14 @@ export class UpdateService {
   private static activeDownloadPromise: Promise<string> | null = null;
   private static activeDownloadVersion: string | null = null;
   private static activeDownloadProgress = 0;
+  private static completedDownloadVersion: string | null = null;
   private static nativeNotifiedVersion: string | null = null;
+  private static pendingUnknownSourcesInstall: {
+    versionTag: string;
+    expectedSha256?: string;
+    appSub?: { remove?: () => void } | null;
+  } | null = null;
+  private static cachedSupportedAbis: string[] | null = null;
   private static progressListeners = new Set<ProgressCallback>();
   private static lastSnapSaveTime = 0;
 
@@ -84,6 +103,60 @@ export class UpdateService {
       return null;
     }
     return mod as NativeUpdateDownloaderBridge;
+  }
+
+  private static async getDeviceSupportedAbis(): Promise<string[] | undefined> {
+    if (Platform.OS !== 'android') return undefined;
+    if (this.cachedSupportedAbis) return this.cachedSupportedAbis;
+    const nativeDownloader = this.getNativeDownloader();
+    if (nativeDownloader?.getSupportedAbis) {
+      try {
+        const abis = await nativeDownloader.getSupportedAbis();
+        if (Array.isArray(abis) && abis.length > 0) {
+          this.cachedSupportedAbis = abis.map((a) => String(a).toLowerCase());
+          return this.cachedSupportedAbis;
+        }
+      } catch {}
+    }
+    return undefined;
+  }
+
+  /**
+   * Registers a listener for native fallback notification taps (when app was opened from
+   * Android's native install notification while unknown-app-sources permission was needed)
+   * and consumes any launch intent extra immediately.
+   */
+  public static registerNativeInstallIntentListener(
+    onInstallVersion: (version: string) => void
+  ): () => void {
+    const nativeDownloader = this.getNativeDownloader();
+    if (!nativeDownloader) return () => {};
+
+    if (nativeDownloader.consumeLaunchInstallVersion) {
+      nativeDownloader
+        .consumeLaunchInstallVersion()
+        .then((ver) => {
+          if (ver && typeof ver === 'string') {
+            onInstallVersion(ver);
+          }
+        })
+        .catch(() => {});
+    }
+
+    try {
+      const emitter = new NativeEventEmitter(nativeDownloader as any);
+      const sub = emitter.addListener('UpdateDownloaderInstallRequested', (event: any) => {
+        const ver = event?.version ? String(event.version) : '';
+        if (ver) {
+          onInstallVersion(ver);
+        }
+      });
+      return () => {
+        sub.remove();
+      };
+    } catch {
+      return () => {};
+    }
   }
 
   private static emitProgress(fraction: number, totalBytes: number): void {
@@ -156,6 +229,91 @@ export class UpdateService {
   }
 
   /**
+   * Returns the latest version whose download completed during this app session
+   * (or was re-attached from native DownloadManager)
+   */
+  public static getCompletedDownloadVersion(): string | null {
+    return this.completedDownloadVersion;
+  }
+
+  /**
+   * Clears the completed-download pill state when dismissed or installed
+   */
+  public static clearCompletedDownloadVersion(): void {
+    this.completedDownloadVersion = null;
+  }
+
+  /**
+   * Synchronizes JS state with an active or completed native DownloadManager task
+   * (e.g. if the OS restarted the React Native bundle while a download was running or finished).
+   */
+  public static async syncNativeDownloadState(versionTag?: string): Promise<boolean> {
+    const nativeDownloader = this.getNativeDownloader();
+    if (!nativeDownloader) return false;
+
+    try {
+      const cleanQuery = versionTag ? this.cleanVersion(versionTag) : '';
+      const snap = await nativeDownloader.getDownloadState(cleanQuery);
+      const snapVer = this.cleanVersion(snap?.version || cleanQuery);
+      if (!snapVer) return false;
+
+      // Ignore obsolete downloads for versions <= current running version
+      if (!this.isNewerVersion(snapVer, this.getCurrentVersion())) {
+        return false;
+      }
+
+      if (snap.state === 'READY') {
+        if (snap.notificationPosted) {
+          this.nativeNotifiedVersion = snapVer;
+        }
+        this.completedDownloadVersion = snapVer;
+        this.emitProgress(1, snap.totalBytes || 0);
+        return true;
+      }
+
+      if (snap.state === 'PENDING' || snap.state === 'RUNNING' || snap.state === 'PAUSED') {
+        if (!this.activeDownloadPromise) {
+          const finalPath = snap.finalPath || this.getApkPath(snapVer);
+          this.activeDownloadVersion = snapVer;
+          this.activeDownloadProgress = Math.min(0.99, Math.max(0.01, snap.progress || 0.01));
+          this.activeDownloadPromise = (async () => {
+            let completed = false;
+            try {
+              const res = await this.watchNativeDownload(
+                nativeDownloader,
+                snapVer,
+                finalPath,
+                snap.totalBytes || undefined,
+                () => {
+                  completed = true;
+                  this.completedDownloadVersion = snapVer;
+                }
+              );
+              if (this.nativeNotifiedVersion !== snapVer) {
+                await NotificationService.notifyUpdateReady(snapVer);
+              }
+              return res;
+            } finally {
+              if (!completed) {
+                this.emitProgress(0, 0);
+              }
+              this.activeDownloadPromise = null;
+              this.activeDownloadVersion = null;
+              this.activeDownloadProgress = 0;
+            }
+          })();
+          this.activeDownloadPromise.catch(() => {});
+        }
+        return true;
+      }
+    } catch {
+      // Ignore native query failures
+    }
+
+    return false;
+  }
+
+  /**
    * Extracts a 64-character hex SHA-256 digest from GitHub's asset.digest field ("sha256:...")
    * or from the release body if published there.
    */
@@ -220,9 +378,7 @@ export class UpdateService {
     if (!sumsAsset) return undefined;
 
     try {
-      const res = await fetch(sumsAsset.browser_download_url, {
-        headers: { 'User-Agent': 'Project_S-App' },
-      });
+      const res = await this.fetchWithTimeout(sumsAsset.browser_download_url);
       if (!res.ok) return undefined;
       const text = await res.text();
       const escapedName = apkName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -247,9 +403,14 @@ export class UpdateService {
   }
 
   /**
-   * Selects the most optimal APK asset from a release payload.
+   * Selects the most optimal APK asset from a release payload, matching device CPU ABI
+   * (preferring arm64-v8a when supported, falling back to universal APK for 32-bit/x86 devices).
    */
-  public static selectBestApkAsset(assets: any[], releaseBody?: string): {
+  public static selectBestApkAsset(
+    assets: any[],
+    releaseBody?: string,
+    supportedAbis?: string[]
+  ): {
     url: string;
     size: number;
     name: string;
@@ -267,10 +428,17 @@ export class UpdateService {
 
     if (apkAssets.length === 0) return null;
 
+    const deviceSupportsArm64 =
+      !supportedAbis ||
+      supportedAbis.length === 0 ||
+      supportedAbis.some((abi) => abi.toLowerCase().includes('arm64'));
+
     const arm64Asset = apkAssets.find(
       (a: any) => /arm64[-_]?v8a/i.test(a.name) || /arm64/i.test(a.name)
     );
-    if (arm64Asset) {
+    const universalAsset = apkAssets.find((a: any) => /universal/i.test(a.name));
+
+    if (deviceSupportsArm64 && arm64Asset) {
       return {
         url: arm64Asset.browser_download_url,
         size: arm64Asset.size || 0,
@@ -280,7 +448,6 @@ export class UpdateService {
       };
     }
 
-    const universalAsset = apkAssets.find((a: any) => /universal/i.test(a.name));
     if (universalAsset) {
       return {
         url: universalAsset.browser_download_url,
@@ -288,6 +455,16 @@ export class UpdateService {
         name: universalAsset.name,
         sha256: this.extractAssetSha256(universalAsset, releaseBody),
         architecture: 'universal',
+      };
+    }
+
+    if (arm64Asset) {
+      return {
+        url: arm64Asset.browser_download_url,
+        size: arm64Asset.size || 0,
+        name: arm64Asset.name,
+        sha256: this.extractAssetSha256(arm64Asset, releaseBody),
+        architecture: 'arm64-v8a',
       };
     }
 
@@ -533,7 +710,8 @@ export class UpdateService {
     }
 
     const assets = Array.from(assetsByName.values());
-    const chosen = this.selectBestApkAsset(assets);
+    const supportedAbis = await this.getDeviceSupportedAbis();
+    const chosen = this.selectBestApkAsset(assets, undefined, supportedAbis);
     return {
       assets,
       fallbackSizeFormatted: chosen ? sizesByName.get(chosen.name) : undefined,
@@ -638,7 +816,8 @@ export class UpdateService {
     let apkName: string | undefined = undefined;
 
     if (Array.isArray(releaseData.assets)) {
-      const bestAsset = this.selectBestApkAsset(releaseData.assets, releaseData.body);
+      const supportedAbis = await this.getDeviceSupportedAbis();
+      const bestAsset = this.selectBestApkAsset(releaseData.assets, releaseData.body, supportedAbis);
 
       if (bestAsset) {
         apkDownloadUrl = bestAsset.url;
@@ -717,6 +896,39 @@ export class UpdateService {
       const webMessage = webError instanceof Error ? webError.message : 'GitHub web check failed.';
       throw new Error(`Could not check for updates (${apiError?.message || webMessage}).`);
     }
+  }
+
+  /**
+   * Starts a user-approved background download for a verified release and posts an
+   * install-ready notification when complete (if the native DownloadManager receiver
+   * did not already post it).
+   */
+  public static async startApprovedBackgroundDownload(
+    info: UpdateInfo,
+    onProgress?: (fraction: number, totalBytes: number) => void
+  ): Promise<string> {
+    if (!info.apkDownloadUrl) {
+      throw new Error('No APK download URL available for this release.');
+    }
+
+    // Ensure notification permission is requested/initialized on Android 13+ before download completes
+    NotificationService.init().catch(() => {});
+
+    const cleanVer = this.cleanVersion(info.latestVersion);
+    const resultPath = await this.downloadApk(
+      info.apkDownloadUrl,
+      info.latestVersion,
+      info.apkSizeBytes,
+      onProgress,
+      info.apkSha256,
+      info.releaseName
+    );
+
+    if (this.nativeNotifiedVersion !== cleanVer) {
+      await NotificationService.notifyUpdateReady(info.latestVersion, info.releaseName);
+    }
+
+    return resultPath;
   }
 
   /**
@@ -843,6 +1055,7 @@ export class UpdateService {
             } catch {}
           }
           downloadCompleted = true;
+          this.completedDownloadVersion = cleanVer;
           this.emitProgress(1, expectedSize || 0);
           return finalPath;
         }
@@ -861,6 +1074,7 @@ export class UpdateService {
               this.nativeNotifiedVersion = cleanVer;
             }
             downloadCompleted = true;
+            this.completedDownloadVersion = cleanVer;
             this.emitProgress(1, expectedSize || 0);
             return enqueueRes.finalPath || finalPath;
           }
@@ -872,6 +1086,7 @@ export class UpdateService {
             expectedSize,
             () => {
               downloadCompleted = true;
+              this.completedDownloadVersion = cleanVer;
             }
           );
         }
@@ -993,6 +1208,7 @@ export class UpdateService {
         this.purgeOtherApks(versionTag).catch(() => {});
 
         downloadCompleted = true;
+        this.completedDownloadVersion = cleanVer;
         this.emitProgress(1, expectedSize || downloadedInfo.size || 0);
 
         return finalPath;
@@ -1106,7 +1322,9 @@ export class UpdateService {
   }
 
   /**
-   * Launches Android Package Installer using the verified cached APK
+   * Launches Android Package Installer using the verified cached APK.
+   * Automatically guides the user to Android's "Install unknown apps" setting if not yet granted
+   * and resumes installation automatically once they return to the app.
    */
   public static async installCachedApk(
     versionTag: string,
@@ -1117,8 +1335,26 @@ export class UpdateService {
       return;
     }
 
-    const finalPath = this.getApkPath(versionTag);
-    const isValid = await this.isApkCached(versionTag, undefined, expectedSha256);
+    const cleanVer = this.cleanVersion(versionTag);
+    const resolvedSha = this.isValidSha256(expectedSha256)
+      ? expectedSha256.trim().toLowerCase()
+      : await this.getExpectedSha256(cleanVer);
+
+    const nativeDownloader = this.getNativeDownloader();
+    if (nativeDownloader?.installApk) {
+      const res = await nativeDownloader.installApk(cleanVer, resolvedSha || null);
+      if (res.needsInstallPermission) {
+        this.watchUnknownSourcesPermissionReturn(cleanVer, resolvedSha);
+        return;
+      }
+      if (res.launched) {
+        this.completedDownloadVersion = null;
+        return;
+      }
+    }
+
+    const finalPath = this.getApkPath(cleanVer);
+    const isValid = await this.isApkCached(cleanVer, undefined, resolvedSha);
     if (!isValid) {
       throw new Error('Cached APK file not found or failed SHA-256 integrity verification. Please download the update again.');
     }
@@ -1127,9 +1363,45 @@ export class UpdateService {
 
     await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
       data: contentUri,
-      flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
+      flags: 268435457, // FLAG_ACTIVITY_NEW_TASK (0x10000000) | FLAG_GRANT_READ_URI_PERMISSION (0x1)
       type: 'application/vnd.android.package-archive',
     });
+    this.completedDownloadVersion = null;
+  }
+
+  private static watchUnknownSourcesPermissionReturn(
+    cleanVer: string,
+    expectedSha256?: string
+  ): void {
+    this.pendingUnknownSourcesInstall?.appSub?.remove?.();
+    const sub = AppState?.addEventListener?.('change', async (nextState) => {
+      if (nextState !== 'active') return;
+      const pending = this.pendingUnknownSourcesInstall;
+      if (!pending || pending.versionTag !== cleanVer) return;
+
+      const nativeDownloader = this.getNativeDownloader();
+      if (!nativeDownloader?.canRequestPackageInstalls || !nativeDownloader?.installApk) {
+        pending.appSub?.remove?.();
+        this.pendingUnknownSourcesInstall = null;
+        return;
+      }
+
+      try {
+        const granted = await nativeDownloader.canRequestPackageInstalls();
+        if (granted) {
+          pending.appSub?.remove?.();
+          this.pendingUnknownSourcesInstall = null;
+          await nativeDownloader.installApk(cleanVer, pending.expectedSha256 || null);
+          this.completedDownloadVersion = null;
+        }
+      } catch {}
+    });
+
+    this.pendingUnknownSourcesInstall = {
+      versionTag: cleanVer,
+      expectedSha256,
+      appSub: sub ?? null,
+    };
   }
 
   /**
@@ -1171,34 +1443,84 @@ export class UpdateService {
   }
 
   /**
-   * Automatically prunes all APK files <= current running version and orphaned .tmp staging files
+   * Automatically prunes all APK files <= current running version, orphaned .tmp/.stage staging files,
+   * obsolete AsyncStorage metadata, and stale system notifications once a version is installed.
    */
   public static async autoPruneStorage(currentVersionTag?: string): Promise<void> {
     try {
-      const current = currentVersionTag || this.getCurrentVersion();
-      const updateDir = this.getUpdatesDirectory();
-      const dirInfo = await FileSystem.getInfoAsync(updateDir);
-      if (!dirInfo.exists) return;
+      const current = this.cleanVersion(currentVersionTag || this.getCurrentVersion());
+      if (!current) return;
 
-      const files = await FileSystem.readDirectoryAsync(updateDir);
-      for (const file of files) {
-        const filePath = `${updateDir}${file}`;
+      const nativeDownloader = this.getNativeDownloader();
+      if (nativeDownloader?.pruneInstalledUpdates) {
+        await nativeDownloader.pruneInstalledUpdates(current).catch(() => {});
+      }
 
-        if (file.endsWith('.tmp')) {
-          await FileSystem.deleteAsync(filePath, { idempotent: true });
-          continue;
-        }
+      if (this.completedDownloadVersion && !this.isNewerVersion(this.completedDownloadVersion, current)) {
+        this.completedDownloadVersion = null;
+      }
 
-        if (file.endsWith('.apk')) {
-          const match = file.match(/Project_S-v([0-9A-Za-z._-]+)\.apk/i);
-          if (match && match[1]) {
-            const fileVersion = match[1];
-            if (!this.isNewerVersion(fileVersion, current)) {
+      const candidateDirs = Array.from(
+        new Set(
+          [
+            FileSystem.documentDirectory ? `${FileSystem.documentDirectory}updates/` : '',
+            FileSystem.cacheDirectory ? `${FileSystem.cacheDirectory}updates/` : '',
+          ].filter(Boolean)
+        )
+      );
+
+      for (const updateDir of candidateDirs) {
+        const dirInfo = await FileSystem.getInfoAsync(updateDir);
+        if (!dirInfo.exists) continue;
+
+        const files = await FileSystem.readDirectoryAsync(updateDir);
+        for (const file of files) {
+          const filePath = `${updateDir}${file}`;
+
+          if (file.endsWith('.tmp') || file.endsWith('.stage')) {
+            const tmpMatch = file.match(/Project_S-v([0-9A-Za-z._-]+)\.apk\.(?:tmp|stage)$/i);
+            const tmpVer = tmpMatch?.[1] || '';
+            const isActivelyDownloadingTmp =
+              tmpVer && this.isDownloading(tmpVer) && this.isNewerVersion(tmpVer, current);
+            if (!isActivelyDownloadingTmp) {
+              await FileSystem.deleteAsync(filePath, { idempotent: true });
+            }
+            continue;
+          }
+
+          if (file.endsWith('.apk')) {
+            const match = file.match(/Project_S-v([0-9A-Za-z._-]+)\.apk/i);
+            if (match && match[1]) {
+              const fileVersion = match[1];
+              if (!this.isNewerVersion(fileVersion, current)) {
+                await FileSystem.deleteAsync(filePath, { idempotent: true });
+              }
+            } else {
               await FileSystem.deleteAsync(filePath, { idempotent: true });
             }
           }
         }
       }
+
+      // Prune AsyncStorage keys (snooze, resume snapshots, sha256) for versions <= current
+      try {
+        const allKeys = await AsyncStorage.getAllKeys();
+        const prefixes = [SNOOZE_KEY_PREFIX, RESUME_SNAP_KEY_PREFIX, SHA256_KEY_PREFIX];
+        const staleKeys: string[] = [];
+        for (const key of allKeys) {
+          for (const prefix of prefixes) {
+            if (key.startsWith(prefix)) {
+              const ver = key.slice(prefix.length);
+              if (ver && !this.isNewerVersion(ver, current)) {
+                staleKeys.push(key);
+              }
+            }
+          }
+        }
+        if (staleKeys.length > 0) {
+          await AsyncStorage.multiRemove(staleKeys);
+        }
+      } catch {}
     } catch (e) {
       if (__DEV__) {
         console.warn('[UpdateService] Auto prune storage warning:', e);
@@ -1237,14 +1559,25 @@ export class UpdateService {
    */
   public static async clearAllUpdateFiles(): Promise<void> {
     try {
+      this.completedDownloadVersion = null;
+      this.emitProgress(0, 0);
       const nativeDownloader = this.getNativeDownloader();
       if (nativeDownloader?.cancelAndClear) {
         await nativeDownloader.cancelAndClear().catch(() => {});
       }
-      const updateDir = this.getUpdatesDirectory();
-      const dirInfo = await FileSystem.getInfoAsync(updateDir);
-      if (dirInfo.exists) {
-        await FileSystem.deleteAsync(updateDir, { idempotent: true });
+      const candidateDirs = Array.from(
+        new Set(
+          [
+            FileSystem.documentDirectory ? `${FileSystem.documentDirectory}updates/` : '',
+            FileSystem.cacheDirectory ? `${FileSystem.cacheDirectory}updates/` : '',
+          ].filter(Boolean)
+        )
+      );
+      for (const updateDir of candidateDirs) {
+        const dirInfo = await FileSystem.getInfoAsync(updateDir);
+        if (dirInfo.exists) {
+          await FileSystem.deleteAsync(updateDir, { idempotent: true });
+        }
       }
     } catch (e) {
       if (__DEV__) {

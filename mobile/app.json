@@ -11,6 +11,7 @@
     },
     "android": {
       "package": "com.iiserb.project_s",
+      "versionCode": 10304,
       "permissions": [
         "INTERNET",
         "ACCESS_NETWORK_STATE",

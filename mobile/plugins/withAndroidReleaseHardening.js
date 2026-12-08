@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ABI_SPLITS_MARKER = '// [project_s] ABI splits (opt-in via -PenableAbiSplits=true)';
+const VERSION_CODE_MARKER = '// [project_s] Monotonic semantic versionCode';
 const PROGUARD_MARKER = '# [project_s] R8 keep rules';
 
 const ABI_SPLITS_BLOCK = `
@@ -24,6 +25,20 @@ const ABI_SPLITS_BLOCK = `
             }
         }
     }
+`;
+
+const VERSION_CODE_HELPER_BLOCK = `
+${VERSION_CODE_MARKER}
+def computeSemanticVersionCode = { String rawVer ->
+    def core = (rawVer ?: "1.0.0").replaceFirst(/^v/i, "").split("-")[0]
+    def parts = core.tokenize(".").collect { part ->
+        try { part.toInteger() } catch (Exception ignored) { 0 }
+    }
+    def major = parts.size() > 0 ? parts[0] : 1
+    def minor = parts.size() > 1 ? parts[1] : 0
+    def patch = parts.size() > 2 ? parts[2] : 0
+    return Math.max(1, (major * 10000) + (minor * 100) + patch)
+}
 `;
 
 const PROGUARD_RULES = `
@@ -83,9 +98,25 @@ const withAndroidReleaseHardening = (config) => {
     return config;
   });
 
-  // 3. Configure opt-in ABI splits in android/app/build.gradle (does not break debug/emulator ABIs)
+  // 3. Configure opt-in ABI splits and monotonic semantic versionCode in android/app/build.gradle
   config = withAppBuildGradle(config, (config) => {
     let contents = config.modResults.contents;
+
+    if (!contents.includes(VERSION_CODE_MARKER)) {
+      const androidBlockMatch = contents.match(/android\s*\{/);
+      if (androidBlockMatch && androidBlockMatch.index !== undefined) {
+        contents =
+          contents.slice(0, androidBlockMatch.index) +
+          VERSION_CODE_HELPER_BLOCK +
+          '\n' +
+          contents.slice(androidBlockMatch.index);
+      }
+      contents = contents.replace(
+        /versionCode\s+\d+\s*\n(\s*versionName\s+"([^"]+)")/,
+        (_match, versionNameLine, verStr) =>
+          `versionCode computeSemanticVersionCode("${verStr}")\n${versionNameLine}`
+      );
+    }
 
     if (!contents.includes(ABI_SPLITS_MARKER)) {
       const androidBlockMatch = contents.match(/android\s*\{/);

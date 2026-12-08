@@ -340,7 +340,13 @@ function AppContent() {
     bootstrapApp();
     NotificationService.init().catch(() => { });
 
-    // Listen for notification tap responses
+    // Always prune cached APKs of installed/older versions immediately on app launch (even offline)
+    UpdateService.autoPruneStorage().catch(() => { });
+
+    // Re-attach to any active or completed native DownloadManager update task
+    UpdateService.syncNativeDownloadState().catch(() => { });
+
+    // Listen for notification tap responses (Expo local notifications)
     const unsubscribeNotification = NotificationService.registerResponseListener((action, version) => {
       if (action === 'INSTALL_UPDATE' && version) {
         UpdateService.installCachedApk(version).catch((err) => {
@@ -350,6 +356,13 @@ function AppContent() {
         setUpdateModalVisible(true);
         checkAppUpdates(true);
       }
+    });
+
+    // Listen for native Android install-ready notification taps (fallback launch intent)
+    const unsubscribeNativeInstallIntent = UpdateService.registerNativeInstallIntentListener((version) => {
+      UpdateService.installCachedApk(version).catch((err) => {
+        Alert.alert('Install Failed', err?.message || 'Could not launch package installer.');
+      });
     });
 
     // Handle cold launch from tapped notification
@@ -368,6 +381,7 @@ function AppContent() {
 
     return () => {
       unsubscribeNotification();
+      unsubscribeNativeInstallIntent();
     };
   }, []);
 
@@ -376,18 +390,14 @@ function AppContent() {
       const info = await UpdateService.checkForUpdate();
       if (info.hasUpdate) {
         setUpdateInfo(info);
+        await UpdateService.syncNativeDownloadState(info.latestVersion).catch(() => { });
+
         const snoozed = forcePrompt ? false : await UpdateService.isUpdateSnoozed(info.latestVersion);
         if (!snoozed) {
           setUpdateModalVisible(true);
-        }
-
-        // If not already cached on disk, silently prefetch in the background
-        if (!info.isCached && info.apkDownloadUrl && !UpdateService.isDownloading(info.latestVersion)) {
-          UpdateService.prefetchUpdateSilently(info).then((downloaded) => {
-            if (downloaded) {
-              setUpdateInfo((prev) => (prev ? { ...prev, isCached: true } : prev));
-            }
-          });
+        } else if (!info.isCached) {
+          // Notify via system tray when snoozed so user stays aware without auto-downloading without consent
+          NotificationService.notifyUpdateAvailable(info.latestVersion, info.releaseName).catch(() => { });
         }
       } else {
         setUpdateInfo(null);
@@ -878,6 +888,9 @@ function AppContent() {
         updateInfo={updateInfo}
         onClose={() => setUpdateModalVisible(false)}
         onSnooze={() => { }}
+        onDownloadCompleted={() => {
+          setUpdateInfo((prev) => (prev ? { ...prev, isCached: true } : prev));
+        }}
       />
     </View>
   );
