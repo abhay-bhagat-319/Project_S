@@ -341,13 +341,21 @@ export default function SettingsScreen({
                 <View style={styles.updateAvailablePill}>
                   {/*<Ionicons name="sparkles" size={11} color="#fef08a" style={{ marginRight: 3 }} />*/}
                   <Text style={styles.updateAvailablePillText}>
-                    {updateInfo?.latestVersion ? `v${updateInfo.latestVersion} Ready` : 'Update Ready'}
+                    {updateInfo?.latestVersion
+                      ? updateInfo.isCached
+                        ? `v${updateInfo.latestVersion} Ready`
+                        : `v${updateInfo.latestVersion} Available`
+                      : 'Update Available'}
                   </Text>
                 </View>
               )}
             </View>
             <Text style={[styles.settingDescription, hasUpdate && { color: '#ded278ff' }]}>
-              {hasUpdate ? 'Tap to view details and install the latest update' : 'Fetch latest release notes & APK from GitHub'}
+              {hasUpdate
+                ? updateInfo?.isCached
+                  ? 'Downloaded & verified — tap to install now'
+                  : 'Tap to view release notes and download the update'
+                : 'Fetch latest release notes & APK from GitHub'}
             </Text>
           </View>
           {checkingUpdate ? (

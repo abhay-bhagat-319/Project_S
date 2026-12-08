@@ -340,6 +340,10 @@ function AppContent() {
     bootstrapApp();
     NotificationService.init().catch(() => { });
 
+    // Prune installed/obsolete update APKs & re-attach to any running/completed native download
+    UpdateService.autoPruneStorage().catch(() => { });
+    UpdateService.syncNativeDownloadState().catch(() => { });
+
     // Listen for notification tap responses
     const unsubscribeNotification = NotificationService.registerResponseListener((action, version) => {
       if (action === 'INSTALL_UPDATE' && version) {
@@ -376,18 +380,25 @@ function AppContent() {
       const info = await UpdateService.checkForUpdate();
       if (info.hasUpdate) {
         setUpdateInfo(info);
+        await UpdateService.syncNativeDownloadState(info.latestVersion).catch(() => { });
+
         const snoozed = forcePrompt ? false : await UpdateService.isUpdateSnoozed(info.latestVersion);
         if (!snoozed) {
           setUpdateModalVisible(true);
         }
 
-        // If not already cached on disk, silently prefetch in the background
+        // Silent prefetch only runs on unmetered Wi-Fi (even when snoozed); cellular waits for user approval
         if (!info.isCached && info.apkDownloadUrl && !UpdateService.isDownloading(info.latestVersion)) {
-          UpdateService.prefetchUpdateSilently(info).then((downloaded) => {
-            if (downloaded) {
-              setUpdateInfo((prev) => (prev ? { ...prev, isCached: true } : prev));
-            }
-          });
+          const unmetered = await UpdateService.isUnmeteredConnection();
+          if (unmetered) {
+            UpdateService.prefetchUpdateSilently(info).then((downloaded) => {
+              if (downloaded) {
+                setUpdateInfo((prev) => (prev ? { ...prev, isCached: true } : prev));
+              }
+            });
+          } else if (snoozed) {
+            NotificationService.notifyUpdateAvailable(info.latestVersion, info.releaseName).catch(() => { });
+          }
         }
       } else {
         setUpdateInfo(null);
@@ -878,6 +889,9 @@ function AppContent() {
         updateInfo={updateInfo}
         onClose={() => setUpdateModalVisible(false)}
         onSnooze={() => { }}
+        onDownloadCompleted={() => {
+          setUpdateInfo((prev) => (prev ? { ...prev, isCached: true } : prev));
+        }}
       />
     </View>
   );

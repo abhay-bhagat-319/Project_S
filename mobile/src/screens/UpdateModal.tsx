@@ -22,6 +22,7 @@ interface UpdateModalProps {
   updateInfo: UpdateInfo | null;
   onClose: () => void;
   onSnooze?: (versionTag: string) => void;
+  onDownloadCompleted?: (versionTag: string) => void;
 }
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -34,6 +35,7 @@ export default function UpdateModal({
   updateInfo,
   onClose,
   onSnooze,
+  onDownloadCompleted,
 }: UpdateModalProps) {
   const insets = useSafeAreaInsets();
   const [internalVisible, setInternalVisible] = useState(visible);
@@ -114,6 +116,7 @@ export default function UpdateModal({
       if (fraction >= 1) {
         setIsApkCached(true);
         setStatus('READY_TO_INSTALL');
+        onDownloadCompleted?.(updateInfo.latestVersion);
       } else if (fraction > 0) {
         setStatus('DOWNLOADING');
       }
@@ -165,20 +168,17 @@ export default function UpdateModal({
       setProgress(0);
       setErrorMessage('');
 
-      // Start non-blocking background download
-      await UpdateService.downloadApk(
-        updateInfo.apkDownloadUrl!,
-        updateInfo.latestVersion,
-        updateInfo.apkSizeBytes,
+      // Start user-approved background download (continues across minimize/exit & posts install notification)
+      await UpdateService.startApprovedBackgroundDownload(
+        updateInfo,
         (fraction) => {
           setProgress(fraction);
-        },
-        updateInfo.apkSha256,
-        updateInfo.releaseName
+        }
       );
 
       setStatus('READY_TO_INSTALL');
       setIsApkCached(true);
+      onDownloadCompleted?.(updateInfo.latestVersion);
     } catch (err: any) {
       console.error('[UpdateModal] Download failed:', err);
       setStatus('ERROR');

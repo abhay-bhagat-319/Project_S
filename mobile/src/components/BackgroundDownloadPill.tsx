@@ -34,21 +34,35 @@ export default React.memo(function BackgroundDownloadPill({
   });
 
   useEffect(() => {
-    const initialVersion = versionTag || UpdateService.getActiveDownloadVersion() || '';
+    const initialVersion =
+      versionTag ||
+      UpdateService.getActiveDownloadVersion() ||
+      UpdateService.getCompletedDownloadVersion() ||
+      '';
     if (initialVersion && UpdateService.isDownloading(initialVersion)) {
       const initialProgress = UpdateService.getActiveDownloadProgress(initialVersion);
-      if (initialProgress > 0) {
-        setDownloadState({
-          isDownloading: initialProgress < 1,
-          progress: initialProgress,
-          isComplete: initialProgress >= 1,
-          activeVer: initialVersion,
-        });
-      }
+      setDownloadState({
+        isDownloading: true,
+        progress: Math.max(0.01, initialProgress),
+        isComplete: false,
+        activeVer: initialVersion,
+      });
+    } else if (UpdateService.getCompletedDownloadVersion()) {
+      const completedVer = UpdateService.getCompletedDownloadVersion()!;
+      setDownloadState({
+        isDownloading: false,
+        progress: 1,
+        isComplete: true,
+        activeVer: completedVer,
+      });
     }
 
     const unsubscribe = UpdateService.addProgressListener((fraction) => {
-      const currentVer = UpdateService.getActiveDownloadVersion() || versionTag || '';
+      const currentVer =
+        UpdateService.getActiveDownloadVersion() ||
+        UpdateService.getCompletedDownloadVersion() ||
+        versionTag ||
+        '';
       if (fraction <= 0) {
         setDownloadState((prev) => ({
           ...prev,
@@ -69,11 +83,17 @@ export default React.memo(function BackgroundDownloadPill({
   }, [versionTag]);
 
   const { isDownloading, progress, isComplete, activeVer } = downloadState;
-  const displayVersion = versionTag || activeVer || UpdateService.getActiveDownloadVersion() || '';
+  const displayVersion =
+    versionTag ||
+    activeVer ||
+    UpdateService.getActiveDownloadVersion() ||
+    UpdateService.getCompletedDownloadVersion() ||
+    '';
 
   if (!isDownloading && !isComplete) return null;
 
   const handleDismiss = () => {
+    UpdateService.clearCompletedDownloadVersion();
     setDownloadState((prev) => ({ ...prev, isDownloading: false, isComplete: false }));
   };
 

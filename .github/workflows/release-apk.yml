@@ -75,8 +75,13 @@ jobs:
           npm version "$CLEAN_VER" --no-git-tag-version --allow-same-version
           CLEAN_VER="$CLEAN_VER" node -e '
             const fs = require("fs");
+            const ver = process.env.CLEAN_VER;
+            const [maj = 1, min = 0, pat = 0] = ver.split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
+            const versionCode = Math.max(1, maj * 10000 + min * 100 + pat);
             const appJson = JSON.parse(fs.readFileSync("app.json", "utf8"));
-            appJson.expo.version = process.env.CLEAN_VER;
+            appJson.expo.version = ver;
+            appJson.expo.android = appJson.expo.android || {};
+            appJson.expo.android.versionCode = versionCode;
             fs.writeFileSync("app.json", JSON.stringify(appJson, null, 2) + "\n");
           '
 
