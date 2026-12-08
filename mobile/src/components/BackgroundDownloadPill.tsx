@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -7,42 +7,79 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Theme } from '../Theme';
+import { UpdateService } from '../services/UpdateService';
 
 interface BackgroundDownloadPillProps {
-  isDownloading: boolean;
-  progress: number;
-  isComplete: boolean;
   versionTag: string;
-  onPressInstall: () => void;
-  onDismiss?: () => void;
+  onPressInstall: (versionTag: string) => void;
 }
 
-export default function BackgroundDownloadPill({
-  isDownloading,
-  progress,
-  isComplete,
+export default React.memo(function BackgroundDownloadPill({
   versionTag,
   onPressInstall,
-  onDismiss,
 }: BackgroundDownloadPillProps) {
+  const insets = useSafeAreaInsets();
+  const [downloadState, setDownloadState] = useState<{
+    isDownloading: boolean;
+    progress: number;
+    isComplete: boolean;
+    activeVer: string;
+  }>({
+    isDownloading: false,
+    progress: 0,
+    isComplete: false,
+    activeVer: versionTag || '',
+  });
+
+  useEffect(() => {
+    const unsubscribe = UpdateService.addProgressListener((fraction) => {
+      const currentVer = UpdateService.getActiveDownloadVersion() || versionTag || '';
+      if (fraction <= 0) {
+        setDownloadState((prev) => ({
+          ...prev,
+          isDownloading: false,
+          progress: 0,
+          isComplete: false,
+        }));
+        return;
+      }
+      setDownloadState((prev) => ({
+        isDownloading: fraction > 0 && fraction < 1,
+        progress: fraction,
+        isComplete: fraction >= 1,
+        activeVer: currentVer || prev.activeVer,
+      }));
+    });
+    return unsubscribe;
+  }, [versionTag]);
+
+  const { isDownloading, progress, isComplete, activeVer } = downloadState;
+  const displayVersion = versionTag || activeVer || UpdateService.getActiveDownloadVersion() || '';
+
   if (!isDownloading && !isComplete) return null;
 
+  const handleDismiss = () => {
+    setDownloadState((prev) => ({ ...prev, isDownloading: false, isComplete: false }));
+  };
+
   const percent = Math.round(progress * 100);
+  const bottomPos = Math.max(16, insets.bottom + Theme.layout.navBarBaseBottom) + Theme.layout.navBarHeight + 12;
 
   return (
-    <View style={styles.pillWrapper} pointerEvents="box-none">
+    <View style={[styles.pillWrapper, { bottom: bottomPos }]} pointerEvents="box-none">
       <TouchableOpacity
         style={[
           styles.pillContainer,
-          isComplete ? styles.completeContainer : styles.downloadingContainer
+          isComplete ? styles.completeContainer : styles.downloadingContainer,
         ]}
-        onPress={isComplete ? onPressInstall : undefined}
+        onPress={isComplete && displayVersion ? () => onPressInstall(displayVersion) : undefined}
         activeOpacity={isComplete ? 0.8 : 1}
       >
         <View style={styles.iconWrapper}>
           {isComplete ? (
-            <Ionicons name="shield-checkmark" size={18} color="#ffffff" />
+            <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
           ) : (
             <ActivityIndicator size="small" color="#ffffff" />
           )}
@@ -51,30 +88,24 @@ export default function BackgroundDownloadPill({
         <View style={styles.textWrapper}>
           <Text style={styles.titleText}>
             {isComplete
-              ? `Update v${versionTag} Ready`
-              : `Downloading v${versionTag}`}
+              ? `Update${displayVersion ? ` v${displayVersion}` : ''} Ready`
+              : `Downloading${displayVersion ? ` v${displayVersion}` : ''}`}
           </Text>
           <Text style={styles.subtitleText}>
             {isComplete ? 'Tap to Install now' : `${percent}% completed`}
           </Text>
         </View>
 
-        {isDownloading && (
-          <View style={styles.miniProgressTrack}>
-            <View style={[styles.miniProgressFill, { width: `${Math.max(5, percent)}%` }]} />
+        {!isComplete && (
+          <View style={styles.percentBadge}>
+            <Text style={styles.percentText}>{percent}%</Text>
           </View>
         )}
 
         {isComplete && (
-          <View style={styles.actionArrow}>
-            <Ionicons name="arrow-forward-circle" size={20} color="#ffffff" />
-          </View>
-        )}
-
-        {onDismiss && (
           <TouchableOpacity
             style={styles.dismissBtn}
-            onPress={onDismiss}
+            onPress={handleDismiss}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             <Ionicons name="close" size={16} color="rgba(255, 255, 255, 0.7)" />
@@ -83,12 +114,11 @@ export default function BackgroundDownloadPill({
       </TouchableOpacity>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   pillWrapper: {
     position: 'absolute',
-    bottom: 92, // Sits comfortably above floating bottom navigation bar
     left: 16,
     right: 16,
     alignItems: 'center',
@@ -110,11 +140,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   downloadingContainer: {
-    backgroundColor: '#312e81', // Indigo deep
+    backgroundColor: '#312e81',
     borderColor: Theme.colors.primary,
   },
   completeContainer: {
-    backgroundColor: '#15803d', // Green bold
+    backgroundColor: '#15803d',
     borderColor: '#22c55e',
   },
   iconWrapper: {
@@ -130,33 +160,29 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   titleText: {
+    color: '#ffffff',
     fontSize: 13,
     fontWeight: '700',
-    color: '#ffffff',
   },
   subtitleText: {
-    fontSize: 11,
     color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 11,
     marginTop: 1,
   },
-  miniProgressTrack: {
-    width: 50,
-    height: 5,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 3,
-    overflow: 'hidden',
+  percentBadge: {
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 10,
     marginLeft: 8,
   },
-  miniProgressFill: {
-    height: '100%',
-    backgroundColor: '#ffffff',
-    borderRadius: 3,
-  },
-  actionArrow: {
-    marginLeft: 8,
+  percentText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
   },
   dismissBtn: {
-    marginLeft: 8,
-    padding: 2,
+    padding: 4,
+    marginLeft: 6,
   },
 });

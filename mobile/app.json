@@ -30,6 +30,7 @@
     },
     "plugins": [
       "./plugins/withIiserbSsl",
+      "./plugins/withAndroidReleaseHardening",
       "expo-secure-store",
       [
         "expo-notifications",

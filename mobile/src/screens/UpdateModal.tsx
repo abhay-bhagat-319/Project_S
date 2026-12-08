@@ -122,7 +122,8 @@ export default function UpdateModal({
     if (!updateInfo) return;
     const cached = await UpdateService.isApkCached(
       updateInfo.latestVersion,
-      updateInfo.apkSizeBytes
+      updateInfo.apkSizeBytes,
+      updateInfo.apkSha256
     );
     setIsApkCached(cached);
     if (cached) {
@@ -132,8 +133,10 @@ export default function UpdateModal({
 
   if (!internalVisible || !updateInfo) return null;
 
+  const hasVerifiedChecksum = UpdateService.isValidSha256(updateInfo.apkSha256);
+
   const handleDownloadOrInstall = async () => {
-    if (!updateInfo.apkDownloadUrl && !isApkCached) {
+    if ((!updateInfo.apkDownloadUrl || !hasVerifiedChecksum) && !isApkCached) {
       await Linking.openURL(updateInfo.htmlUrl);
       handleDismiss();
       return;
@@ -142,7 +145,7 @@ export default function UpdateModal({
     try {
       // If already cached, launch the installer immediately
       if (isApkCached) {
-        await UpdateService.installCachedApk(updateInfo.latestVersion);
+        await UpdateService.installCachedApk(updateInfo.latestVersion, updateInfo.apkSha256);
         handleDismiss();
         return;
       }
@@ -163,7 +166,8 @@ export default function UpdateModal({
         updateInfo.apkSizeBytes,
         (fraction) => {
           setProgress(fraction);
-        }
+        },
+        updateInfo.apkSha256
       );
 
       setStatus('READY_TO_INSTALL');
@@ -373,7 +377,13 @@ export default function UpdateModal({
                       style={{ marginRight: 6 }}
                     />
                     <Text style={styles.primaryBtnText}>
-                      {isApkCached ? 'Install Now' : status === 'ERROR' ? 'Retry Download' : 'Download Update'}
+                      {isApkCached
+                        ? 'Install Now'
+                        : !hasVerifiedChecksum
+                        ? 'Download via Browser'
+                        : status === 'ERROR'
+                        ? 'Retry Download'
+                        : 'Download Update'}
                     </Text>
                   </View>
                 )}

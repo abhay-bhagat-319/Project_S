@@ -106,12 +106,16 @@ jobs:
         run: |
           mkdir -p ../dist_apks
 
-          echo "🔨 Building arm64-v8a APK..."
-          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a $SIGNING_ARGS
-          cp app/build/outputs/apk/release/app-release.apk "../dist_apks/Project_S-v${CLEAN_VER}-arm64-v8a.apk"
+          echo "🔨 Building arm64-v8a APK (R8 + ABI split)..."
+          ./gradlew assembleRelease -PenableAbiSplits=true -PreactNativeArchitectures=arm64-v8a $SIGNING_ARGS
+          if [ -f app/build/outputs/apk/release/app-arm64-v8a-release.apk ]; then
+            cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "../dist_apks/Project_S-v${CLEAN_VER}-arm64-v8a.apk"
+          else
+            cp app/build/outputs/apk/release/app-release.apk "../dist_apks/Project_S-v${CLEAN_VER}-arm64-v8a.apk"
+          fi
 
-          echo "🔨 Building universal APK..."
-          ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64 $SIGNING_ARGS
+          echo "🔨 Building universal APK (R8 enabled)..."
+          ./gradlew assembleRelease -PuniversalApk=true -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64 $SIGNING_ARGS
           cp app/build/outputs/apk/release/app-release.apk "../dist_apks/Project_S-v${CLEAN_VER}-universal.apk"
 
           cd ../dist_apks

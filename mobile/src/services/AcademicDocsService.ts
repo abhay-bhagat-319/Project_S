@@ -242,12 +242,18 @@ export class AcademicDocsService {
             };
           } else {
             updatedMetadataMap[doc.id] = {
+              etag: doc.etag,
+              lastModified: doc.lastModified,
+              fileSizeBytes: doc.fileSizeBytes,
               lastCheckedAt: nowIso,
             };
           }
         } catch (err) {
           console.log(`Revalidation error for ${doc.id}:`, err);
           updatedMetadataMap[doc.id] = {
+            etag: doc.etag,
+            lastModified: doc.lastModified,
+            fileSizeBytes: doc.fileSizeBytes,
             lastCheckedAt: nowIso,
           };
         }
@@ -315,14 +321,21 @@ export class AcademicDocsService {
       }
     }
 
-    if (!result || !result.uri) {
-      throw new Error('Download failed to return a valid local file.');
+    if (!result || !result.uri || (typeof result.status === 'number' && (result.status < 200 || result.status >= 300))) {
+      await FileSystem.deleteAsync(tempPath, { idempotent: true });
+      throw new Error('Download failed to return a valid PDF response.');
     }
 
     const downloadedInfo = await FileSystem.getInfoAsync(tempPath);
     if (!downloadedInfo.exists || !downloadedInfo.size || downloadedInfo.size < 512) {
       await FileSystem.deleteAsync(tempPath, { idempotent: true });
       throw new Error('Downloaded document is empty or invalid.');
+    }
+
+    const pdfHeader = await FileSystem.readAsStringAsync(tempPath, { length: 5, position: 0 });
+    if (!pdfHeader.startsWith('%PDF')) {
+      await FileSystem.deleteAsync(tempPath, { idempotent: true });
+      throw new Error('Downloaded file is not a valid PDF document.');
     }
 
     // Atomically swap temp to final

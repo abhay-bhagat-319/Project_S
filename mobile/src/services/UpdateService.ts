@@ -1,6 +1,7 @@
 import { Platform, Linking } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Application from 'expo-application';
+import { File } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -27,6 +28,7 @@ export interface UpdateInfo {
 const SNOOZE_KEY_PREFIX = 'shiksha_update_snooze_';
 const SNOOZE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 Hours
 const RESUME_SNAP_KEY_PREFIX = 'shiksha_update_resume_snap_';
+const SHA256_KEY_PREFIX = 'shiksha_update_sha256_';
 
 type ProgressCallback = (fraction: number, totalBytes: number) => void;
 
@@ -48,28 +50,24 @@ export class UpdateService {
    */
   public static isTrustedApkUrl(rawUrl: string | null | undefined): boolean {
     if (!rawUrl || typeof rawUrl !== 'string') return false;
-    try {
-      const parsed = new URL(rawUrl);
-      if (parsed.protocol !== 'https:') return false;
+    const match = rawUrl.trim().match(/^https:\/\/([^/?#]+)(\/[^?#]*)?(?:[?#].*)?$/i);
+    if (!match) return false;
+    const authority = match[1].toLowerCase();
+    if (authority.includes('@')) return false;
 
-      const host = parsed.hostname.toLowerCase();
-      const expectedRepoPrefix = `/${this.GITHUB_OWNER.toLowerCase()}/${this.GITHUB_REPO.toLowerCase()}/releases/download/`;
+    const host = authority.replace(/:443$/, '');
+    const rawPath = match[2] || '/';
+    if (rawPath.includes('..')) return false;
 
-      if (host === 'github.com' && parsed.pathname.toLowerCase().startsWith(expectedRepoPrefix)) {
-        return true;
-      }
-
-      if (
-        host === 'objects.githubusercontent.com' ||
-        host === 'release-assets.githubusercontent.com'
-      ) {
-        return true;
-      }
-
-      return false;
-    } catch {
-      return false;
+    const expectedRepoPrefix = `/${this.GITHUB_OWNER.toLowerCase()}/${this.GITHUB_REPO.toLowerCase()}/releases/download/`;
+    if (host === 'github.com' && rawPath.toLowerCase().startsWith(expectedRepoPrefix)) {
+      return true;
     }
+
+    return (
+      host === 'objects.githubusercontent.com' ||
+      host === 'release-assets.githubusercontent.com'
+    );
   }
 
   /**
@@ -113,6 +111,80 @@ export class UpdateService {
       if (bodyMatch) return bodyMatch[1].toLowerCase();
     }
     return undefined;
+  }
+
+  /**
+   * Validates that a string is a 64-character hexadecimal SHA-256 digest
+   */
+  public static isValidSha256(hash: string | null | undefined): hash is string {
+    return typeof hash === 'string' && /^[a-fA-F0-9]{64}$/.test(hash.trim());
+  }
+
+  /**
+   * Persists the trusted expected SHA-256 digest for a release version so cached installs
+   * (including notification taps) can always verify integrity.
+   */
+  private static async saveExpectedSha256(versionTag: string, sha256: string): Promise<void> {
+    if (!this.isValidSha256(sha256)) return;
+    const clean = this.cleanVersion(versionTag);
+    await AsyncStorage.setItem(`${SHA256_KEY_PREFIX}${clean}`, sha256.trim().toLowerCase());
+  }
+
+  /**
+   * Retrieves the persisted trusted SHA-256 digest for a release version
+   */
+  private static async getExpectedSha256(versionTag: string): Promise<string | undefined> {
+    try {
+      const clean = this.cleanVersion(versionTag);
+      const val = await AsyncStorage.getItem(`${SHA256_KEY_PREFIX}${clean}`);
+      return this.isValidSha256(val) ? val.trim().toLowerCase() : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Fetches SHA256SUMS.txt from the GitHub release assets if asset.digest / release notes
+   * did not directly contain the APK's SHA-256 checksum.
+   */
+  private static async fetchSha256FromChecksumsAsset(
+    assets: any[],
+    apkName?: string
+  ): Promise<string | undefined> {
+    if (!Array.isArray(assets) || !apkName) return undefined;
+    const sumsAsset = assets.find(
+      (a: any) =>
+        typeof a.name === 'string' &&
+        /^sha256sums(\.txt)?$/i.test(a.name.trim()) &&
+        this.isTrustedApkUrl(a.browser_download_url)
+    );
+    if (!sumsAsset) return undefined;
+
+    try {
+      const res = await fetch(sumsAsset.browser_download_url, {
+        headers: { 'User-Agent': 'Project_S-App' },
+      });
+      if (!res.ok) return undefined;
+      const text = await res.text();
+      const escapedName = apkName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const match = text.match(new RegExp(`([a-fA-F0-9]{64})\\s+\\*?${escapedName}`, 'i'));
+      return match ? match[1].toLowerCase() : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Computes the lowercase hex SHA-256 digest natively off the JS thread via expo-file-system
+   */
+  public static async computeFileSha256(fileUri: string): Promise<string> {
+    const info = await FileSystem.getInfoAsync(fileUri);
+    if (!info.exists || info.isDirectory || !info.size) {
+      throw new Error('Cannot hash missing or empty file.');
+    }
+
+    const digest = await new File(fileUri).digest('SHA-256');
+    return digest.trim().toLowerCase();
   }
 
   /**
@@ -212,10 +284,23 @@ export class UpdateService {
   }
 
   /**
-   * Checks whether a complete and valid APK file already exists for the given version
+   * Checks whether a complete and cryptographically verified (SHA-256) APK file already exists
+   * for the given version.
    */
-  public static async isApkCached(versionTag: string, expectedSize?: number): Promise<boolean> {
+  public static async isApkCached(
+    versionTag: string,
+    expectedSize?: number,
+    expectedSha256?: string
+  ): Promise<boolean> {
     try {
+      const targetSha256 = this.isValidSha256(expectedSha256)
+        ? expectedSha256.trim().toLowerCase()
+        : await this.getExpectedSha256(versionTag);
+
+      if (!targetSha256) {
+        return false;
+      }
+
       const fileUri = this.getApkPath(versionTag);
       const fileInfo = await FileSystem.getInfoAsync(fileUri);
 
@@ -235,6 +320,12 @@ export class UpdateService {
 
       const validMagic = await this.hasValidApkMagicBytes(fileUri);
       if (!validMagic) {
+        await FileSystem.deleteAsync(fileUri, { idempotent: true });
+        return false;
+      }
+
+      const actualSha256 = await this.computeFileSha256(fileUri);
+      if (actualSha256 !== targetSha256) {
         await FileSystem.deleteAsync(fileUri, { idempotent: true });
         return false;
       }
@@ -333,7 +424,9 @@ export class UpdateService {
         if (bestAsset) {
           apkDownloadUrl = bestAsset.url;
           apkSizeBytes = bestAsset.size;
-          apkSha256 = bestAsset.sha256;
+          apkSha256 =
+            bestAsset.sha256 ||
+            (await this.fetchSha256FromChecksumsAsset(releaseData.assets, bestAsset.name));
           apkArchitecture = bestAsset.architecture;
           apkName = bestAsset.name;
           if (bestAsset.size) {
@@ -344,8 +437,13 @@ export class UpdateService {
       }
 
       const hasUpdate = this.isNewerVersion(latestVersion, currentVersion);
+      if (hasUpdate && apkSha256) {
+        await this.saveExpectedSha256(latestVersion, apkSha256);
+      }
       this.autoPruneStorage(currentVersion).catch(() => {});
-      const isCached = hasUpdate ? await this.isApkCached(latestVersion, apkSizeBytes) : false;
+      const isCached = hasUpdate
+        ? await this.isApkCached(latestVersion, apkSizeBytes, apkSha256)
+        : false;
 
       return {
         hasUpdate,
@@ -388,12 +486,21 @@ export class UpdateService {
     info: UpdateInfo,
     onProgress?: (fraction: number) => void
   ): Promise<boolean> {
-    if (!info.hasUpdate || !info.apkDownloadUrl || !this.isTrustedApkUrl(info.apkDownloadUrl)) {
+    if (
+      !info.hasUpdate ||
+      !info.apkDownloadUrl ||
+      !this.isTrustedApkUrl(info.apkDownloadUrl) ||
+      !this.isValidSha256(info.apkSha256)
+    ) {
       return false;
     }
 
     try {
-      const isCached = await this.isApkCached(info.latestVersion, info.apkSizeBytes);
+      const isCached = await this.isApkCached(
+        info.latestVersion,
+        info.apkSizeBytes,
+        info.apkSha256
+      );
       if (isCached) {
         await NotificationService.notifyUpdateReady(info.latestVersion, info.releaseName);
         return true;
@@ -405,15 +512,12 @@ export class UpdateService {
         info.apkSizeBytes,
         (fraction) => {
           if (onProgress) onProgress(fraction);
-        }
+        },
+        info.apkSha256
       );
 
-      const verified = await this.isApkCached(info.latestVersion, info.apkSizeBytes);
-      if (verified) {
-        await NotificationService.notifyUpdateReady(info.latestVersion, info.releaseName);
-        return true;
-      }
-      return false;
+      await NotificationService.notifyUpdateReady(info.latestVersion, info.releaseName);
+      return true;
     } catch (e) {
       if (__DEV__) {
         console.warn('[UpdateService] Silent prefetch failed:', e);
@@ -431,11 +535,22 @@ export class UpdateService {
     apkUrl: string,
     versionTag: string,
     expectedSize?: number,
-    onProgress?: (fraction: number, totalBytes: number) => void
+    onProgress?: (fraction: number, totalBytes: number) => void,
+    expectedSha256?: string
   ): Promise<string> {
     if (!this.isTrustedApkUrl(apkUrl)) {
       throw new Error('Untrusted APK download URL rejected.');
     }
+
+    const targetSha256 = this.isValidSha256(expectedSha256)
+      ? expectedSha256.trim().toLowerCase()
+      : await this.getExpectedSha256(versionTag);
+
+    if (!targetSha256) {
+      throw new Error('Cannot verify update integrity: missing SHA-256 checksum for this release.');
+    }
+
+    await this.saveExpectedSha256(versionTag, targetSha256);
 
     const cleanVer = this.cleanVersion(versionTag);
     const snapKey = `${RESUME_SNAP_KEY_PREFIX}${cleanVer}`;
@@ -453,14 +568,18 @@ export class UpdateService {
     }
 
     const finalPath = this.getApkPath(versionTag);
-    const alreadyCached = await this.isApkCached(versionTag, expectedSize);
+    const alreadyCached = await this.isApkCached(versionTag, expectedSize, targetSha256);
     if (alreadyCached) {
       if (onProgress) onProgress(1, expectedSize || 0);
       if (onProgress) this.progressListeners.delete(onProgress);
       return finalPath;
     }
 
-    await this.purgeOtherApks(versionTag);
+    let hasSavedSnap = false;
+    try {
+      hasSavedSnap = Boolean(await AsyncStorage.getItem(snapKey));
+    } catch {}
+    await this.purgeOtherApks(versionTag, hasSavedSnap);
 
     const updateDir = this.getUpdatesDirectory();
     const dirInfo = await FileSystem.getInfoAsync(updateDir);
@@ -472,6 +591,7 @@ export class UpdateService {
     this.activeDownloadVersion = cleanVer;
 
     const downloadExecutor = async (): Promise<string> => {
+      let downloadCompleted = false;
       try {
         const progressCallback = (downloadProgress: FileSystem.DownloadProgressData) => {
           const total = downloadProgress.totalBytesExpectedToWrite || expectedSize || 1;
@@ -558,7 +678,16 @@ export class UpdateService {
         const validMagic = await this.hasValidApkMagicBytes(tempPath);
         if (!validMagic) {
           await FileSystem.deleteAsync(tempPath, { idempotent: true });
+          await AsyncStorage.removeItem(snapKey);
           throw new Error('Downloaded file is not a valid Android package archive.');
+        }
+
+        // Enforce SHA-256 cryptographic integrity verification before promoting .tmp -> .apk
+        const actualSha256 = await this.computeFileSha256(tempPath);
+        if (actualSha256 !== targetSha256) {
+          await FileSystem.deleteAsync(tempPath, { idempotent: true });
+          await AsyncStorage.removeItem(snapKey);
+          throw new Error('Downloaded APK failed SHA-256 integrity verification.');
         }
 
         await FileSystem.deleteAsync(finalPath, { idempotent: true });
@@ -570,6 +699,7 @@ export class UpdateService {
         await AsyncStorage.removeItem(snapKey);
         this.purgeOtherApks(versionTag).catch(() => {});
 
+        downloadCompleted = true;
         this.progressListeners.forEach((fn) => {
           try {
             fn(1, expectedSize || downloadedInfo.size || 0);
@@ -578,6 +708,14 @@ export class UpdateService {
 
         return finalPath;
       } finally {
+        if (!downloadCompleted) {
+          // Reset download pill on failure/abort so UI does not stay stuck at 99%
+          this.progressListeners.forEach((fn) => {
+            try {
+              fn(0, 0);
+            } catch {}
+          });
+        }
         this.activeDownloadResumable = null;
         this.activeDownloadPromise = null;
         this.activeDownloadVersion = null;
@@ -594,16 +732,19 @@ export class UpdateService {
   /**
    * Launches Android Package Installer using the verified cached APK
    */
-  public static async installCachedApk(versionTag: string): Promise<void> {
+  public static async installCachedApk(
+    versionTag: string,
+    expectedSha256?: string
+  ): Promise<void> {
     if (Platform.OS !== 'android') {
       await Linking.openURL(this.RELEASES_WEB_URL);
       return;
     }
 
     const finalPath = this.getApkPath(versionTag);
-    const isValid = await this.isApkCached(versionTag);
+    const isValid = await this.isApkCached(versionTag, undefined, expectedSha256);
     if (!isValid) {
-      throw new Error('Cached APK file not found or failed integrity check. Please download the update again.');
+      throw new Error('Cached APK file not found or failed SHA-256 integrity verification. Please download the update again.');
     }
 
     const contentUri = await FileSystem.getContentUriAsync(finalPath);
@@ -622,10 +763,11 @@ export class UpdateService {
     apkUrl: string,
     versionTag: string,
     expectedSize?: number,
-    onProgress?: (fraction: number, totalBytes: number) => void
+    onProgress?: (fraction: number, totalBytes: number) => void,
+    expectedSha256?: string
   ): Promise<void> {
-    await this.downloadApk(apkUrl, versionTag, expectedSize, onProgress);
-    await this.installCachedApk(versionTag);
+    await this.downloadApk(apkUrl, versionTag, expectedSize, onProgress, expectedSha256);
+    await this.installCachedApk(versionTag, expectedSha256);
   }
 
   /**
@@ -672,7 +814,7 @@ export class UpdateService {
         }
 
         if (file.endsWith('.apk')) {
-          const match = file.match(/Project_S-v([0-9.]+)\.apk/i);
+          const match = file.match(/Project_S-v([0-9A-Za-z._-]+)\.apk/i);
           if (match && match[1]) {
             const fileVersion = match[1];
             if (!this.isNewerVersion(fileVersion, current)) {
@@ -691,7 +833,10 @@ export class UpdateService {
   /**
    * Purges all APK files other than the specified target version
    */
-  public static async purgeOtherApks(keepVersionTag: string): Promise<void> {
+  public static async purgeOtherApks(
+    keepVersionTag: string,
+    preserveTempFile = false
+  ): Promise<void> {
     try {
       const updateDir = this.getUpdatesDirectory();
       const dirInfo = await FileSystem.getInfoAsync(updateDir);
@@ -699,9 +844,10 @@ export class UpdateService {
 
       const files = await FileSystem.readDirectoryAsync(updateDir);
       const keepFileName = `Project_S-v${this.cleanVersion(keepVersionTag)}.apk`;
+      const keepTempName = `${keepFileName}.tmp`;
 
       for (const file of files) {
-        if (file !== keepFileName) {
+        if (file !== keepFileName && (!preserveTempFile || file !== keepTempName)) {
           await FileSystem.deleteAsync(`${updateDir}${file}`, { idempotent: true });
         }
       }
