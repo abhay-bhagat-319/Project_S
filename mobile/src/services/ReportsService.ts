@@ -218,7 +218,7 @@ export class ReportsService {
     const fileInfo = await FileSystem.getInfoAsync(finalPath);
     if (fileInfo.exists && !fileInfo.isDirectory && (fileInfo.size ?? 0) > 512) {
       try {
-        const header = await FileSystem.readAsStringAsync(finalPath, { length: 5 });
+        const header = await FileSystem.readAsStringAsync(finalPath, { length: 5, position: 0 });
         if (header.startsWith('%PDF')) {
           return finalPath;
         } else {
@@ -238,7 +238,7 @@ export class ReportsService {
       await HttpPortalClient.downloadPdfFile(report.file, finalPath);
 
       // Verify that downloaded file starts with %PDF magic header
-      const header = await FileSystem.readAsStringAsync(finalPath, { length: 5 });
+      const header = await FileSystem.readAsStringAsync(finalPath, { length: 5, position: 0 });
       if (header.startsWith('%PDF')) {
         downloadSuccessful = true;
       } else {
@@ -248,7 +248,7 @@ export class ReportsService {
         const reauthed = await SessionLifecycleManager.silentReauthenticate();
         if (reauthed) {
           await HttpPortalClient.downloadPdfFile(report.file, finalPath);
-          const retryHeader = await FileSystem.readAsStringAsync(finalPath, { length: 5 });
+          const retryHeader = await FileSystem.readAsStringAsync(finalPath, { length: 5, position: 0 });
           if (retryHeader.startsWith('%PDF')) {
             downloadSuccessful = true;
           }
@@ -325,7 +325,7 @@ export class ReportsService {
     let isRealPdf = false;
     if (fileInfo.exists && !fileInfo.isDirectory && (fileInfo.size ?? 0) > 512) {
       try {
-        const header = await FileSystem.readAsStringAsync(finalPath, { length: 5 });
+        const header = await FileSystem.readAsStringAsync(finalPath, { length: 5, position: 0 });
         if (header.startsWith('%PDF')) {
           isRealPdf = true;
         } else {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator, Alert, StatusBar, Platform, BackHandler, ToastAndroid } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -45,7 +45,181 @@ type TabName = 'Profile' | 'Attendance' | 'Courses' | 'Portal' | 'Settings';
 
 const TABS: TabName[] = ['Profile', 'Attendance', 'Courses', 'Portal', 'Settings'];
 const getTabIndex = (tab: TabName): number => Math.max(0, TABS.indexOf(tab));
-const getTabFromIndex = (index: number): TabName => TABS[index] ?? 'Profile';
+const getTabFromIndex = (index: number): TabName =>
+  TABS[Math.max(0, Math.min(TABS.length - 1, index))] ?? 'Profile';
+
+interface TabPreviewHandle {
+  setPreviewTab: (tab: TabName) => void;
+}
+
+const TabHeader = React.memo(
+  forwardRef<TabPreviewHandle, { activeTab: TabName; syncActive: boolean }>(function TabHeader(
+    { activeTab, syncActive },
+    ref
+  ) {
+    const [displayTab, setDisplayTab] = useState<TabName>(activeTab);
+
+    useEffect(() => {
+      setDisplayTab(activeTab);
+    }, [activeTab]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        setPreviewTab: (tab: TabName) => {
+          setDisplayTab((prev) => (prev === tab ? prev : tab));
+        },
+      }),
+      []
+    );
+
+    return (
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>
+          {displayTab === 'Courses' ? 'My Courses' : displayTab === 'Portal' ? 'Shiksha Portal' : displayTab}
+        </Text>
+        {syncActive && (
+          <View style={styles.syncSpinner}>
+            <SyncProgressIndicator size={24} />
+          </View>
+        )}
+      </View>
+    );
+  })
+);
+
+interface BottomNavBarProps {
+  activeTab: TabName;
+  tabNonce: Record<TabName, number>;
+  hasUpdate: boolean;
+  bottomOffset: number;
+  blurTargetRef: React.RefObject<React.ComponentRef<typeof BlurTargetView> | null>;
+  onTabPress: (tab: TabName) => void;
+}
+
+const BottomNavBar = React.memo(
+  forwardRef<TabPreviewHandle, BottomNavBarProps>(function BottomNavBar(
+    { activeTab, tabNonce, hasUpdate, bottomOffset, blurTargetRef, onTabPress },
+    ref
+  ) {
+    const [displayTab, setDisplayTab] = useState<TabName>(activeTab);
+
+    useEffect(() => {
+      setDisplayTab(activeTab);
+    }, [activeTab]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        setPreviewTab: (tab: TabName) => {
+          setDisplayTab((prev) => (prev === tab ? prev : tab));
+        },
+      }),
+      []
+    );
+
+    return (
+      <View style={[styles.navBarWrapper, { bottom: bottomOffset }]}>
+        <View style={styles.navBarContainer}>
+          <BlurView
+            intensity={50}
+            tint={Platform.OS === 'ios' ? 'systemThickMaterialDark' : 'dark'}
+            blurMethod="dimezisBlurView"
+            blurTarget={blurTargetRef}
+            blurReductionFactor={1.5}
+            style={styles.navBar}
+          >
+            <TouchableOpacity
+              style={[styles.navItem, displayTab === 'Profile' && styles.activeNavItem]}
+              onPress={() => onTabPress('Profile')}
+              activeOpacity={0.7}
+            >
+              <InteractiveTabIcon
+                source={profileLottie}
+                cacheKey="profile"
+                isActive={displayTab === 'Profile'}
+                size={26}
+                activeColor="#FFFFFF"
+                inactiveColor="#FFFFFF"
+                triggerNonce={tabNonce.Profile}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.navItem, displayTab === 'Attendance' && styles.activeNavItem]}
+              onPress={() => onTabPress('Attendance')}
+              activeOpacity={0.7}
+            >
+              <InteractiveTabIcon
+                source={attendanceLottie}
+                cacheKey="attendance"
+                isActive={displayTab === 'Attendance'}
+                size={26}
+                activeColor="#FFFFFF"
+                inactiveColor="#FFFFFF"
+                triggerNonce={tabNonce.Attendance}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.navItem, displayTab === 'Courses' && styles.activeNavItem]}
+              onPress={() => onTabPress('Courses')}
+              activeOpacity={0.7}
+            >
+              <InteractiveTabIcon
+                source={coursesLottie}
+                cacheKey="courses"
+                isActive={displayTab === 'Courses'}
+                size={26}
+                speed={2.0}
+                activeColor="#FFFFFF"
+                inactiveColor="#FFFFFF"
+                triggerNonce={tabNonce.Courses}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.navItem, displayTab === 'Portal' && styles.activeNavItem]}
+              onPress={() => onTabPress('Portal')}
+              activeOpacity={0.7}
+            >
+              <InteractiveTabIcon
+                source={portalLottie}
+                cacheKey="globe_lock"
+                isActive={displayTab === 'Portal'}
+                size={26}
+                speed={2.0}
+                activeColor="#FFFFFF"
+                inactiveColor="#FFFFFF"
+                triggerNonce={tabNonce.Portal}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.navItem, displayTab === 'Settings' && styles.activeNavItem]}
+              onPress={() => onTabPress('Settings')}
+              activeOpacity={0.7}
+            >
+              <View style={styles.iconContainer}>
+                <InteractiveTabIcon
+                  source={settingsLottie}
+                  cacheKey="settings"
+                  isActive={displayTab === 'Settings'}
+                  size={26}
+                  speed={1.0}
+                  activeColor="#FFFFFF"
+                  inactiveColor="#FFFFFF"
+                  triggerNonce={tabNonce.Settings}
+                />
+                {hasUpdate && <View style={styles.badgeDot} />}
+              </View>
+            </TouchableOpacity>
+          </BlurView>
+        </View>
+      </View>
+    );
+  })
+);
 
 export default function App() {
   return (
@@ -83,8 +257,6 @@ function AppContent() {
   const [syncActive, setSyncActive] = useState(false);
   const [syncScope, setSyncScope] = useState<SyncScope>('ALL');
   const syncScopeRef = useRef<SyncScope>('ALL');
-  const priorityCourseCodeRef = useRef<string>('');
-  const marksResolveMapRef = useRef<Record<string, (marks: any) => void>>({});
   const syncResolverRef = useRef<(() => void) | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
@@ -92,20 +264,15 @@ function AppContent() {
   // Portal Navigation Target
   const [portalTargetUrl, setPortalTargetUrl] = useState<string | null>(null);
 
-  // In-App Update State
+  // In-App Update State (download progress is isolated inside BackgroundDownloadPill)
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [updateModalVisible, setUpdateModalVisible] = useState(false);
-  const [bgDownload, setBgDownload] = useState<{
-    isDownloading: boolean;
-    progress: number;
-    isComplete: boolean;
-    versionTag: string;
-  }>({
-    isDownloading: false,
-    progress: 0,
-    isComplete: false,
-    versionTag: '',
-  });
+
+  // Isolated swipe/active tab refs so mid-gesture page scroll does not re-render AppContent
+  const activeTabRef = useRef<TabName>('Profile');
+  const previewTabRef = useRef<TabName>('Profile');
+  const headerRef = useRef<TabPreviewHandle>(null);
+  const navBarRef = useRef<TabPreviewHandle>(null);
 
   // Active Credentials
   const [credentials, setCredentials] = useState<{ username: string; password: string } | null>(null);
@@ -185,25 +352,18 @@ function AppContent() {
     // Handle cold launch from tapped notification
     NotificationService.checkColdLaunchResponse((action, version) => {
       if (action === 'INSTALL_UPDATE' && version) {
-        UpdateService.installCachedApk(version).catch(() => { });
+        UpdateService.installCachedApk(version).catch((err) => {
+          Alert.alert('Install Failed', err?.message || 'Could not launch package installer.');
+        });
+      } else if (action === 'OPEN_UPDATE_MODAL') {
+        setUpdateModalVisible(true);
       }
     }).catch(() => { });
-
-    // Subscribe to unified background download progress
-    const unsubscribeProgress = UpdateService.addProgressListener((fraction) => {
-      setBgDownload((prev) => ({
-        isDownloading: fraction > 0 && fraction < 1,
-        progress: fraction,
-        isComplete: fraction >= 1,
-        versionTag: prev.versionTag,
-      }));
-    });
 
     checkAppUpdates();
 
     return () => {
       unsubscribeNotification();
-      unsubscribeProgress();
     };
   }, []);
 
@@ -212,7 +372,6 @@ function AppContent() {
       const info = await UpdateService.checkForUpdate();
       if (info.hasUpdate) {
         setUpdateInfo(info);
-        setBgDownload((prev) => ({ ...prev, versionTag: info.latestVersion }));
         // Prompt user on every launch if an update is available
         setUpdateModalVisible(true);
 
@@ -233,15 +392,15 @@ function AppContent() {
     }
   };
 
-  const handleInstallCachedFromPill = async () => {
-    if (bgDownload.versionTag) {
+  const handleInstallCachedFromPill = useCallback(async (versionTag: string) => {
+    if (versionTag) {
       try {
-        await UpdateService.installCachedApk(bgDownload.versionTag);
+        await UpdateService.installCachedApk(versionTag, updateInfo?.apkSha256);
       } catch (e: any) {
         Alert.alert('Install Failed', e?.message || 'Could not open package installer.');
       }
     }
-  };
+  }, [updateInfo?.apkSha256]);
 
   const bootstrapApp = async () => {
     try {
@@ -265,12 +424,15 @@ function AppContent() {
   };
 
   const loadCacheAndLogin = async () => {
-    // Load local cache to immediately show dashboards offline
-    const cachedProfile = await CacheService.getCachedProfileData();
-    const cachedAttendance = await CacheService.getCachedAttendanceData();
-    const cachedCourses = await CacheService.getCachedCoursesData();
-    const cachedDetails = await CacheService.getCachedCourseDetails();
-    const cachedTimetable = await CacheService.getCachedTimetableData();
+    // Batch-read all local startup caches in a single AsyncStorage.multiGet() call
+    const {
+      profile: cachedProfile,
+      attendance: cachedAttendance,
+      courses: cachedCourses,
+      courseDetails: cachedDetails,
+      timetable: cachedTimetable,
+      lastSyncTime,
+    } = await CacheService.getStartupCache();
 
     if (cachedProfile) {
       setProfileData(cachedProfile);
@@ -278,7 +440,6 @@ function AppContent() {
     if (cachedCourses && cachedCourses.length > 0) {
       setCourses(cachedCourses);
     } else if (cachedAttendance) {
-      // Map attendance item list back to registered course structures
       const mappedCourses = cachedAttendance.items.map(item => ({
         courseCode: item.courseCode,
         courseTitle: item.courseTitle,
@@ -304,13 +465,13 @@ function AppContent() {
 
     setAppState('LOGGED_IN');
 
-    // Trigger sync check (with 24h cooldown check)
-    checkAndTriggerSync();
+    // Trigger sync check (with 24h cooldown check using already-loaded timestamp)
+    checkAndTriggerSync(lastSyncTime);
   };
 
-  const checkAndTriggerSync = async () => {
+  const checkAndTriggerSync = async (knownLastSync?: number) => {
     // Check sync cooldown
-    const needsSync = await CacheService.isSyncCooledDown();
+    const needsSync = await CacheService.isSyncCooledDown(knownLastSync);
     if (needsSync) {
       startSync('ALL');
     }
@@ -336,7 +497,6 @@ function AppContent() {
 
     console.log(`Starting portal sync [scope: ${scope}${priorityCourseCode ? `, priority: ${priorityCourseCode}` : ''}]...`);
     syncScopeRef.current = scope;
-    priorityCourseCodeRef.current = priorityCourseCode || '';
     setSyncScope(scope);
     setSyncActive(true);
 
@@ -345,7 +505,9 @@ function AppContent() {
         const freshProfile = await HttpPortalClient.syncProfile();
         setProfileData(freshProfile);
       } else if (scope === 'COURSES') {
-        const freshCourses = await HttpPortalClient.syncCourses();
+        const freshCourses = await HttpPortalClient.syncCourses({
+          forceRefreshDetails: isUserInitiated,
+        });
         setCourses(freshCourses.courses);
         if (freshCourses.courseDetails) {
           setCourseDetails((prev) => ({ ...prev, ...freshCourses.courseDetails }));
@@ -355,18 +517,10 @@ function AppContent() {
         setAttendanceData(freshAttendance);
       } else if (scope === 'REPORTS') {
         await ReportsService.syncReports();
-      } else if (scope === 'MARKS') {
-        const fresh = await HttpPortalClient.syncCourses();
-        setCourses(fresh.courses);
-        if (fresh.courseDetails) {
-          setCourseDetails((prev) => ({ ...prev, ...fresh.courseDetails }));
-          if (priorityCourseCode && fresh.courseDetails[priorityCourseCode] && marksResolveMapRef.current[priorityCourseCode]) {
-            marksResolveMapRef.current[priorityCourseCode](fresh.courseDetails[priorityCourseCode]);
-            delete marksResolveMapRef.current[priorityCourseCode];
-          }
-        }
       } else if (scope === 'ALL') {
-        const result = await HttpPortalClient.syncAll();
+        const result = await HttpPortalClient.syncAll({
+          forceRefreshDetails: isUserInitiated,
+        });
         setProfileData(result.profile);
         setCourses(result.courses);
         if (result.courseDetails) {
@@ -403,7 +557,7 @@ function AppContent() {
         return;
       }
       if (scope === 'COURSES') {
-        const freshCourses = await HttpPortalClient.syncCourses();
+        const freshCourses = await HttpPortalClient.syncCourses({ forceRefreshDetails: true });
         setCourses(freshCourses.courses);
         if (freshCourses.courseDetails) {
           setCourseDetails((prev) => ({ ...prev, ...freshCourses.courseDetails }));
@@ -467,49 +621,61 @@ function AppContent() {
     setTimetableData(null);
     setCredentials(null);
     setSubScreen(null);
+    activeTabRef.current = 'Profile';
+    previewTabRef.current = 'Profile';
+    headerRef.current?.setPreviewTab('Profile');
+    navBarRef.current?.setPreviewTab('Profile');
     setActiveTab('Profile');
     pagerRef.current?.setPageWithoutAnimation(0);
     setAppState('NEEDS_LOGIN');
   };
 
   const handleOpenSrs = (courseCode: string) => {
-    const srsUrl = `https://shiksha.iiserb.ac.in/secure/studentSRS/${courseCode}`;
+    const srsUrl = `https://shiksha.iiserb.ac.in/secure/studentSRS/${encodeURIComponent(courseCode)}`;
     setPortalTargetUrl(srsUrl);
     handleTabPress('Portal');
   };
 
-
-
-  const handleTabPress = (tab: TabName) => {
+  const handleTabPress = useCallback((tab: TabName) => {
     setSubScreen(null);
-    if (activeTab === tab) {
+    previewTabRef.current = tab;
+    headerRef.current?.setPreviewTab(tab);
+    navBarRef.current?.setPreviewTab(tab);
+
+    if (activeTabRef.current === tab) {
+      pagerRef.current?.setPageWithoutAnimation(getTabIndex(tab));
       setTabNonce((prev) => ({ ...prev, [tab]: (prev[tab] || 0) + 1 }));
-    } else {
-      setActiveTab(tab);
-      const targetIndex = getTabIndex(tab);
-      pagerRef.current?.setPageWithoutAnimation(targetIndex);
+      return;
     }
-  };
+
+    activeTabRef.current = tab;
+    pagerRef.current?.setPageWithoutAnimation(getTabIndex(tab));
+    setActiveTab(tab);
+  }, []);
 
   const isPagerScrollEnabled = activeTab !== 'Portal' && subScreen === null;
 
-  const handlePageScroll = (e: any) => {
+  const handlePageScroll = useCallback((e: any) => {
     const { position, offset } = e.nativeEvent;
-    // Fast responsive switch: flip tab as soon as swipe gesture crosses threshold
+    // Update only isolated header/bottom nav bar refs during swipes so tabs don't re-render
     const targetIndex = Math.round(position + offset);
     const nextTab = getTabFromIndex(targetIndex);
-    if (nextTab !== activeTab) {
-      setActiveTab(nextTab);
+    if (nextTab !== previewTabRef.current) {
+      previewTabRef.current = nextTab;
+      headerRef.current?.setPreviewTab(nextTab);
+      navBarRef.current?.setPreviewTab(nextTab);
     }
-  };
+  }, []);
 
-  const handlePageSelected = (e: any) => {
+  const handlePageSelected = useCallback((e: any) => {
     const pageIndex = e.nativeEvent.position;
     const nextTab = getTabFromIndex(pageIndex);
-    if (nextTab !== activeTab) {
-      setActiveTab(nextTab);
-    }
-  };
+    activeTabRef.current = nextTab;
+    previewTabRef.current = nextTab;
+    headerRef.current?.setPreviewTab(nextTab);
+    navBarRef.current?.setPreviewTab(nextTab);
+    setActiveTab((prev) => (prev === nextTab ? prev : nextTab));
+  }, []);
 
   // Render entry layout based on State
   return (
@@ -530,18 +696,7 @@ function AppContent() {
           {/* Screen Content Area with Native Gesture PagerView & Blur Target */}
           <BlurTargetView ref={blurTargetRef} style={styles.content}>
             {/* Top Header (kept inside BlurTargetView so BlurTargetView bounds stay constant across subScreens) */}
-            {!subScreen && (
-              <View style={styles.header}>
-                <Text style={styles.headerTitle}>
-                  {activeTab === 'Courses' ? 'My Courses' : activeTab === 'Portal' ? 'Shiksha Portal' : activeTab}
-                </Text>
-                {syncActive && (
-                  <View style={styles.syncSpinner}>
-                    <SyncProgressIndicator size={24} />
-                  </View>
-                )}
-              </View>
-            )}
+            {!subScreen && <TabHeader ref={headerRef} activeTab={activeTab} syncActive={syncActive} />}
 
             {/*
           Native hardware-accelerated horizontal swipe pager.
@@ -623,6 +778,7 @@ function AppContent() {
                 <PortalWebviewScreen
                   ref={portalWebviewRef}
                   credentials={credentials}
+                  isActive={activeTab === 'Portal'}
                   targetUrl={portalTargetUrl}
                   onClearTargetUrl={() => setPortalTargetUrl(null)}
                 />
@@ -681,115 +837,20 @@ function AppContent() {
           </View>
 
           {/* Custom Floating Glassmorphic Pill 5-Item Bottom Navigation Bar */}
-          <View style={[styles.navBarWrapper, { bottom: Math.max(16, insets.bottom + Theme.layout.navBarBaseBottom) }]}>
-            <View style={styles.navBarContainer}>
-              <BlurView
-                intensity={50}
-                tint={Platform.OS === 'ios' ? 'systemThickMaterialDark' : 'dark'}
-                blurMethod="dimezisBlurView"
-                blurTarget={blurTargetRef}
-                blurReductionFactor={1.5}
-                style={styles.navBar}
-              >
-                <TouchableOpacity
-                  style={[styles.navItem, activeTab === 'Profile' && styles.activeNavItem]}
-                  onPress={() => handleTabPress('Profile')}
-                  activeOpacity={0.7}
-                >
-                  <InteractiveTabIcon
-                    source={profileLottie}
-                    cacheKey="profile"
-                    isActive={activeTab === 'Profile'}
-                    size={26}
-                    activeColor="#FFFFFF"
-                    inactiveColor="#FFFFFF"
-                    triggerNonce={tabNonce.Profile}
-                  />
-                </TouchableOpacity>
+          <BottomNavBar
+            ref={navBarRef}
+            activeTab={activeTab}
+            tabNonce={tabNonce}
+            hasUpdate={!!updateInfo?.hasUpdate}
+            bottomOffset={Math.max(16, insets.bottom + Theme.layout.navBarBaseBottom)}
+            blurTargetRef={blurTargetRef}
+            onTabPress={handleTabPress}
+          />
 
-                <TouchableOpacity
-                  style={[styles.navItem, activeTab === 'Attendance' && styles.activeNavItem]}
-                  onPress={() => handleTabPress('Attendance')}
-                  activeOpacity={0.7}
-                >
-                  <InteractiveTabIcon
-                    source={attendanceLottie}
-                    cacheKey="attendance"
-                    isActive={activeTab === 'Attendance'}
-                    size={26}
-                    activeColor="#FFFFFF"
-                    inactiveColor="#FFFFFF"
-                    triggerNonce={tabNonce.Attendance}
-                  />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.navItem, activeTab === 'Courses' && styles.activeNavItem]}
-                  onPress={() => handleTabPress('Courses')}
-                  activeOpacity={0.7}
-                >
-                  <InteractiveTabIcon
-                    source={coursesLottie}
-                    cacheKey="courses"
-                    isActive={activeTab === 'Courses'}
-                    size={26}
-                    speed={2.0}
-                    activeColor="#FFFFFF"
-                    inactiveColor="#FFFFFF"
-                    triggerNonce={tabNonce.Courses}
-                  />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.navItem, activeTab === 'Portal' && styles.activeNavItem]}
-                  onPress={() => handleTabPress('Portal')}
-                  activeOpacity={0.7}
-                >
-                  <InteractiveTabIcon
-                    source={portalLottie}
-                    cacheKey="globe_lock"
-                    isActive={activeTab === 'Portal'}
-                    size={26}
-                    speed={2.0}
-                    activeColor="#FFFFFF"
-                    inactiveColor="#FFFFFF"
-                    triggerNonce={tabNonce.Portal}
-                  />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.navItem, activeTab === 'Settings' && styles.activeNavItem]}
-                  onPress={() => handleTabPress('Settings')}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.iconContainer}>
-                    <InteractiveTabIcon
-                      source={settingsLottie}
-                      cacheKey="settings"
-                      isActive={activeTab === 'Settings'}
-                      size={26}
-                      speed={1.0}
-                      activeColor="#FFFFFF"
-                      inactiveColor="#FFFFFF"
-                      triggerNonce={tabNonce.Settings}
-                    />
-                    {updateInfo?.hasUpdate && (
-                      <View style={styles.badgeDot} />
-                    )}
-                  </View>
-                </TouchableOpacity>
-              </BlurView>
-            </View>
-          </View>
-
-          {/* Background Download Floating Pill */}
+          {/* Background Download Floating Pill (self-subscribes to download progress) */}
           <BackgroundDownloadPill
-            isDownloading={bgDownload.isDownloading}
-            progress={bgDownload.progress}
-            isComplete={bgDownload.isComplete}
-            versionTag={bgDownload.versionTag}
+            versionTag={updateInfo?.latestVersion || ''}
             onPressInstall={handleInstallCachedFromPill}
-            onDismiss={() => setBgDownload((prev) => ({ ...prev, isComplete: false }))}
           />
 
           {/* In-App Update Bottom Sheet Modal */}

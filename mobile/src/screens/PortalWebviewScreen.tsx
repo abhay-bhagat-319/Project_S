@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator, Linking } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +15,7 @@ export interface PortalWebviewHandle {
 
 export interface PortalWebviewScreenProps {
   credentials: { username: string; password: string } | null;
+  isActive?: boolean;
   targetUrl?: string | null;
   onClearTargetUrl?: () => void;
 }
@@ -60,30 +61,80 @@ function isShikshaOrigin(rawUrl: string | null | undefined): boolean {
 
 const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenProps>(function PortalWebviewScreen({
   credentials,
+  isActive = false,
   targetUrl,
   onClearTargetUrl,
 }, ref) {
   const insets = useSafeAreaInsets();
   const webViewRef = useRef<any>(null);
-  const initialUri = targetUrl && isAllowedIiserbUrl(targetUrl) ? targetUrl : DEFAULT_URL;
-  const [initialSource] = useState({ uri: initialUri });
-  const [currentUrl, setCurrentUrl] = useState<string>(initialUri);
+  const [hasMountedWebView, setHasMountedWebView] = useState<boolean>(Boolean(isActive || targetUrl));
+  const initialSourceRef = useRef<{ uri: string } | null>(
+    isActive || targetUrl
+      ? { uri: targetUrl && isAllowedIiserbUrl(targetUrl) ? targetUrl : DEFAULT_URL }
+      : null
+  );
+  const [currentUrl, setCurrentUrl] = useState<string>(
+    initialSourceRef.current?.uri || DEFAULT_URL
+  );
   const [canGoBack, setCanGoBack] = useState(false);
   const [canGoForward, setCanGoForward] = useState(false);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isCampusError, setIsCampusError] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
+  const mountResolversRef = useRef<Array<() => void>>([]);
+  const clearedInitialTargetRef = useRef(false);
 
-  // Register WebView with SessionLifecycleManager (for logout cookie purge) and ReportsService
+  const resolveMountWaiters = useCallback(() => {
+    if (mountResolversRef.current.length === 0) return;
+    const waiters = mountResolversRef.current.splice(0);
+    waiters.forEach((resolve) => resolve());
+  }, []);
+
+  const ensureWebViewMounted = useCallback((): Promise<void> => {
+    if (webViewRef.current) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      if (!initialSourceRef.current) {
+        initialSourceRef.current = { uri: DEFAULT_URL };
+      }
+      const timer = setTimeout(resolve, 6000);
+      mountResolversRef.current.push(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+      setHasMountedWebView(true);
+    });
+  }, []);
+
+  // Lazy-mount <WebView> only when the Portal tab is opened or navigated to via targetUrl
+  useEffect(() => {
+    if (isActive || targetUrl) {
+      if (!hasMountedWebView) {
+        const startUri = targetUrl && isAllowedIiserbUrl(targetUrl) ? targetUrl : DEFAULT_URL;
+        initialSourceRef.current = { uri: startUri };
+        setCurrentUrl(startUri);
+        setHasMountedWebView(true);
+      }
+      if (targetUrl && !clearedInitialTargetRef.current && onClearTargetUrl) {
+        clearedInitialTargetRef.current = true;
+        onClearTargetUrl();
+      }
+    }
+  }, [isActive, targetUrl, hasMountedWebView, onClearTargetUrl]);
+
+  // Register adapters immediately so logout cookie purge and Reports PDF fallback work even before opening Portal tab
   useEffect(() => {
     const unregisterAdapter = SessionLifecycleManager.registerAdapter({
-      loadUrl: (url: string) => {
+      loadUrl: async (url: string) => {
         if (isAllowedIiserbUrl(url)) {
+          await ensureWebViewMounted();
           webViewRef.current?.injectJavaScript(`window.location.href = ${JSON.stringify(url)}; true;`);
         }
       },
-      injectScript: (script: string) => {
+      injectScript: async (script: string) => {
+        await ensureWebViewMounted();
         webViewRef.current?.injectJavaScript(script);
       },
       reload: () => {
@@ -91,10 +142,11 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
       },
     });
 
-    const unregisterPdf = ReportsService.registerPdfDownloader((fileUrl, reportId) => {
+    const unregisterPdf = ReportsService.registerPdfDownloader(async (fileUrl, reportId) => {
       if (!isAllowedIiserbUrl(fileUrl)) {
         return Promise.reject(new Error('Refusing to download report from untrusted origin.'));
       }
+      await ensureWebViewMounted();
       const pendingPromise = ReportsService.createPendingPdfDownload(reportId);
       const script = ScraperService.getPdfDownloadScript(fileUrl, reportId);
       webViewRef.current?.injectJavaScript(script);
@@ -105,20 +157,19 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
       unregisterAdapter();
       unregisterPdf();
     };
-  }, []);
+  }, [ensureWebViewMounted]);
 
   useEffect(() => {
-    if (targetUrl && targetUrl !== currentUrl) {
+    if (!hasMountedWebView || !targetUrl) return;
+    if (targetUrl !== currentUrl) {
       if (isAllowedIiserbUrl(targetUrl)) {
         setCurrentUrl(targetUrl);
         setIsCampusError(false);
         webViewRef.current?.injectJavaScript(`window.location.href = ${JSON.stringify(targetUrl)}; true;`);
       }
-      if (onClearTargetUrl) {
-        onClearTargetUrl();
-      }
     }
-  }, [targetUrl]);
+    onClearTargetUrl?.();
+  }, [targetUrl, hasMountedWebView, currentUrl, onClearTargetUrl]);
 
   const isReauthenticatingRef = useRef(false);
 
@@ -184,6 +235,7 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
     setLoading(false);
     setProgress(1);
     setIsCampusError(false);
+    resolveMountWaiters();
     if (isAllowedIiserbUrl(currentUrl)) {
       webViewRef.current?.injectJavaScript(ScraperService.getDesktopViewportScript());
     }
@@ -197,6 +249,7 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
     }
     setLoading(false);
     setIsCampusError(true);
+    resolveMountWaiters();
   };
 
   const handleHttpError = (syntheticEvent: any) => {
@@ -335,15 +388,16 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
       </View>
 
       {/* Embedded Desktop Class Web View or Campus Shield Fallback */}
-      <View 
+      <View
         style={[
-          styles.webviewContainer, 
-          { marginBottom: Theme.layout.navBarHeight + Math.max(16, insets.bottom + Theme.layout.navBarBaseBottom) + 8 }
+          styles.webviewContainer,
+          { marginBottom: Theme.layout.navBarHeight + Math.max(16, insets.bottom + Theme.layout.navBarBaseBottom) + 8 },
         ]}
       >
-        <WebView
-          ref={webViewRef}
-          source={initialSource}
+        {hasMountedWebView && initialSourceRef.current ? (
+          <WebView
+            ref={webViewRef}
+            source={initialSourceRef.current}
           javaScriptEnabled={true}
           domStorageEnabled={true}
           sharedCookiesEnabled={true}
@@ -376,6 +430,12 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
           userAgent={DESKTOP_USER_AGENT}
           style={[styles.webview, isCampusError && { opacity: 0 }]}
         />
+        ) : (
+          <View style={styles.lazyPlaceholder}>
+            <ActivityIndicator size="small" color={Theme.colors.primary} />
+            <Text style={styles.lazyPlaceholderText}>Open Portal tab to load Shiksha</Text>
+          </View>
+        )}
 
         {isCampusError && (
           <View style={[styles.fallbackContainer, StyleSheet.absoluteFill, { backgroundColor: Theme.colors.background }]}>
@@ -526,6 +586,17 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 15,
     fontWeight: 'bold',
+  },
+  lazyPlaceholder: {
+    flex: 1,
+    backgroundColor: Theme.colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
+  },
+  lazyPlaceholderText: {
+    color: Theme.colors.textSecondary,
+    fontSize: 13,
   },
 });
 

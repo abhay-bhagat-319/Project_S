@@ -163,6 +163,15 @@ export interface AttendanceData {
 
 import { UpdateService } from './UpdateService';
 
+export interface StartupCacheSnapshot {
+  profile: ProfileData | null;
+  attendance: AttendanceData | null;
+  courses: Course[] | null;
+  courseDetails: Record<string, CourseDetail> | null;
+  timetable: TimetableData | null;
+  lastSyncTime: number;
+}
+
 export interface CacheStats {
   totalBytes: number;
   formatted: string;
@@ -171,6 +180,55 @@ export interface CacheStats {
 }
 
 export const CacheService = {
+  /**
+   * Batch-reads all startup cache entries in a single AsyncStorage.multiGet() call
+   * to minimize cold-start bridge overhead.
+   */
+  async getStartupCache(): Promise<StartupCacheSnapshot> {
+    const keys = [
+      KEY_PROFILE_DATA,
+      KEY_ATTENDANCE_DATA,
+      KEY_COURSES_DATA,
+      KEY_COURSE_DETAILS,
+      KEY_TIMETABLE_DATA,
+      KEY_LAST_SYNC_TIME,
+    ] as const;
+
+    const safeParse = <T,>(raw: string | null | undefined): T | null => {
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw) as T;
+      } catch {
+        return null;
+      }
+    };
+
+    try {
+      const pairs = await AsyncStorage.multiGet([...keys]);
+      const map = new Map<string, string | null>(pairs);
+      const rawSyncTime = map.get(KEY_LAST_SYNC_TIME);
+      const parsedSyncTime = rawSyncTime ? parseInt(rawSyncTime, 10) : 0;
+
+      return {
+        profile: safeParse<ProfileData>(map.get(KEY_PROFILE_DATA)),
+        attendance: safeParse<AttendanceData>(map.get(KEY_ATTENDANCE_DATA)),
+        courses: safeParse<Course[]>(map.get(KEY_COURSES_DATA)),
+        courseDetails: safeParse<Record<string, CourseDetail>>(map.get(KEY_COURSE_DETAILS)),
+        timetable: safeParse<TimetableData>(map.get(KEY_TIMETABLE_DATA)),
+        lastSyncTime: Number.isFinite(parsedSyncTime) ? parsedSyncTime : 0,
+      };
+    } catch {
+      return {
+        profile: null,
+        attendance: null,
+        courses: null,
+        courseDetails: null,
+        timetable: null,
+        lastSyncTime: 0,
+      };
+    }
+  },
+
   /**
    * Cache student profile details & performance trends
    */
@@ -277,8 +335,8 @@ export const CacheService = {
   /**
    * Verify if sync is cooled down (true if more than 24 hours have passed)
    */
-  async isSyncCooledDown(): Promise<boolean> {
-    const lastSync = await this.getLastSyncTime();
+  async isSyncCooledDown(knownLastSync?: number): Promise<boolean> {
+    const lastSync = knownLastSync !== undefined ? knownLastSync : await this.getLastSyncTime();
     if (lastSync === 0) return true;
     const now = Date.now();
     const cooldownMs = 24 * 60 * 60 * 1000; // 24 Hours
@@ -291,10 +349,11 @@ export const CacheService = {
   async getCacheStats(): Promise<CacheStats> {
     try {
       const allKeys = await AsyncStorage.getAllKeys();
+      const targetKeys = allKeys.filter((k) => k.startsWith('shiksha_') || k.startsWith('project_s_'));
       let memoryBytes = 0;
-      for (const k of allKeys) {
-        if (k.startsWith('shiksha_') || k.startsWith('project_s_')) {
-          const item = await AsyncStorage.getItem(k);
+      if (targetKeys.length > 0) {
+        const entries = await AsyncStorage.multiGet(targetKeys);
+        for (const [, item] of entries) {
           if (item) {
             memoryBytes += item.length * 2;
           }

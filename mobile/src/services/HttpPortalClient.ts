@@ -204,6 +204,19 @@ export class HttpPortalClient {
   }
 
   /**
+   * Returns true strictly when rawUrl uses HTTPS and the authority (without userinfo)
+   * is shiksha.iiserb.ac.in (optionally :443). Avoids RN's URL polyfill multi-@ / query-port quirks.
+   */
+  public static isStrictShikshaOrigin(rawUrl: string): boolean {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    const match = rawUrl.trim().match(/^https:\/\/([^/?#]+)(?:[/?#]|$)/i);
+    if (!match) return false;
+    const authority = match[1].toLowerCase();
+    if (authority.includes('@')) return false;
+    return authority === 'shiksha.iiserb.ac.in' || authority === 'shiksha.iiserb.ac.in:443';
+  }
+
+  /**
    * Extracts session cookie from response Set-Cookie headers if present
    */
   private static extractCookies(headers: Headers): void {
@@ -285,20 +298,30 @@ export class HttpPortalClient {
     options: HttpRequestOptions = {}
   ): Promise<HttpResponse<T>> {
     const fullUrl = this.resolveUrl(path);
+    const isTrustedShiksha = this.isStrictShikshaOrigin(fullUrl);
     const timeout = options.timeoutMs ?? this.DEFAULT_TIMEOUT_MS;
 
     const headers: Record<string, string> = {
       'User-Agent': this.BROWSER_USER_AGENT,
       'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,application/json,*/*;q=0.8',
       'Accept-Language': 'en-US,en;q=0.9',
-      'Origin': this.BASE_URL,
-      'Referer': `${this.BASE_URL}/`,
+      ...(isTrustedShiksha
+        ? {
+            'Origin': this.BASE_URL,
+            'Referer': `${this.BASE_URL}/`,
+          }
+        : {}),
       ...options.headers,
     };
 
-    // Attach active session cookie if explicitly tracked
-    if (this.activeSessionCookie && !headers['Cookie'] && !headers['cookie']) {
-      headers['Cookie'] = this.activeSessionCookie;
+    // Strictly restrict session cookie attachment to https://shiksha.iiserb.ac.in
+    if (isTrustedShiksha) {
+      if (this.activeSessionCookie && !headers['Cookie'] && !headers['cookie']) {
+        headers['Cookie'] = this.activeSessionCookie;
+      }
+    } else {
+      delete headers['Cookie'];
+      delete headers['cookie'];
     }
 
     const controller = new AbortController();
@@ -311,13 +334,15 @@ export class HttpPortalClient {
         body: options.body,
         signal: controller.signal,
         redirect: 'follow',
-        credentials: 'include',
+        credentials: isTrustedShiksha ? 'include' : 'omit',
       });
 
       clearTimeout(timer);
 
-      // Extract cookies from response
-      this.extractCookies(response.headers);
+      // Extract cookies only from trusted https://shiksha.iiserb.ac.in responses
+      if (isTrustedShiksha && this.isStrictShikshaOrigin(response.url || fullUrl)) {
+        this.extractCookies(response.headers);
+      }
 
       const rawText = await response.text();
       const isSessionExpired = this.checkSessionExpired(response.url, rawText, response.status, path);
@@ -377,8 +402,6 @@ export class HttpPortalClient {
       if (err instanceof PortalHttpError) {
         throw err;
       }
-
-      this.resetQueue();
 
       const errMsg = String(err?.message || '');
       const isAbort =
@@ -706,21 +729,27 @@ export class HttpPortalClient {
    */
   public static async downloadPdfFile(fileUrl: string, targetPath: string): Promise<string> {
     const fullUrl = this.resolveUrl(fileUrl);
+    const isTrustedShiksha = this.isStrictShikshaOrigin(fullUrl);
     const sessionCookie = this.activeSessionCookie;
 
     const headers: Record<string, string> = {
       'User-Agent': this.BROWSER_USER_AGENT,
-      'Referer': `${this.BASE_URL}/secure/studentReports`,
     };
-    if (sessionCookie) {
-      headers['Cookie'] = sessionCookie;
+    if (isTrustedShiksha) {
+      headers['Referer'] = `${this.BASE_URL}/secure/studentReports`;
+      if (sessionCookie) {
+        headers['Cookie'] = sessionCookie;
+      }
     }
 
     let downloadRes = await FileSystem.downloadAsync(fullUrl, targetPath, {
       headers,
     });
 
-    if (downloadRes.status === 401 || downloadRes.status === 403 || downloadRes.status === 302) {
+    if (
+      isTrustedShiksha &&
+      (downloadRes.status === 401 || downloadRes.status === 403 || downloadRes.status === 302)
+    ) {
       console.warn('[HttpPortalClient] PDF download unauthorized. Attempting silent session recovery...');
       const recovered = await this.recoverSession();
       if (recovered) {
@@ -931,33 +960,27 @@ export class HttpPortalClient {
   }
 
   /**
-   * Directly synchronizes all course attendance records over HTTP in parallel
+   * Extracts roll number from /secure/studentMyCourses HTML if embedded
    */
-  public static async syncAttendance(rollNumber?: string): Promise<AttendanceData> {
-    let roll = rollNumber;
-    if (!roll) {
-      const profile = await CacheService.getCachedProfileData();
-      roll = profile?.roll;
+  private static extractRollFromMyCoursesHtml(html: string): string | undefined {
+    const infoMatch = html.match(/id=["']userInfo["'][^>]*>([\s\S]*?)<\/div>/i);
+    if (infoMatch) {
+      try {
+        const parsed = JSON.parse(infoMatch[1]);
+        if (parsed && parsed.roll) return String(parsed.roll);
+      } catch {}
     }
+    const rollMatch = html.match(/["']roll["']\s*:\s*["']?(\w+)["']?/i);
+    return rollMatch ? rollMatch[1] : undefined;
+  }
 
-    const myCoursesRes = await this.get<string>('/secure/studentMyCourses');
-    const html = myCoursesRes.rawText;
-
-    if (!roll) {
-      const infoMatch = html.match(/id=["']userInfo["'][^>]*>([\s\S]*?)<\/div>/i);
-      if (infoMatch) {
-        try {
-          const parsed = JSON.parse(infoMatch[1]);
-          if (parsed && parsed.roll) roll = String(parsed.roll);
-        } catch {}
-      }
-      if (!roll) {
-        const rollMatch = html.match(/["']roll["']\s*:\s*["']?(\w+)["']?/i);
-        if (rollMatch) roll = rollMatch[1];
-      }
-    }
-
-    const courses = this.parseRegisteredCoursesFromHtml(html);
+  /**
+   * Fetches and caches attendance for an already-parsed registered courses list
+   */
+  private static async fetchAttendanceForCourses(
+    courses: ReturnType<typeof HttpPortalClient.parseRegisteredCoursesFromHtml>,
+    roll: string
+  ): Promise<AttendanceData> {
     if (!courses || courses.length === 0) {
       const emptyData: AttendanceData = {
         items: [],
@@ -1014,9 +1037,33 @@ export class HttpPortalClient {
   }
 
   /**
+   * Directly synchronizes all course attendance records over HTTP in parallel
+   */
+  public static async syncAttendance(rollNumber?: string): Promise<AttendanceData> {
+    let roll = rollNumber;
+    const [cachedProfile, myCoursesRes] = await Promise.all([
+      roll ? Promise.resolve(null) : CacheService.getCachedProfileData(),
+      this.get<string>('/secure/studentMyCourses'),
+    ]);
+    if (!roll && cachedProfile?.roll) {
+      roll = cachedProfile.roll;
+    }
+
+    const html = myCoursesRes.rawText;
+    if (!roll) {
+      roll = this.extractRollFromMyCoursesHtml(html);
+    }
+
+    const courses = this.parseRegisteredCoursesFromHtml(html);
+    return this.fetchAttendanceForCourses(courses, roll || '');
+  }
+
+  /**
    * Fetches and parses student profile and academic performance from /secure/studenthome
    */
-  public static async getProfile(): Promise<ProfileData> {
+  public static async getProfile(
+    options: { skipCacheReports?: boolean } = {}
+  ): Promise<ProfileData> {
     const response = await this.get('/secure/studenthome');
     const html = response.rawText;
 
@@ -1137,8 +1184,8 @@ export class HttpPortalClient {
       photoBase64,
     };
 
-    // 5. If reports are embedded in the profile, cache them immediately
-    if (Array.isArray(parsed.reports) && parsed.reports.length > 0) {
+    // 5. If reports are embedded in the profile, cache them immediately (unless caller handles getStudentReports concurrently)
+    if (!options.skipCacheReports && Array.isArray(parsed.reports) && parsed.reports.length > 0) {
       try {
         const normalizedReports: ReportItem[] = parsed.reports
           .map((r: any, idx: number) => {
@@ -1161,7 +1208,7 @@ export class HttpPortalClient {
               show: r.show !== false,
             };
           })
-          .filter((r: any) => r.file && r.file.length > 0);
+          .filter((r: any) => r.show !== false && r.file && r.file.length > 0);
 
         if (normalizedReports.length > 0) {
           await CacheService.cacheReportsData(normalizedReports);
@@ -1177,8 +1224,10 @@ export class HttpPortalClient {
   /**
    * Syncs profile data directly via HTTP and caches it locally
    */
-  public static async syncProfile(): Promise<ProfileData> {
-    const profile = await this.getProfile();
+  public static async syncProfile(
+    options: { skipCacheReports?: boolean } = {}
+  ): Promise<ProfileData> {
+    const profile = await this.getProfile(options);
     await CacheService.cacheProfileData(profile);
     return profile;
   }
@@ -1312,17 +1361,29 @@ export class HttpPortalClient {
   }
 
   /**
-   * Fetches registered courses list and course details from /secure/studentMyCourses
+   * Checks whether a cached CourseDetail entry already contains substantive syllabus/metadata
    */
-  public static async getCourses(): Promise<{
+  private static hasCachedCourseDetail(detail: CourseDetail | undefined): boolean {
+    if (!detail) return false;
+    return Boolean(
+      detail.credits ||
+      (detail.slot && detail.slot !== 'N/A') ||
+      detail.content ||
+      (detail.learningObjectives && detail.learningObjectives.length > 0)
+    );
+  }
+
+  /**
+   * Builds registered courses and fetches /secure/courseMoreDetails only for uncached courses
+   * (unless forceRefreshDetails is true).
+   */
+  private static async resolveCoursesAndDetails(
+    rawCourses: ReturnType<typeof HttpPortalClient.parseRegisteredCoursesFromHtml>,
+    options: { forceRefreshDetails?: boolean } = {}
+  ): Promise<{
     courses: Course[];
     courseDetails: Record<string, CourseDetail>;
   }> {
-    const response = await this.get('/secure/studentMyCourses');
-    const html = response.rawText;
-
-    const rawCourses = this.parseRegisteredCoursesFromHtml(html);
-
     const courses: Course[] = rawCourses.map((c) => ({
       courseCode: c.courseCode,
       courseTitle: c.courseTitle,
@@ -1338,9 +1399,15 @@ export class HttpPortalClient {
     const cachedDetails = (await CacheService.getCachedCourseDetails()) || {};
     const courseDetails: Record<string, CourseDetail> = { ...cachedDetails };
 
-    // Concurrently fetch real course details (credits, slots, syllabus) from /secure/courseMoreDetails
+    const coursesToFetch = options.forceRefreshDetails
+      ? rawCourses
+      : rawCourses.filter((c) => {
+          const code = c.courseCode.trim().toUpperCase();
+          return !this.hasCachedCourseDetail(courseDetails[code]);
+        });
+
     await Promise.all(
-      rawCourses.map(async (c) => {
+      coursesToFetch.map(async (c) => {
         const code = c.courseCode.trim().toUpperCase();
         try {
           const detail = await this.getCourseDetail(code);
@@ -1361,13 +1428,29 @@ export class HttpPortalClient {
   }
 
   /**
-   * Syncs registered courses directly via HTTP and caches them locally
+   * Fetches registered courses list and course details from /secure/studentMyCourses
    */
-  public static async syncCourses(): Promise<{
+  public static async getCourses(
+    options: { forceRefreshDetails?: boolean } = {}
+  ): Promise<{
     courses: Course[];
     courseDetails: Record<string, CourseDetail>;
   }> {
-    const result = await this.getCourses();
+    const response = await this.get('/secure/studentMyCourses');
+    const rawCourses = this.parseRegisteredCoursesFromHtml(response.rawText);
+    return this.resolveCoursesAndDetails(rawCourses, options);
+  }
+
+  /**
+   * Syncs registered courses directly via HTTP and caches them locally
+   */
+  public static async syncCourses(
+    options: { forceRefreshDetails?: boolean } = {}
+  ): Promise<{
+    courses: Course[];
+    courseDetails: Record<string, CourseDetail>;
+  }> {
+    const result = await this.getCourses(options);
     await CacheService.cacheCoursesData(result.courses);
     if (result.courseDetails && Object.keys(result.courseDetails).length > 0) {
       await CacheService.cacheCourseDetails(result.courseDetails);
@@ -1571,9 +1654,12 @@ export class HttpPortalClient {
   }
 
   /**
-   * Performs an instant complete portal sync of Profile, Courses, Attendance, Timetable, and Reports
+   * Performs a parallelized complete portal sync of Profile, Courses, Attendance, Timetable, and Reports.
+   * Fetches /secure/studentMyCourses once and overlaps all independent requests without a sequential waterfall.
    */
-  public static async syncAll(): Promise<{
+  public static async syncAll(
+    options: { forceRefreshDetails?: boolean } = {}
+  ): Promise<{
     profile: ProfileData;
     courses: Course[];
     courseDetails: Record<string, CourseDetail>;
@@ -1581,36 +1667,64 @@ export class HttpPortalClient {
     reports: ReportItem[];
     timetable?: TimetableData;
   }> {
-    const [profile, coursesResult] = await Promise.all([
-      this.syncProfile(),
-      this.syncCourses(),
-    ]);
+    const cachedProfilePromise = CacheService.getCachedProfileData();
+    const profilePromise = this.syncProfile({ skipCacheReports: true });
+    const myCoursesPromise = this.get<string>('/secure/studentMyCourses');
 
-    const attendance = await this.syncAttendance();
-
-    let reports: ReportItem[] = [];
-    let timetable: TimetableData | undefined;
-
-    await Promise.all([
-      (async () => {
-        try {
-          reports = await this.getStudentReports();
-          if (reports.length > 0) {
-            await CacheService.cacheReportsData(reports);
-          }
-        } catch (e) {
-          console.warn('[HttpPortalClient] Error syncing reports in syncAll:', e);
-          reports = (await CacheService.getCachedReportsData()) || [];
+    const reportsPromise: Promise<ReportItem[]> = (async () => {
+      try {
+        const fetchedReports = await this.getStudentReports();
+        if (fetchedReports.length > 0) {
+          await CacheService.cacheReportsData(fetchedReports);
         }
-      })(),
-      (async () => {
-        try {
-          timetable = await this.syncTimetable();
-        } catch (e) {
-          console.warn('[HttpPortalClient] Error syncing timetable in syncAll:', e);
-          timetable = (await CacheService.getCachedTimetableData()) || undefined;
-        }
-      })(),
+        return fetchedReports;
+      } catch (e) {
+        console.warn('[HttpPortalClient] Error syncing reports in syncAll:', e);
+        return (await CacheService.getCachedReportsData()) || [];
+      }
+    })();
+
+    const timetablePromise: Promise<TimetableData | undefined> = (async () => {
+      try {
+        return await this.syncTimetable();
+      } catch (e) {
+        console.warn('[HttpPortalClient] Error syncing timetable in syncAll:', e);
+        return (await CacheService.getCachedTimetableData()) || undefined;
+      }
+    })();
+
+    const myCoursesRes = await myCoursesPromise;
+    const myCoursesHtml = myCoursesRes.rawText;
+    const rawCourses = this.parseRegisteredCoursesFromHtml(myCoursesHtml);
+
+    const coursesResultPromise = (async () => {
+      const result = await this.resolveCoursesAndDetails(rawCourses, options);
+      await CacheService.cacheCoursesData(result.courses);
+      if (result.courseDetails && Object.keys(result.courseDetails).length > 0) {
+        await CacheService.cacheCourseDetails(result.courseDetails);
+      }
+      return result;
+    })();
+
+    const attendancePromise = (async () => {
+      const cachedProfile = await cachedProfilePromise;
+      let roll =
+        this.extractRollFromMyCoursesHtml(myCoursesHtml) ||
+        cachedProfile?.roll ||
+        '';
+      if (!roll) {
+        const freshProfile = await profilePromise;
+        roll = freshProfile.roll;
+      }
+      return this.fetchAttendanceForCourses(rawCourses, roll);
+    })();
+
+    const [profile, coursesResult, attendance, reports, timetable] = await Promise.all([
+      profilePromise,
+      coursesResultPromise,
+      attendancePromise,
+      reportsPromise,
+      timetablePromise,
     ]);
 
     await CacheService.setLastSyncTime(Date.now());
