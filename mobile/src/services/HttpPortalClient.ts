@@ -1059,6 +1059,139 @@ export class HttpPortalClient {
   }
 
   /**
+   * Extracts a JSON argument from an Angular ng-init="fnName('...')" attribute.
+   */
+  private static parseNgInitJson<T = any>(html: string, fnName: string): T | null {
+    const escaped = fnName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regexObj = new RegExp(`${escaped}\\s*\\(\\s*['"]?(\\{[\\s\\S]*?\\})['"]?\\s*\\)`);
+    const regexStr = new RegExp(`${escaped}\\s*\\(\\s*['"]([\\s\\S]*?)['"]\\s*\\)`);
+    const match = html.match(regexObj) || html.match(regexStr);
+    if (!match || !match[1]) return null;
+    try {
+      const raw = match[1].replace(/&quot;|&#34;/g, '"').replace(/&amp;/g, '&');
+      return JSON.parse(raw) as T;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Formats portal YYYY-MM-DD DOB strings into DD/MM/YYYY matching physical ID cards.
+   */
+  private static formatPortalDob(rawDob?: unknown): string | undefined {
+    const clean = typeof rawDob === 'string' ? rawDob.trim() : '';
+    if (!clean) return undefined;
+    const iso = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (iso) {
+      return `${iso[3].padStart(2, '0')}/${iso[2].padStart(2, '0')}/${iso[1]}`;
+    }
+    return clean;
+  }
+
+  /**
+   * Normalizes emergency contact numbers cleanly (adds +91 for 10-digit Indian numbers).
+   */
+  private static formatEmergencyPhone(rawPhone?: unknown): string | undefined {
+    const clean = String(rawPhone ?? '').trim();
+    if (!clean) return undefined;
+    if (clean.startsWith('+')) return clean;
+    const digits = clean.replace(/\D/g, '');
+    if (digits.length === 10) return `+91${digits}`;
+    if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+    return clean;
+  }
+
+  /**
+   * Converts a fetched Blob into a base64 string using FileReader.
+   */
+  private static readBlobAsBase64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        const commaIdx = result.indexOf(',');
+        resolve(commaIdx !== -1 ? result.slice(commaIdx + 1).trim() : '');
+      };
+      reader.onerror = () => reject(new Error('Failed to encode fetched image blob.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  /**
+   * Downloads the student's authenticated profile image into a base64 data URI
+   * using fetch() (which shares React Native's IiserbOkHttpClientFactory SSL trust)
+   * instead of expo-file-system's separate OkHttp stack.
+   */
+  private static async downloadProfilePhotoAsDataUri(
+    photoUrl: string
+  ): Promise<string | undefined> {
+    const fullUrl = this.resolveUrl(photoUrl);
+    if (!this.isStrictShikshaOrigin(fullUrl)) return undefined;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.DEFAULT_TIMEOUT_MS);
+
+    try {
+      const headers: Record<string, string> = {
+        'User-Agent': this.BROWSER_USER_AGENT,
+        Accept: 'image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5',
+        Referer: `${this.BASE_URL}/secure/studenthome`,
+      };
+      if (this.activeSessionCookie) {
+        headers['Cookie'] = this.activeSessionCookie;
+      }
+
+      const fetchPhoto = () =>
+        fetch(fullUrl, {
+          method: 'GET',
+          headers,
+          signal: controller.signal,
+          redirect: 'follow',
+          credentials: 'include',
+        });
+
+      let res = await fetchPhoto();
+      const redirectedToLogin =
+        res.url && res.url.toLowerCase().includes('/login');
+
+      if (res.status === 401 || res.status === 403 || redirectedToLogin) {
+        const recovered = await this.recoverSession();
+        if (recovered && this.activeSessionCookie) {
+          headers['Cookie'] = this.activeSessionCookie;
+          res = await fetchPhoto();
+        }
+      }
+
+      if (!res.ok) return undefined;
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (contentType.includes('text/html')) return undefined;
+
+      const blob = await res.blob();
+      const base64 = await this.readBlobAsBase64(blob);
+      if (!base64 || base64.length < 64) return undefined;
+
+      // Validate raster image magic prefix so non-image error bodies are rejected
+      const mime = base64.startsWith('/9j/')
+        ? 'image/jpeg'
+        : base64.startsWith('iVBOR')
+          ? 'image/png'
+          : base64.startsWith('R0lGOD')
+            ? 'image/gif'
+            : base64.startsWith('UklGR')
+              ? 'image/webp'
+              : null;
+
+      if (!mime) return undefined;
+      return `data:${mime};base64,${base64}`;
+    } catch (e) {
+      console.warn('[HttpPortalClient] Profile photo fetch failed:', e);
+      return undefined;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
    * Fetches and parses student profile and academic performance from /secure/studenthome
    */
   public static async getProfile(
@@ -1068,19 +1201,7 @@ export class HttpPortalClient {
     const html = response.rawText;
 
     // 1. Extract JSON from ng-init="initProfileInfo('...')"
-    const profileMatch =
-      html.match(/initProfileInfo\s*\(\s*['"]?(\{[\s\S]*?\})['"]?\s*\)/) ||
-      html.match(/initProfileInfo\s*\(\s*['"]([\s\S]*?)['"]\s*\)/);
-
-    let parsed: any = null;
-    if (profileMatch && profileMatch[1]) {
-      try {
-        const rawStr = profileMatch[1].replace(/&quot;|&#34;/g, '"').replace(/&amp;/g, '&');
-        parsed = JSON.parse(rawStr);
-      } catch (e) {
-        console.warn('[HttpPortalClient] Failed to parse initProfileInfo JSON:', e);
-      }
-    }
+    let parsed: any = this.parseNgInitJson(html, 'initProfileInfo');
 
     if (!parsed) {
       // Fallback: search for profile JSON in document text
@@ -1096,20 +1217,19 @@ export class HttpPortalClient {
       throw new Error('Unable to extract student profile information from portal.');
     }
 
-    // 2. Extract discipline mapping from initDiscp if available
-    let discpMap: Record<string, string> = {};
-    const discpMatch =
-      html.match(/initDiscp\s*\(\s*['"]?(\{[\s\S]*?\})['"]?\s*\)/) ||
-      html.match(/initDiscp\s*\(\s*['"]([\s\S]*?)['"]\s*\)/);
-    if (discpMatch && discpMatch[1]) {
-      try {
-        const rawDiscp = discpMatch[1].replace(/&quot;|&#34;/g, '"').replace(/&amp;/g, '&');
-        discpMap = JSON.parse(rawDiscp);
-      } catch {}
-    }
+    // 2. Extract discipline and program mappings if available
+    const discpMap: Record<string, string> =
+      this.parseNgInitJson<Record<string, string>>(html, 'initDiscp') || {};
+    const programMap: Record<string, string> =
+      this.parseNgInitJson<Record<string, string>>(html, 'initProgram') || {};
 
     const major = parsed.acadIISER && parsed.acadIISER.major ? parsed.acadIISER.major : '';
     const dept = (major && discpMap[major]) || (major ? major.toUpperCase() : (parsed.dept || ''));
+
+    const rawProg = parsed.acadIISER?.prog ? String(parsed.acadIISER.prog) : '';
+    const rawAdmProg = parsed.acadIISER?.admProg ? String(parsed.acadIISER.admProg) : '';
+    const program = (rawProg && programMap[rawProg]) || rawProg || undefined;
+    const admProgram = (rawAdmProg && programMap[rawAdmProg]) || rawAdmProg || undefined;
 
     // 3. Performance array extraction
     let performance: Array<{ sem: string; spi: number; cpi: number }> = [];
@@ -1121,21 +1241,13 @@ export class HttpPortalClient {
       }));
     } else {
       // Fallback to initPrformanceRep if performance array inside profile is empty
-      const perfMatch =
-        html.match(/initPrformanceRep\s*\(\s*['"]?(\{[\s\S]*?\})['"]?\s*\)/) ||
-        html.match(/initPrformanceRep\s*\(\s*['"]([\s\S]*?)['"]\s*\)/);
-      if (perfMatch && perfMatch[1]) {
-        try {
-          const rawPerf = perfMatch[1].replace(/&quot;|&#34;/g, '"').replace(/&amp;/g, '&');
-          const pData = JSON.parse(rawPerf);
-          if (pData && Array.isArray(pData.x)) {
-            performance = pData.x.map((semName: string, sIdx: number) => ({
-              sem: semName,
-              spi: pData.ySPI && pData.ySPI[sIdx] !== undefined ? Number(pData.ySPI[sIdx]) : 0,
-              cpi: pData.yCPI && pData.yCPI[sIdx] !== undefined ? Number(pData.yCPI[sIdx]) : 0,
-            }));
-          }
-        } catch {}
+      const pData = this.parseNgInitJson<any>(html, 'initPrformanceRep');
+      if (pData && Array.isArray(pData.x)) {
+        performance = pData.x.map((semName: string, sIdx: number) => ({
+          sem: semName,
+          spi: pData.ySPI && pData.ySPI[sIdx] !== undefined ? Number(pData.ySPI[sIdx]) : 0,
+          cpi: pData.yCPI && pData.yCPI[sIdx] !== undefined ? Number(pData.yCPI[sIdx]) : 0,
+        }));
       }
     }
 
@@ -1160,12 +1272,27 @@ export class HttpPortalClient {
       }
     }
 
-    // Preserve existing photoBase64 from cache if roll matches
+    // Preserve existing photoBase64 from cache if roll matches, or download it once
     let photoBase64: string | undefined = undefined;
     const existingCache = await CacheService.getCachedProfileData();
     if (existingCache && existingCache.roll === String(parsed.roll || '') && existingCache.photoBase64) {
       photoBase64 = existingCache.photoBase64;
+    } else if (photoUrl) {
+      photoBase64 = await this.downloadProfilePhotoAsDataUri(photoUrl);
     }
+
+    const dob = this.formatPortalDob(parsed.personal?.dob);
+    const bloodGroup = parsed.personal?.bloodGroup
+      ? String(parsed.personal.bloodGroup).trim()
+      : undefined;
+    const emergencyContact = this.formatEmergencyPhone(
+      parsed.father?.phone || parsed.mother?.phone || parsed.guardian?.phone
+    );
+    const admissionDate = parsed.acadIISER?.admissionDate
+      ? String(parsed.acadIISER.admissionDate).trim()
+      : undefined;
+    const abcId = parsed.acadIISER?.abcId ? String(parsed.acadIISER.abcId).trim() : undefined;
+    const email = parsed.email ? String(parsed.email).trim() : undefined;
 
     const profileData: ProfileData = {
       name: String(parsed.name || ''),
@@ -1182,6 +1309,14 @@ export class HttpPortalClient {
       performance,
       photoUrl: photoUrl || undefined,
       photoBase64,
+      program,
+      admProgram,
+      dob,
+      bloodGroup,
+      emergencyContact,
+      admissionDate,
+      abcId,
+      email,
     };
 
     // 5. If reports are embedded in the profile, cache them immediately (unless caller handles getStudentReports concurrently)

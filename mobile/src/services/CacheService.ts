@@ -126,6 +126,7 @@ const KEY_REPORTS_DATA = 'shiksha_cache_reports';
 const KEY_TIMETABLE_DATA = 'shiksha_cache_timetable';
 const KEY_LAST_SYNC_TIME = 'shiksha_last_sync_time';
 const KEY_ATTENDANCE_BUFFER_MODE = 'shiksha_attendance_buffer_mode';
+const KEY_STUDENT_ID_PREFS = 'shiksha_student_id_prefs';
 
 export interface ProfileData {
   name: string;
@@ -140,7 +141,25 @@ export interface ProfileData {
   }>;
   photoUrl?: string;
   photoBase64?: string;
+  program?: string;
+  admProgram?: string;
+  dob?: string;
+  bloodGroup?: string;
+  emergencyContact?: string;
+  admissionDate?: string;
+  abcId?: string;
+  email?: string;
 }
+
+export interface StudentIdCardPrefs {
+  validUptoMode: 'refer' | 'blank';
+  signaturePaths: string[];
+}
+
+export const DEFAULT_STUDENT_ID_PREFS: StudentIdCardPrefs = {
+  validUptoMode: 'refer',
+  signaturePaths: [],
+};
 
 export interface AttendanceRecord {
   date: string;
@@ -445,6 +464,36 @@ export const CacheService = {
   },
 
   /**
+   * Persist digital Student ID card display preferences & local drawn signature
+   */
+  async saveStudentIdPrefs(prefs: StudentIdCardPrefs): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEY_STUDENT_ID_PREFS, JSON.stringify(prefs));
+    } catch (e) {
+      console.error('Error caching student ID prefs:', e);
+    }
+  },
+
+  /**
+   * Retrieve digital Student ID card preferences
+   */
+  async getStudentIdPrefs(): Promise<StudentIdCardPrefs> {
+    try {
+      const raw = await AsyncStorage.getItem(KEY_STUDENT_ID_PREFS);
+      if (!raw) return DEFAULT_STUDENT_ID_PREFS;
+      const parsed = JSON.parse(raw);
+      return {
+        validUptoMode: parsed?.validUptoMode === 'blank' ? 'blank' : 'refer',
+        signaturePaths: Array.isArray(parsed?.signaturePaths)
+          ? parsed.signaturePaths.filter((p: unknown) => typeof p === 'string')
+          : [],
+      };
+    } catch {
+      return DEFAULT_STUDENT_ID_PREFS;
+    }
+  },
+
+  /**
    * Clear all cache on logout or user reset (wipes AsyncStorage, update files, and report files)
    */
   async clearCache(): Promise<void> {
@@ -457,6 +506,7 @@ export const CacheService = {
       KEY_TIMETABLE_DATA,
       KEY_LAST_SYNC_TIME,
       KEY_ATTENDANCE_BUFFER_MODE,
+      KEY_STUDENT_ID_PREFS,
       'shiksha_attendance_target',
       'project_s_academic_docs_metadata_v1',
     ];

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Theme } from '../Theme';
 import { ProfileData } from '../services/CacheService';
 import { MortarboardLogo } from '../components/MortarboardLogo';
+import StudentIdCardModal from './StudentIdCardModal';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -33,6 +34,7 @@ export default function DashboardScreen({
   const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState<'passed' | 'failed'>('passed');
+  const [idCardVisible, setIdCardVisible] = useState(false);
 
   const backdropAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
@@ -146,7 +148,13 @@ export default function DashboardScreen({
     >
 
       {/* Profile Header Card */}
-      <View style={styles.profileCard}>
+      <TouchableOpacity
+        style={styles.profileCard}
+        activeOpacity={0.85}
+        onPress={() => setIdCardVisible(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Open Digital Student ID Card"
+      >
         <View style={styles.avatarContainer}>
           {avatarUri ? (
             <Image
@@ -168,9 +176,13 @@ export default function DashboardScreen({
                 CPI: {performance.length > 0 ? performance[performance.length - 1].cpi.toFixed(2) : 'N/A'}
               </Text>
             </View>
+            <View style={styles.idCardHintPill}>
+              <Ionicons name="id-card-outline" size={12} color={Theme.colors.lavender} />
+              <Text style={styles.idCardHintText}>ID Card</Text>
+            </View>
           </View>
         </View>
-      </View>
+      </TouchableOpacity>
 
       {/* Quick Access Action Bar */}
       <Text style={styles.sectionTitle}>Quick Access</Text>
@@ -494,6 +506,15 @@ export default function DashboardScreen({
         </View>
       </Modal>
 
+      {/* Digital Student ID Card Modal */}
+      <StudentIdCardModal
+        visible={idCardVisible}
+        profileData={profileData}
+        onClose={() => setIdCardVisible(false)}
+        onRefreshProfile={onRefresh}
+        refreshing={refreshing}
+      />
+
     </ScrollView>
   );
 }
@@ -571,6 +592,8 @@ const styles = StyleSheet.create({
   },
   badgeContainer: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginTop: 8,
   },
   cpiBadge: {
@@ -582,6 +605,22 @@ const styles = StyleSheet.create({
     color: Theme.colors.textPrimary,
     fontSize: 11,
     fontWeight: 'bold',
+  },
+  idCardHintPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Theme.radii.pill,
+    backgroundColor: 'rgba(139, 120, 255, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(139, 120, 255, 0.35)',
+  },
+  idCardHintText: {
+    color: Theme.colors.lavender,
+    fontSize: 11,
+    fontWeight: '600',
   },
   sectionTitle: {
     fontSize: 18,
