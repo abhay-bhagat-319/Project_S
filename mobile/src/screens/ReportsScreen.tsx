@@ -279,7 +279,6 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Theme.colors.surface,
     borderRadius: Theme.radii.widget,
-    marginBottom: 12,
     borderWidth: 1,
     borderColor: Theme.colors.border,
     shadowColor: '#000',
