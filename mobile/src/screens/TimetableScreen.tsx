@@ -35,7 +35,11 @@ import {
   TimetableEntry,
   buildDefaultLunchEntries,
 } from '../services/CacheService';
-import { calculateAttendance } from '../utils/AttendanceCalc';
+import {
+  ADMIN_ABSENT_BUFFER,
+  AttendanceBufferMode,
+  calculateAttendance,
+} from '../utils/AttendanceCalc';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -67,6 +71,7 @@ const PRESET_START_TIMES = [
 interface TimetableScreenProps {
   timetableData: TimetableData | null;
   attendanceData: AttendanceData | null;
+  bufferMode?: AttendanceBufferMode;
   courses: Course[];
   onTimetableChange: (updated: TimetableData) => void;
   onRefresh: () => Promise<TimetableData | void>;
@@ -116,6 +121,7 @@ function sortEntries(entries: TimetableEntry[]): TimetableEntry[] {
 export default function TimetableScreen({
   timetableData,
   attendanceData,
+  bufferMode = 'true',
   courses,
   onTimetableChange,
   onRefresh,
@@ -191,9 +197,14 @@ export default function TimetableScreen({
       { percentage: number; isAbove: boolean; value: number; totalClasses: number }
     > = {};
     if (!attendanceData?.items) return map;
+    const bufferCredits = bufferMode === 'admin' ? ADMIN_ABSENT_BUFFER : 0;
     for (const item of attendanceData.items) {
       const code = item.courseCode.trim().toUpperCase();
-      const calc = calculateAttendance(item.present, item.totalClasses);
+      const calc = calculateAttendance(
+        item.present,
+        item.totalClasses,
+        bufferCredits
+      );
       map[code] = {
         percentage: calc.percentage,
         isAbove: calc.isAbove,
@@ -202,7 +213,7 @@ export default function TimetableScreen({
       };
     }
     return map;
-  }, [attendanceData]);
+  }, [attendanceData, bufferMode]);
 
   const allEntries = timetableData?.entries || [];
 

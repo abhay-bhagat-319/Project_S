@@ -1,18 +1,66 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet, Text, View, FlatList, RefreshControl, ScrollView,
-  TouchableOpacity, Modal, SafeAreaView, StatusBar, Animated, Dimensions,
+  TouchableOpacity, Modal, SafeAreaView, StatusBar, Animated, Dimensions, Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Theme } from '../Theme';
 import { AttendanceItem, AttendanceRecord, AttendanceData } from '../services/CacheService';
-import { calculateAttendance } from '../utils/AttendanceCalc';
+import {
+  ADMIN_ABSENT_BUFFER,
+  AttendanceBufferMode,
+  calculateAttendance,
+} from '../utils/AttendanceCalc';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
+interface WhatIfDelta {
+  attend: number;
+  miss: number;
+}
+
+const DEFAULT_WHAT_IF: WhatIfDelta = { attend: 0, miss: 0 };
+const MAX_WHAT_IF_STEP = 50;
+
+function projectAttendance(
+  item: AttendanceItem,
+  delta: WhatIfDelta,
+  bufferMode: AttendanceBufferMode
+) {
+  const projectedTotal = item.totalClasses + delta.attend + delta.miss;
+  const rawProjectedPresent = item.present + delta.attend;
+  const rawProjectedAbsent = item.absent + delta.miss;
+  const hasSim = delta.attend > 0 || delta.miss > 0;
+  const bufferCredits = bufferMode === 'admin' ? ADMIN_ABSENT_BUFFER : 0;
+
+  const trueMetrics = calculateAttendance(rawProjectedPresent, projectedTotal, 0);
+  const activeMetrics =
+    bufferCredits > 0
+      ? calculateAttendance(rawProjectedPresent, projectedTotal, bufferCredits)
+      : trueMetrics;
+  const baselineMetrics = calculateAttendance(item.present, item.totalClasses, bufferCredits);
+  const deltaPct = activeMetrics.percentage - baselineMetrics.percentage;
+
+  return {
+    projectedTotal,
+    projectedPresent: activeMetrics.effectivePresent,
+    projectedAbsent: activeMetrics.effectiveAbsent,
+    rawProjectedPresent,
+    rawProjectedAbsent,
+    bufferApplied: activeMetrics.bufferApplied,
+    hasSim,
+    trueMetrics,
+    baselineMetrics,
+    activeMetrics,
+    deltaPct,
+  };
+}
+
 interface AttendanceScreenProps {
   attendanceData: AttendanceData | null;
+  bufferMode?: AttendanceBufferMode;
+  onBufferModeChange?: (mode: AttendanceBufferMode) => void;
   onRefresh: () => Promise<void>;
   refreshing: boolean;
   isOffline?: boolean;
@@ -22,11 +70,18 @@ type Filter = 'ALL' | 'PRESENT' | 'ABSENT';
 
 export default function AttendanceScreen({
   attendanceData,
+  bufferMode,
+  onBufferModeChange,
   onRefresh,
   refreshing,
   isOffline,
 }: AttendanceScreenProps) {
   const insets = useSafeAreaInsets();
+  const [localBufferMode, setLocalBufferMode] = useState<AttendanceBufferMode>('true');
+  const activeBufferMode = bufferMode ?? localBufferMode;
+  const [whatIfByCourse, setWhatIfByCourse] = useState<Record<string, WhatIfDelta>>({});
+  const [expandedWhatIf, setExpandedWhatIf] = useState<Record<string, boolean>>({});
+  const [bufferInfoVisible, setBufferInfoVisible] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<AttendanceItem | null>(null);
   const [modalCourse, setModalCourse] = useState<AttendanceItem | null>(null);
   const [filter, setFilter] = useState<Filter>('ALL');
@@ -152,104 +207,354 @@ export default function AttendanceScreen({
     );
   };
 
-  const renderAttendanceCard = ({ item }: { item: AttendanceItem }) => {
-    const { percentage, isAbove, message, value } = calculateAttendance(item.present, item.totalClasses);
-    const recordsCount = item.records ? item.records.length : 0;
+  const handleSelectMode = (mode: AttendanceBufferMode) => {
+    if (onBufferModeChange) {
+      onBufferModeChange(mode);
+    } else {
+      setLocalBufferMode(mode);
+    }
+  };
+
+  const getWhatIf = (courseCode?: string): WhatIfDelta =>
+    courseCode ? whatIfByCourse[courseCode] || DEFAULT_WHAT_IF : DEFAULT_WHAT_IF;
+
+  const stepWhatIf = (courseCode: string, field: 'attend' | 'miss', deltaStep: number) => {
+    setWhatIfByCourse((prev) => {
+      const current = prev[courseCode] || DEFAULT_WHAT_IF;
+      const nextVal = Math.max(0, Math.min(MAX_WHAT_IF_STEP, current[field] + deltaStep));
+      const updated: WhatIfDelta = { ...current, [field]: nextVal };
+      if (updated.attend === 0 && updated.miss === 0) {
+        const { [courseCode]: _, ...rest } = prev;
+        return rest;
+      }
+      return { ...prev, [courseCode]: updated };
+    });
+  };
+
+  const resetWhatIf = (courseCode: string) => {
+    setWhatIfByCourse((prev) => {
+      if (!prev[courseCode]) return prev;
+      const { [courseCode]: _, ...rest } = prev;
+      return rest;
+    });
+  };
+
+  const toggleExpandWhatIf = (courseCode: string) => {
+    setExpandedWhatIf((prev) => ({
+      ...prev,
+      [courseCode]: !prev[courseCode],
+    }));
+  };
+
+  const renderWhatIfSteppers = (courseCode: string, delta: WhatIfDelta) => {
+    const canDecAttend = delta.attend > 0;
+    const canIncAttend = delta.attend < MAX_WHAT_IF_STEP;
+    const canDecMiss = delta.miss > 0;
+    const canIncMiss = delta.miss < MAX_WHAT_IF_STEP;
 
     return (
-      <TouchableOpacity
-        activeOpacity={0.8}
-        onPress={() => {
-          setSelectedCourse(item);
-          setFilter('ALL');
-        }}
-        style={[styles.card, !isAbove && styles.warningCard]}
+      <View style={styles.stepperGrid}>
+        <View style={styles.stepperBox}>
+          <Text style={[styles.stepperTitle, { color: Theme.colors.success }]}>Attend Next</Text>
+          <View style={styles.stepperControls}>
+            <TouchableOpacity
+              style={[styles.stepBtn, !canDecAttend && styles.stepBtnDisabled]}
+              disabled={!canDecAttend}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => stepWhatIf(courseCode, 'attend', -1)}
+            >
+              <Ionicons
+                name="remove"
+                size={14}
+                color={canDecAttend ? Theme.colors.textPrimary : Theme.colors.textSecondary}
+              />
+            </TouchableOpacity>
+            <Text style={[styles.stepValue, delta.attend > 0 && { color: Theme.colors.success }]}>
+              {delta.attend > 0 ? `+${delta.attend}` : '0'}
+            </Text>
+            <TouchableOpacity
+              style={[styles.stepBtn, styles.stepBtnAttend, !canIncAttend && styles.stepBtnDisabled]}
+              disabled={!canIncAttend}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => stepWhatIf(courseCode, 'attend', 1)}
+            >
+              <Ionicons name="add" size={14} color={Theme.colors.success} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View style={styles.stepperBox}>
+          <Text style={[styles.stepperTitle, { color: Theme.colors.error }]}>Miss Next</Text>
+          <View style={styles.stepperControls}>
+            <TouchableOpacity
+              style={[styles.stepBtn, !canDecMiss && styles.stepBtnDisabled]}
+              disabled={!canDecMiss}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => stepWhatIf(courseCode, 'miss', -1)}
+            >
+              <Ionicons
+                name="remove"
+                size={14}
+                color={canDecMiss ? Theme.colors.textPrimary : Theme.colors.textSecondary}
+              />
+            </TouchableOpacity>
+            <Text style={[styles.stepValue, delta.miss > 0 && { color: Theme.colors.error }]}>
+              {delta.miss > 0 ? `+${delta.miss}` : '0'}
+            </Text>
+            <TouchableOpacity
+              style={[styles.stepBtn, styles.stepBtnMiss, !canIncMiss && styles.stepBtnDisabled]}
+              disabled={!canIncMiss}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => stepWhatIf(courseCode, 'miss', 1)}
+            >
+              <Ionicons name="add" size={14} color={Theme.colors.error} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
+  const renderAttendanceCard = ({ item }: { item: AttendanceItem }) => {
+    const delta = getWhatIf(item.courseCode);
+    const {
+      projectedTotal,
+      projectedPresent,
+      projectedAbsent,
+      bufferApplied,
+      hasSim,
+      trueMetrics,
+      baselineMetrics,
+      activeMetrics,
+      deltaPct,
+    } = projectAttendance(item, delta, activeBufferMode);
+    const { percentage, isAbove, message, value } = activeMetrics;
+    const recordsCount = item.records ? item.records.length : 0;
+    const isExpanded = !!expandedWhatIf[item.courseCode];
+    const showAdminNote = activeBufferMode === 'admin' && item.totalClasses > 0;
+
+    return (
+      <View
+        style={[
+          styles.card,
+          (hasSim || bufferApplied > 0) && isAbove && styles.simulatedCard,
+          !isAbove && styles.warningCard,
+        ]}
       >
-        <View style={styles.cardHeader}>
-          <View style={styles.titleColumn}>
-            <View style={styles.codeRow}>
-              <Text style={styles.courseCode}>{item.courseCode}</Text>
-              {item.instructor ? (
-                <Text style={styles.instructorText} numberOfLines={1}>• {item.instructor}</Text>
-              ) : null}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => {
+            setSelectedCourse(item);
+            setFilter('ALL');
+          }}
+        >
+          <View style={styles.cardHeader}>
+            <View style={styles.titleColumn}>
+              <View style={styles.codeRow}>
+                <Text style={styles.courseCode}>{item.courseCode}</Text>
+                {item.instructor ? (
+                  <Text style={styles.instructorText} numberOfLines={1}>• {item.instructor}</Text>
+                ) : null}
+              </View>
+              <Text style={styles.courseTitle} numberOfLines={1}>{item.courseTitle}</Text>
             </View>
-            <Text style={styles.courseTitle} numberOfLines={1}>{item.courseTitle}</Text>
-          </View>
-          <View style={[
-            styles.percentContainer,
-            { borderColor: isAbove ? 'rgba(76, 217, 100, 0.3)' : 'rgba(255, 94, 94, 0.3)' }
-          ]}>
-            <Text style={[
-              styles.percentageText,
-              { color: isAbove ? Theme.colors.success : Theme.colors.error }
+            <View style={[
+              styles.percentContainer,
+              {
+                borderColor: hasSim || bufferApplied > 0
+                  ? 'rgba(139, 120, 255, 0.5)'
+                  : isAbove
+                    ? 'rgba(76, 217, 100, 0.3)'
+                    : 'rgba(255, 94, 94, 0.3)',
+              },
             ]}>
-              {percentage.toFixed(1)}%
-            </Text>
+              <Text style={[
+                styles.percentageText,
+                { color: isAbove ? Theme.colors.success : Theme.colors.error },
+              ]}>
+                {percentage.toFixed(1)}%
+              </Text>
+            </View>
           </View>
-        </View>
 
-        {/* Progress Bar */}
-        <View style={styles.progressBarBg}>
-          <View style={[
-            styles.progressBarFill,
-            {
-              width: `${Math.min(100, percentage)}%`,
-              backgroundColor: isAbove ? Theme.colors.primary : Theme.colors.error
-            }
-          ]} />
-        </View>
+          {(hasSim || showAdminNote) && (
+            <View style={styles.simCompareRow}>
+              <Text style={styles.simCompareBase} numberOfLines={1}>
+                {hasSim
+                  ? activeBufferMode === 'admin'
+                    ? `True ${trueMetrics.percentage.toFixed(1)}% · Base ${baselineMetrics.percentage.toFixed(1)}%`
+                    : `Actual ${baselineMetrics.percentage.toFixed(1)}% (${item.present}/${item.totalClasses})`
+                  : `True ${trueMetrics.percentage.toFixed(1)}% (${item.present}P/${item.absent}A)`}
+              </Text>
+              <Text
+                style={[
+                  styles.simCompareDelta,
+                  {
+                    color: hasSim
+                      ? deltaPct >= 0
+                        ? Theme.colors.success
+                        : Theme.colors.error
+                      : isAbove
+                        ? Theme.colors.success
+                        : Theme.colors.error,
+                  },
+                ]}
+              >
+                {hasSim
+                  ? `${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(1)}% sim${bufferApplied > 0 ? ` · +${bufferApplied} buf` : ''}`
+                  : `${bufferApplied > 0 ? `+${bufferApplied} buffered · ` : ''}${isAbove ? 'Allowed' : 'Below 75%'}`}
+              </Text>
+            </View>
+          )}
 
-        {/* Stats Row */}
-        <View style={styles.statsRow}>
-          <View style={styles.statBox}>
-            <Text style={styles.statLabel}>Total</Text>
-            <Text style={styles.statVal}>{item.totalClasses}</Text>
+          {/* Progress Bar with fixed 75% threshold marker */}
+          <View style={styles.progressBarBg}>
+            <View style={[
+              styles.progressBarFill,
+              {
+                width: `${Math.min(100, percentage)}%`,
+                backgroundColor: isAbove ? Theme.colors.primary : Theme.colors.error,
+              },
+            ]} />
+            <View style={[styles.targetMarker, { left: '75%' }]} />
           </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statLabel}>Present</Text>
-            <Text style={[styles.statVal, { color: Theme.colors.success }]}>{item.present}</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statLabel}>Absent</Text>
-            <Text style={[styles.statVal, { color: Theme.colors.error }]}>{item.absent}</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statLabel}>{isAbove ? 'Can Miss' : 'Need'}</Text>
-            <Text style={[styles.statVal, { color: isAbove ? Theme.colors.lavender : Theme.colors.error }]}>
-              {value} {value === 1 ? 'class' : 'classes'}
-            </Text>
-          </View>
-        </View>
 
-        {/* Alert Recommendation Banner 
-        <View style={[
-          styles.alertContainer,
-          { backgroundColor: isAbove ? 'rgba(139, 120, 255, 0.08)' : 'rgba(255, 94, 94, 0.08)' }
-        ]}>
-          <Ionicons
-            name={isAbove ? 'checkmark-circle-outline' : 'alert-circle-outline'}
-            size={18}
-            color={isAbove ? Theme.colors.primary : Theme.colors.error}
-            style={styles.alertIcon}
-          />
-          <Text style={[styles.alertText, { color: isAbove ? Theme.colors.textPrimary : Theme.colors.error }]}>
-            {message}
-          </Text>
-        </View>*/}
+          {/* Stats Row */}
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <Text style={styles.statLabel}>Total</Text>
+              <Text style={styles.statVal}>{projectedTotal}</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={styles.statLabel}>Present</Text>
+              <Text style={[styles.statVal, { color: Theme.colors.success }]}>{projectedPresent}</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={styles.statLabel}>Absent</Text>
+              <Text style={[styles.statVal, { color: Theme.colors.error }]}>{projectedAbsent}</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={styles.statLabel}>{isAbove ? 'Can Miss' : 'Need'}</Text>
+              <Text style={[styles.statVal, { color: isAbove ? Theme.colors.lavender : Theme.colors.error }]}>
+                {value} {value === 1 ? 'class' : 'classes'}
+              </Text>
+            </View>
+          </View>
+        </TouchableOpacity>
 
-        {/* View Details Footer */}
+        {/* Inline What-If Stepper Section */}
+        {isExpanded && (
+          <View style={styles.whatIfSection}>
+            <View style={styles.whatIfHeader}>
+              <View style={styles.whatIfHeaderLeft}>
+                <Ionicons name="calculator-outline" size={15} color={Theme.colors.primary} />
+                <Text style={styles.whatIfHeaderText}>What-If</Text>
+                <View
+                  style={[
+                    styles.whatIfModeBadge,
+                    activeBufferMode === 'admin' && styles.whatIfModeBadgeAdmin,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.whatIfModeBadgeText,
+                      activeBufferMode === 'admin' && styles.whatIfModeBadgeTextAdmin,
+                    ]}
+                  >
+                    {activeBufferMode === 'admin' ? 'Admin (+3 Buffer)' : 'True'}
+                  </Text>
+                </View>
+              </View>
+              {hasSim && (
+                <TouchableOpacity
+                  style={styles.resetPill}
+                  activeOpacity={0.75}
+                  onPress={() => resetWhatIf(item.courseCode)}
+                >
+                  <Ionicons name="refresh" size={13} color={Theme.colors.lavender} />
+                  <Text style={styles.resetPillText}>Reset</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {renderWhatIfSteppers(item.courseCode, delta)}
+
+            <View style={styles.whatIfAdviceRow}>
+              <Ionicons
+                name={isAbove ? 'checkmark-circle-outline' : 'alert-circle-outline'}
+                size={16}
+                color={isAbove ? Theme.colors.primary : Theme.colors.error}
+                style={{ marginRight: 8 }}
+              />
+              <Text
+                style={[
+                  styles.whatIfAdviceText,
+                  { color: isAbove ? Theme.colors.textSecondary : Theme.colors.error },
+                ]}
+              >
+                {message}
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {/* View Details & What-If Toggle Footer */}
         <View style={styles.cardFooter}>
-          <Text style={styles.cardFooterText}>
-            {recordsCount > 0 ? `View ${recordsCount} class logs & history` : 'View detailed attendance metrics'}
-          </Text>
-          <Ionicons name="chevron-forward" size={14} color={Theme.colors.primary} />
+          <TouchableOpacity
+            style={styles.cardFooterLink}
+            activeOpacity={0.75}
+            onPress={() => {
+              setSelectedCourse(item);
+              setFilter('ALL');
+            }}
+          >
+            <Text style={styles.cardFooterText} numberOfLines={1}>
+              {recordsCount > 0 ? `View ${recordsCount} class logs & history` : 'View detailed attendance metrics'}
+            </Text>
+            <Ionicons name="chevron-forward" size={14} color={Theme.colors.primary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.whatIfToggleBtn,
+              (isExpanded || hasSim) && styles.whatIfToggleBtnActive,
+            ]}
+            activeOpacity={0.75}
+            onPress={() => toggleExpandWhatIf(item.courseCode)}
+          >
+            <Ionicons
+              name={isExpanded ? 'chevron-up' : 'calculator-outline'}
+              size={13}
+              color={isExpanded || hasSim ? Theme.colors.lavender : Theme.colors.textSecondary}
+            />
+            <Text
+              style={[
+                styles.whatIfToggleText,
+                (isExpanded || hasSim) && styles.whatIfToggleTextActive,
+              ]}
+            >
+              {hasSim
+                ? `Sim +${delta.attend}/-${delta.miss}`
+                : isExpanded
+                  ? 'Hide'
+                  : 'What-If'}
+            </Text>
+          </TouchableOpacity>
         </View>
-      </TouchableOpacity>
+      </View>
     );
   };
 
   const selectedMetrics = selectedCourse
-    ? calculateAttendance(selectedCourse.present, selectedCourse.totalClasses)
+    ? calculateAttendance(
+        selectedCourse.present,
+        selectedCourse.totalClasses,
+        activeBufferMode === 'admin' ? ADMIN_ABSENT_BUFFER : 0
+      )
     : null;
 
   const recordsList = selectedCourse ? getFilteredRecords(selectedCourse.records) : [];
@@ -263,8 +568,55 @@ export default function AttendanceScreen({
         </View>
       )}
 
+      {/* True vs Admin (+3 Absent Buffer) Toggle */}
+      <View style={styles.bufferBar}>
+        <View style={styles.bufferLabelCol}>
+          <View style={styles.bufferTitleRow}>
+            <Text style={styles.bufferLabel}>Admin 3-Class Buffer</Text>
+            <Text
+              style={[
+                styles.bufferStateText,
+                {
+                  color:
+                    activeBufferMode === 'admin'
+                      ? Theme.colors.primary
+                      : Theme.colors.textSecondary,
+                },
+              ]}
+            >
+              {activeBufferMode === 'admin' ? 'ON' : 'OFF · True'}
+            </Text>
+          </View>
+          <Text style={styles.bufferSubLabel} numberOfLines={1}>
+            {activeBufferMode === 'admin'
+              ? '3 absents counted as present'
+              : 'Switch for admin (+3)'}
+          </Text>
+        </View>
+        <View style={styles.bufferControlsRow}>
+          <TouchableOpacity
+            style={styles.infoIconBtn}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            onPress={() => setBufferInfoVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Buffer calculation info and risks"
+          >
+            <Ionicons name="information-circle-outline" size={20} color={Theme.colors.lavender} />
+          </TouchableOpacity>
+          <Switch
+            value={activeBufferMode === 'admin'}
+            onValueChange={(enabled) => handleSelectMode(enabled ? 'admin' : 'true')}
+            trackColor={{ false: '#767577', true: Theme.colors.primary }}
+            thumbColor={Theme.colors.textPrimary}
+            accessibilityLabel="Toggle between true and admin 3-class buffer attendance values"
+          />
+        </View>
+      </View>
+
       <FlatList
         data={attendanceData?.items || []}
+        extraData={{ activeBufferMode, whatIfByCourse, expandedWhatIf }}
         keyExtractor={(item) => item.courseCode}
         renderItem={renderAttendanceCard}
         refreshControl={
@@ -355,11 +707,15 @@ export default function AttendanceScreen({
                   <Text style={styles.metricLbl}>Classes</Text>
                 </View>
                 <View style={styles.metricCard}>
-                  <Text style={[styles.metricVal, { color: Theme.colors.success }]}>{selectedCourse.present}</Text>
+                  <Text style={[styles.metricVal, { color: Theme.colors.success }]}>
+                    {selectedMetrics.effectivePresent}
+                  </Text>
                   <Text style={styles.metricLbl}>Present</Text>
                 </View>
                 <View style={styles.metricCard}>
-                  <Text style={[styles.metricVal, { color: Theme.colors.error }]}>{selectedCourse.absent}</Text>
+                  <Text style={[styles.metricVal, { color: Theme.colors.error }]}>
+                    {selectedMetrics.effectiveAbsent}
+                  </Text>
                   <Text style={styles.metricLbl}>Absent</Text>
                 </View>
                 <View style={styles.metricCard}>
@@ -440,6 +796,75 @@ export default function AttendanceScreen({
           </Animated.View>
         </View>
       </Modal>
+
+      {/* Buffer Explanation & Risks Modal */}
+      <Modal
+        visible={bufferInfoVisible}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setBufferInfoVisible(false)}
+        statusBarTranslucent={true}
+      >
+        <View style={styles.infoModalOverlay}>
+          <TouchableOpacity
+            style={styles.infoBackdrop}
+            activeOpacity={1}
+            onPress={() => setBufferInfoVisible(false)}
+          />
+          <View style={styles.infoCard}>
+            <View style={styles.infoHeader}>
+              <View style={styles.infoTitleRow}>
+                <Ionicons name="information-circle" size={22} color={Theme.colors.primary} />
+                <Text style={styles.infoTitle}>Admin 3-Class Buffer</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setBufferInfoVisible(false)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="close-circle" size={24} color={Theme.colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.infoSection}>
+              <Text style={styles.infoSectionTitle}>How the calculation works</Text>
+              <Text style={styles.infoBody}>
+                • Turning this toggle <Text style={styles.infoBold}>ON</Text> treats up to{' '}
+                <Text style={styles.infoBold}>3 absent classes</Text> per course as present before calculating the 75% cutoff.
+              </Text>
+              <Text style={styles.infoBody}>
+                • Courses reaching <Text style={styles.infoBold}>75% or higher</Text> after this buffer are generally treated as allowed for exams; courses still below 75% remain short.
+              </Text>
+              <Text style={styles.infoBody}>
+                • Keep the toggle <Text style={styles.infoBold}>OFF</Text> to track your exact true Shiksha attendance counts.
+              </Text>
+            </View>
+
+            <View style={styles.riskBox}>
+              <View style={styles.riskHeader}>
+                <Ionicons name="warning" size={16} color={Theme.colors.error} />
+                <Text style={styles.riskTitle}>Risks & Important Cautions</Text>
+              </View>
+              <Text style={styles.riskBody}>
+                • <Text style={styles.infoBold}>Discretionary, not guaranteed:</Text> Admin relaxation policies can change by semester, instructor, or committee review.
+              </Text>
+              <Text style={styles.riskBody}>
+                • <Text style={styles.infoBold}>Zero safety cushion:</Text> Planning around the 3-class buffer leaves no room for sudden illness, extra scheduled classes, or different lab/tutorial rules.
+              </Text>
+              <Text style={styles.riskBody}>
+                • <Text style={styles.infoBold}>True record stays unchanged:</Text> Always try to stay at or above 75% in True mode when possible.
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.infoCloseBtn}
+              activeOpacity={0.8}
+              onPress={() => setBufferInfoVisible(false)}
+            >
+              <Text style={styles.infoCloseBtnText}>Got it</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -470,8 +895,58 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginLeft: 6,
   },
-  syncBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+  syncBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingTop: 6, paddingBottom: 4 },
   syncBannerText: { color: Theme.colors.textSecondary, fontSize: 11, marginLeft: 6 },
+
+  // True vs Admin (+3) Buffer Toggle
+  bufferBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: Theme.spacing.padding,
+    marginTop: 4,
+    marginBottom: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: Theme.colors.surface,
+    borderRadius: Theme.radii.widget,
+    borderWidth: 1,
+    borderColor: Theme.colors.border,
+    gap: 12,
+  },
+  bufferLabelCol: {
+    flex: 1,
+  },
+  bufferTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  bufferLabel: {
+    color: Theme.colors.textPrimary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  bufferStateText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  bufferSubLabel: {
+    color: Theme.colors.textSecondary,
+    fontSize: 11,
+    marginTop: 3,
+    lineHeight: 15,
+  },
+  bufferControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  infoIconBtn: {
+    padding: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   // Cards
   card: {
@@ -488,6 +963,24 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   warningCard: { borderColor: Theme.colors.error, borderWidth: 1.5 },
+  simulatedCard: { borderColor: 'rgba(139, 120, 255, 0.55)', borderWidth: 1.5 },
+  simCompareRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  simCompareBase: {
+    flexShrink: 1,
+    marginRight: 8,
+    color: Theme.colors.textSecondary,
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  simCompareDelta: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   titleColumn: { flex: 1, marginRight: 10 },
   codeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -502,10 +995,20 @@ const styles = StyleSheet.create({
   percentageText: { fontSize: 16, fontWeight: 'bold' },
 
   progressBarBg: {
+    position: 'relative',
     height: 8, backgroundColor: Theme.colors.background,
     borderRadius: Theme.radii.pill, marginBottom: 16, overflow: 'hidden',
   },
   progressBarFill: { height: '100%', borderRadius: Theme.radii.pill },
+  targetMarker: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 2,
+    marginLeft: -1,
+    backgroundColor: 'rgba(255, 255, 255, 0.75)',
+    zIndex: 2,
+  },
 
   statsRow: {
     flexDirection: 'row',
@@ -526,6 +1029,131 @@ const styles = StyleSheet.create({
   alertIcon: { marginRight: 8 },
   alertText: { flex: 1, fontSize: 12, lineHeight: 16, fontWeight: '500' },
 
+  // What-If Simulator (flat on card, single-level steppers)
+  whatIfSection: {
+    marginTop: 4,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.08)',
+  },
+  whatIfHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  whatIfHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    flex: 1,
+    marginRight: 8,
+  },
+  whatIfHeaderText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Theme.colors.lavender,
+  },
+  whatIfModeBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Theme.radii.pill,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    borderWidth: 1,
+    borderColor: Theme.colors.border,
+  },
+  whatIfModeBadgeAdmin: {
+    backgroundColor: 'rgba(139, 120, 255, 0.18)',
+    borderColor: 'rgba(139, 120, 255, 0.42)',
+  },
+  whatIfModeBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Theme.colors.textSecondary,
+  },
+  whatIfModeBadgeTextAdmin: {
+    color: Theme.colors.lavender,
+  },
+  resetPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: Theme.radii.pill,
+    backgroundColor: 'rgba(139, 120, 255, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(139, 120, 255, 0.35)',
+  },
+  resetPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Theme.colors.lavender,
+  },
+  stepperGrid: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  stepperBox: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.22)',
+    borderRadius: Theme.radii.widget,
+    paddingVertical: 11,
+    paddingHorizontal: 10,
+  },
+  stepperTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  stepperControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+  },
+  stepBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Theme.colors.border,
+  },
+  stepBtnAttend: {
+    backgroundColor: 'rgba(76, 217, 100, 0.16)',
+    borderColor: 'rgba(76, 217, 100, 0.35)',
+  },
+  stepBtnMiss: {
+    backgroundColor: 'rgba(255, 94, 94, 0.16)',
+    borderColor: 'rgba(255, 94, 94, 0.35)',
+  },
+  stepBtnDisabled: {
+    opacity: 0.3,
+  },
+  stepValue: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Theme.colors.textPrimary,
+    minWidth: 22,
+    textAlign: 'center',
+  },
+  whatIfAdviceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 12,
+    paddingHorizontal: 2,
+  },
+  whatIfAdviceText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '500',
+  },
+
   cardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -534,11 +1162,42 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.1)',
+    gap: 10,
+  },
+  cardFooterLink: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   cardFooterText: {
+    flexShrink: 1,
     fontSize: 12,
     color: Theme.colors.primary,
     fontWeight: '600',
+  },
+  whatIfToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Theme.radii.pill,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: Theme.colors.border,
+  },
+  whatIfToggleBtnActive: {
+    backgroundColor: 'rgba(139, 120, 255, 0.18)',
+    borderColor: 'rgba(139, 120, 255, 0.45)',
+  },
+  whatIfToggleText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Theme.colors.textSecondary,
+  },
+  whatIfToggleTextActive: {
+    color: Theme.colors.lavender,
   },
 
   // Empty State
@@ -627,4 +1286,97 @@ const styles = StyleSheet.create({
   noRecordsBox: { alignItems: 'center', paddingVertical: 40, paddingHorizontal: 20 },
   noRecordsTitle: { color: Theme.colors.textPrimary, fontSize: 15, fontWeight: 'bold', marginTop: 12 },
   noRecordsSub: { color: Theme.colors.textSecondary, fontSize: 12, marginTop: 6, textAlign: 'center', lineHeight: 16 },
+
+  // Buffer Info & Risks Modal
+  infoModalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  infoBackdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+  },
+  infoCard: {
+    width: '100%',
+    maxWidth: 400,
+    backgroundColor: Theme.colors.surface,
+    borderRadius: Theme.radii.card,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: Theme.colors.border,
+  },
+  infoHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  infoTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  infoTitle: {
+    color: Theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  infoSection: {
+    marginBottom: 14,
+    gap: 6,
+  },
+  infoSectionTitle: {
+    color: Theme.colors.lavender,
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  infoBody: {
+    color: Theme.colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  infoBold: {
+    color: Theme.colors.textPrimary,
+    fontWeight: '700',
+  },
+  riskBox: {
+    backgroundColor: 'rgba(255, 94, 94, 0.1)',
+    borderRadius: Theme.radii.widget,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 94, 94, 0.28)',
+    padding: 12,
+    gap: 6,
+    marginBottom: 16,
+  },
+  riskHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 2,
+  },
+  riskTitle: {
+    color: Theme.colors.error,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  riskBody: {
+    color: Theme.colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  infoCloseBtn: {
+    backgroundColor: Theme.colors.primary,
+    borderRadius: Theme.radii.pill,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  infoCloseBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
 });

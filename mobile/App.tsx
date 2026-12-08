@@ -12,6 +12,7 @@ import PagerView from 'react-native-pager-view';
 import { Theme } from './src/Theme';
 import { SecureStorageService } from './src/services/SecureStorageService';
 import { CacheService, ProfileData, AttendanceData, CourseDetail, TimetableData } from './src/services/CacheService';
+import { AttendanceBufferMode } from './src/utils/AttendanceCalc';
 import { ScraperService } from './src/services/ScraperService';
 import { ReportsService } from './src/services/ReportsService';
 import { SessionLifecycleManager } from './src/services/SessionLifecycleManager';
@@ -252,6 +253,7 @@ function AppContent() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseDetails, setCourseDetails] = useState<Record<string, CourseDetail>>({});
   const [timetableData, setTimetableData] = useState<TimetableData | null>(null);
+  const [attendanceBufferMode, setAttendanceBufferMode] = useState<AttendanceBufferMode>('true');
 
   // Sync States
   const [syncActive, setSyncActive] = useState(false);
@@ -432,6 +434,7 @@ function AppContent() {
       courseDetails: cachedDetails,
       timetable: cachedTimetable,
       lastSyncTime,
+      attendanceBufferMode: cachedBufferMode,
     } = await CacheService.getStartupCache();
 
     if (cachedProfile) {
@@ -462,6 +465,7 @@ function AppContent() {
     if (cachedTimetable) {
       setTimetableData(cachedTimetable);
     }
+    setAttendanceBufferMode(cachedBufferMode);
 
     setAppState('LOGGED_IN');
 
@@ -619,6 +623,7 @@ function AppContent() {
     setCourses([]);
     setCourseDetails({});
     setTimetableData(null);
+    setAttendanceBufferMode('true');
     setCredentials(null);
     setSubScreen(null);
     activeTabRef.current = 'Profile';
@@ -629,6 +634,11 @@ function AppContent() {
     pagerRef.current?.setPageWithoutAnimation(0);
     setAppState('NEEDS_LOGIN');
   };
+
+  const handleAttendanceBufferModeChange = useCallback((mode: AttendanceBufferMode) => {
+    setAttendanceBufferMode(mode);
+    CacheService.setAttendanceBufferMode(mode);
+  }, []);
 
   const handleOpenSrs = (courseCode: string) => {
     const srsUrl = `https://shiksha.iiserb.ac.in/secure/studentSRS/${encodeURIComponent(courseCode)}`;
@@ -728,6 +738,7 @@ function AppContent() {
                   <TimetableScreen
                     timetableData={timetableData}
                     attendanceData={attendanceData}
+                    bufferMode={attendanceBufferMode}
                     courses={courses}
                     onTimetableChange={setTimetableData}
                     onRefresh={async () => {
@@ -754,6 +765,8 @@ function AppContent() {
               <View key="attendance_page" style={styles.pageContainer}>
                 <AttendanceScreen
                   attendanceData={attendanceData}
+                  bufferMode={attendanceBufferMode}
+                  onBufferModeChange={handleAttendanceBufferModeChange}
                   onRefresh={() => handleManualRefresh('ATTENDANCE')}
                   refreshing={refreshing && syncScope === 'ATTENDANCE'}
                   isOffline={isOffline}

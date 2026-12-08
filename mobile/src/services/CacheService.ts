@@ -1,4 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AttendanceBufferMode } from '../utils/AttendanceCalc';
+
+const parseAttendanceBufferMode = (
+  raw: string | null | undefined
+): AttendanceBufferMode => (raw === 'admin' ? 'admin' : 'true');
 
 export interface CourseDetail {
   courseCode: string;
@@ -120,6 +125,7 @@ const KEY_COURSE_MARKS_PREFIX = 'shiksha_cache_marks_';
 const KEY_REPORTS_DATA = 'shiksha_cache_reports';
 const KEY_TIMETABLE_DATA = 'shiksha_cache_timetable';
 const KEY_LAST_SYNC_TIME = 'shiksha_last_sync_time';
+const KEY_ATTENDANCE_BUFFER_MODE = 'shiksha_attendance_buffer_mode';
 
 export interface ProfileData {
   name: string;
@@ -170,6 +176,7 @@ export interface StartupCacheSnapshot {
   courseDetails: Record<string, CourseDetail> | null;
   timetable: TimetableData | null;
   lastSyncTime: number;
+  attendanceBufferMode: AttendanceBufferMode;
 }
 
 export interface CacheStats {
@@ -192,6 +199,7 @@ export const CacheService = {
       KEY_COURSE_DETAILS,
       KEY_TIMETABLE_DATA,
       KEY_LAST_SYNC_TIME,
+      KEY_ATTENDANCE_BUFFER_MODE,
     ] as const;
 
     const safeParse = <T,>(raw: string | null | undefined): T | null => {
@@ -216,6 +224,7 @@ export const CacheService = {
         courseDetails: safeParse<Record<string, CourseDetail>>(map.get(KEY_COURSE_DETAILS)),
         timetable: safeParse<TimetableData>(map.get(KEY_TIMETABLE_DATA)),
         lastSyncTime: Number.isFinite(parsedSyncTime) ? parsedSyncTime : 0,
+        attendanceBufferMode: parseAttendanceBufferMode(map.get(KEY_ATTENDANCE_BUFFER_MODE)),
       };
     } catch {
       return {
@@ -225,6 +234,7 @@ export const CacheService = {
         courseDetails: null,
         timetable: null,
         lastSyncTime: 0,
+        attendanceBufferMode: 'true',
       };
     }
   },
@@ -412,6 +422,29 @@ export const CacheService = {
   },
 
   /**
+   * Persist selected attendance view mode ('true' | 'admin' 3-class buffer)
+   */
+  async setAttendanceBufferMode(mode: AttendanceBufferMode): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEY_ATTENDANCE_BUFFER_MODE, mode);
+    } catch (e) {
+      console.error('Error caching attendance buffer mode:', e);
+    }
+  },
+
+  /**
+   * Read persisted attendance view mode (defaults to 'true')
+   */
+  async getAttendanceBufferMode(): Promise<AttendanceBufferMode> {
+    try {
+      const raw = await AsyncStorage.getItem(KEY_ATTENDANCE_BUFFER_MODE);
+      return parseAttendanceBufferMode(raw);
+    } catch {
+      return 'true';
+    }
+  },
+
+  /**
    * Clear all cache on logout or user reset (wipes AsyncStorage, update files, and report files)
    */
   async clearCache(): Promise<void> {
@@ -423,6 +456,8 @@ export const CacheService = {
       KEY_REPORTS_DATA,
       KEY_TIMETABLE_DATA,
       KEY_LAST_SYNC_TIME,
+      KEY_ATTENDANCE_BUFFER_MODE,
+      'shiksha_attendance_target',
       'project_s_academic_docs_metadata_v1',
     ];
     try {
