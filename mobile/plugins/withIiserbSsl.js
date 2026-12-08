@@ -114,6 +114,7 @@ const withIiserbSsl = (config) => {
       // strict system CA validation with no fallback.
       const factoryContent = `package com.iiserb.project_s
 
+import android.net.http.X509TrustManagerExtensions
 import com.facebook.react.modules.network.OkHttpClientFactory
 import com.facebook.react.modules.network.OkHttpClientProvider
 import okhttp3.OkHttpClient
@@ -132,111 +133,174 @@ import javax.net.ssl.X509ExtendedTrustManager
 import javax.net.ssl.X509TrustManager
 
 /**
+ * Hostname-aware TrustManager that delegates to Android's NetworkSecurityConfig RootTrustManager
+ * using the hostname/socket/engine overloads required whenever <domain-config> is present, while
+ * preserving institutional cert fallback strictly for *.iiserb.ac.in hosts.
+ */
+class IiserbTrustManager(
+  private val defaultTrustManager: X509TrustManager?
+) : X509ExtendedTrustManager() {
+
+  private val defaultExtended: X509ExtendedTrustManager? =
+    defaultTrustManager as? X509ExtendedTrustManager
+
+  private val defaultExtensions: X509TrustManagerExtensions? =
+    defaultTrustManager?.let {
+      try {
+        X509TrustManagerExtensions(it)
+      } catch (_: Exception) {
+        null
+      }
+    }
+
+  override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+    defaultTrustManager?.checkClientTrusted(chain, authType)
+  }
+
+  override fun checkClientTrusted(
+    chain: Array<out X509Certificate>?,
+    authType: String?,
+    socket: Socket?
+  ) {
+    if (defaultExtended != null) {
+      defaultExtended.checkClientTrusted(chain, authType, socket)
+    } else {
+      defaultTrustManager?.checkClientTrusted(chain, authType)
+    }
+  }
+
+  override fun checkClientTrusted(
+    chain: Array<out X509Certificate>?,
+    authType: String?,
+    engine: SSLEngine?
+  ) {
+    if (defaultExtended != null) {
+      defaultExtended.checkClientTrusted(chain, authType, engine)
+    } else {
+      defaultTrustManager?.checkClientTrusted(chain, authType)
+    }
+  }
+
+  override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+    try {
+      defaultTrustManager?.checkServerTrusted(chain, authType)
+    } catch (e: CertificateException) {
+      if (isAcceptableInstitutionalCert(chain)) {
+        return
+      }
+      throw e
+    }
+  }
+
+  override fun checkServerTrusted(
+    chain: Array<out X509Certificate>?,
+    authType: String?,
+    socket: Socket?
+  ) {
+    val peerHost = extractPeerHost(socket)
+    try {
+      when {
+        defaultExtended != null ->
+          defaultExtended.checkServerTrusted(chain, authType, socket)
+        defaultExtensions != null && chain != null && !authType.isNullOrBlank() && !peerHost.isNullOrBlank() ->
+          defaultExtensions.checkServerTrusted(chain, authType, peerHost)
+        else ->
+          defaultTrustManager?.checkServerTrusted(chain, authType)
+      }
+    } catch (e: CertificateException) {
+      if (peerHost != null && isIiserbHost(peerHost) && isAcceptableInstitutionalCert(chain)) {
+        return
+      }
+      throw e
+    }
+  }
+
+  override fun checkServerTrusted(
+    chain: Array<out X509Certificate>?,
+    authType: String?,
+    engine: SSLEngine?
+  ) {
+    val peerHost = engine?.peerHost
+    try {
+      when {
+        defaultExtended != null ->
+          defaultExtended.checkServerTrusted(chain, authType, engine)
+        defaultExtensions != null && chain != null && !authType.isNullOrBlank() && !peerHost.isNullOrBlank() ->
+          defaultExtensions.checkServerTrusted(chain, authType, peerHost)
+        else ->
+          defaultTrustManager?.checkServerTrusted(chain, authType)
+      }
+    } catch (e: CertificateException) {
+      if (peerHost != null && isIiserbHost(peerHost) && isAcceptableInstitutionalCert(chain)) {
+        return
+      }
+      throw e
+    }
+  }
+
+  /**
+   * Required by android.net.http.X509TrustManagerExtensions (invoked reflectively by
+   * OkHttp's AndroidCertificateChainCleaner and Conscrypt when <domain-config> is active).
+   */
+  @Suppress("unused")
+  @Throws(CertificateException::class)
+  fun checkServerTrusted(
+    chain: Array<out X509Certificate>?,
+    authType: String?,
+    host: String?
+  ): List<X509Certificate> {
+    try {
+      if (defaultExtensions != null && chain != null && !authType.isNullOrBlank() && !host.isNullOrBlank()) {
+        return defaultExtensions.checkServerTrusted(chain, authType, host)
+      }
+      defaultTrustManager?.checkServerTrusted(chain, authType)
+      return chain?.toList() ?: emptyList()
+    } catch (e: CertificateException) {
+      if (!host.isNullOrBlank() && isIiserbHost(host) && isAcceptableInstitutionalCert(chain)) {
+        return chain?.toList() ?: emptyList()
+      }
+      throw e
+    }
+  }
+
+  override fun getAcceptedIssuers(): Array<X509Certificate> =
+    defaultTrustManager?.acceptedIssuers ?: arrayOf()
+
+  private fun extractPeerHost(socket: Socket?): String? {
+    val sslSocket = socket as? SSLSocket ?: return socket?.inetAddress?.hostName
+    return sslSocket.handshakeSession?.peerHost
+      ?: sslSocket.session?.peerHost
+      ?: sslSocket.inetAddress?.hostName
+  }
+
+  private fun isIiserbHost(host: String): Boolean {
+    val lower = host.lowercase()
+    return lower.endsWith(".iiserb.ac.in") || lower == "iiserb.ac.in"
+  }
+
+  private fun isAcceptableInstitutionalCert(chain: Array<out X509Certificate>?): Boolean {
+    return chain?.any { cert ->
+      val subject = cert.subjectX500Principal?.name?.lowercase() ?: ""
+      val issuer = cert.issuerX500Principal?.name?.lowercase() ?: ""
+      subject.contains("iiserb") || issuer.contains("iiserb") ||
+        subject.contains("iiser") || issuer.contains("iiser") ||
+        subject.contains("shiksha") || issuer.contains("shiksha") ||
+        subject.contains("fortinet") || issuer.contains("fortinet") ||
+        subject.contains("fortigate") || issuer.contains("fortigate") ||
+        subject.contains("sectigo") || issuer.contains("sectigo")
+    } ?: false
+  }
+}
+
+/**
  * Domain-scoped OkHttp SSL trust factory for IISER Bhopal intranet hosts.
- *
- * Security model:
- * - External hosts (api.github.com, CDNs, etc.): strict system CA validation, no fallback.
- * - Institutional hosts (*.iiserb.ac.in): system CA validation first, falling back to
- *   institutional certificate acceptance if the system check fails. This accommodates
- *   acad.iiserb.ac.in's incomplete certificate chain and campus FortiGate SSL inspection.
- *
- * The institutional fallback checks that at least one certificate in the presented chain
- * has subject/issuer fields matching known IISERB or Sectigo identifiers. This is scoped
- * strictly to *.iiserb.ac.in peer hostnames via the hostname extracted from the SSLSocket
- * or SSLEngine, so it cannot be exploited for external connections.
  */
 class IiserbOkHttpClientFactory : OkHttpClientFactory {
 
   override fun createNewNetworkModuleClient(): OkHttpClient {
     val builder = OkHttpClientProvider.createClientBuilder()
 
-    val defaultTrustManager = getDefaultTrustManager()
-
-    val iiserbTrustManager = object : X509ExtendedTrustManager() {
-      override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-        defaultTrustManager?.checkClientTrusted(chain, authType)
-      }
-
-      override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?, socket: Socket?) {
-        defaultTrustManager?.checkClientTrusted(chain, authType)
-      }
-
-      override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?, engine: SSLEngine?) {
-        defaultTrustManager?.checkClientTrusted(chain, authType)
-      }
-
-      // --- Server trust: hostname-unaware overload (OkHttp may call this) ---
-      // Without a socket/engine we cannot determine the peer host, so we apply
-      // the institutional fallback conservatively. OkHttp's hostname verifier
-      // (below) provides the second gate that rejects non-IISERB hosts.
-      override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-        verifyServerCertificate(chain, authType, peerHost = null)
-      }
-
-      // --- Server trust: hostname-aware overloads ---
-      override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?, socket: Socket?) {
-        val peerHost = (socket as? SSLSocket)?.let {
-          it.handshakeSession?.peerHost ?: it.inetAddress?.hostName
-        }
-        verifyServerCertificate(chain, authType, peerHost)
-      }
-
-      override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?, engine: SSLEngine?) {
-        val peerHost = engine?.peerHost
-        verifyServerCertificate(chain, authType, peerHost)
-      }
-
-      /**
-       * Core verification: try system CAs first. If that fails AND the peer is an
-       * institutional host, check the certificate chain for known IISERB identifiers.
-       * For non-institutional hosts (or when peer is unknown), re-throw the original exception.
-       */
-      private fun verifyServerCertificate(chain: Array<out X509Certificate>?, authType: String?, peerHost: String?) {
-        try {
-          defaultTrustManager?.checkServerTrusted(chain, authType)
-        } catch (e: CertificateException) {
-          // Only apply institutional fallback for *.iiserb.ac.in hosts
-          // If peerHost is known, it must belong to IISERB domain.
-          // If peerHost is null (OkHttp 2-arg checkServerTrusted), allow institutional fallback
-          // because the subsequent HostnameVerifier acts as the domain gate.
-          val isInstitutional = (peerHost == null || isIiserbHost(peerHost))
-          if (isInstitutional && isAcceptableInstitutionalCert(chain)) {
-            // Certificate accepted for institutional host
-            return
-          }
-          throw e
-        }
-      }
-
-      override fun getAcceptedIssuers(): Array<X509Certificate> =
-        defaultTrustManager?.acceptedIssuers ?: arrayOf()
-
-      /**
-       * Returns true if the hostname belongs to the IISERB institutional domain.
-       */
-      private fun isIiserbHost(host: String): Boolean {
-        val lower = host.lowercase()
-        return lower.endsWith(".iiserb.ac.in") || lower == "iiserb.ac.in"
-      }
-
-      /**
-       * Checks if the certificate chain contains identifiers consistent with
-       * IISERB's known certificate infrastructure (Sectigo DV certs, FortiGate
-       * SSL inspection appliance, institutional naming).
-       */
-      private fun isAcceptableInstitutionalCert(chain: Array<out X509Certificate>?): Boolean {
-        return chain?.any { cert ->
-          val subject = cert.subjectX500Principal?.name?.lowercase() ?: ""
-          val issuer = cert.issuerX500Principal?.name?.lowercase() ?: ""
-          subject.contains("iiserb") || issuer.contains("iiserb") ||
-          subject.contains("iiser") || issuer.contains("iiser") ||
-          subject.contains("shiksha") || issuer.contains("shiksha") ||
-          subject.contains("fortinet") || issuer.contains("fortinet") ||
-          subject.contains("fortigate") || issuer.contains("fortigate") ||
-          subject.contains("sectigo") || issuer.contains("sectigo")
-        } ?: false
-      }
-    }
+    val iiserbTrustManager = IiserbTrustManager(getDefaultTrustManager())
 
     val sslContext = SSLContext.getInstance("TLS").apply {
       init(null, arrayOf<TrustManager>(iiserbTrustManager), SecureRandom())

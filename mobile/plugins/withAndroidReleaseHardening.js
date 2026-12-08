@@ -29,6 +29,8 @@ const ABI_SPLITS_BLOCK = `
 const PROGUARD_RULES = `
 ${PROGUARD_MARKER}
 -keep class com.iiserb.project_s.IiserbOkHttpClientFactory { *; }
+-keep class com.iiserb.project_s.IiserbTrustManager { *; }
+-keep class com.iiserb.project_s.IiserbOkHttpClientFactory$* { *; }
 -keep class com.reactnativecommunity.webview.** { *; }
 -keep class com.airbnb.lottie.** { *; }
 -dontwarn okhttp3.**
