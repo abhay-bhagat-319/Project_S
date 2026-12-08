@@ -1,4 +1,4 @@
-import { Platform, Linking } from 'react-native';
+import { AppState, Linking, NativeModules, Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Application from 'expo-application';
 import { File } from 'expo-file-system';
@@ -29,8 +29,39 @@ const SNOOZE_KEY_PREFIX = 'shiksha_update_snooze_';
 const SNOOZE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 Hours
 const RESUME_SNAP_KEY_PREFIX = 'shiksha_update_resume_snap_';
 const SHA256_KEY_PREFIX = 'shiksha_update_sha256_';
+const UPDATE_FETCH_TIMEOUT_MS = 10000;
 
 type ProgressCallback = (fraction: number, totalBytes: number) => void;
+
+interface NativeDownloadSnapshot {
+  state: 'NONE' | 'PENDING' | 'RUNNING' | 'PAUSED' | 'READY' | 'FAILED';
+  progress: number;
+  bytesDownloaded: number;
+  totalBytes: number;
+  finalPath: string;
+  errorMessage: string;
+  notificationPosted: boolean;
+}
+
+interface NativeUpdateDownloaderBridge {
+  enqueueDownload(
+    url: string,
+    version: string,
+    releaseName: string,
+    expectedSize: number,
+    expectedSha256: string
+  ): Promise<{
+    alreadyCompleted: boolean;
+    attached: boolean;
+    downloadId: number;
+    finalPath: string;
+    notificationPosted: boolean;
+  }>;
+  getDownloadState(version: string): Promise<NativeDownloadSnapshot>;
+  cancelAndClear(): Promise<boolean>;
+}
+
+const NATIVE_POLL_INTERVAL_MS = 450;
 
 export class UpdateService {
   private static GITHUB_OWNER = 'abhay-bhagat-319';
@@ -41,8 +72,28 @@ export class UpdateService {
   private static activeDownloadResumable: FileSystem.DownloadResumable | null = null;
   private static activeDownloadPromise: Promise<string> | null = null;
   private static activeDownloadVersion: string | null = null;
+  private static activeDownloadProgress = 0;
+  private static nativeNotifiedVersion: string | null = null;
   private static progressListeners = new Set<ProgressCallback>();
   private static lastSnapSaveTime = 0;
+
+  private static getNativeDownloader(): NativeUpdateDownloaderBridge | null {
+    if (Platform.OS !== 'android') return null;
+    const mod = (NativeModules as Record<string, any> | undefined)?.UpdateDownloader;
+    if (!mod || typeof mod.enqueueDownload !== 'function' || typeof mod.getDownloadState !== 'function') {
+      return null;
+    }
+    return mod as NativeUpdateDownloaderBridge;
+  }
+
+  private static emitProgress(fraction: number, totalBytes: number): void {
+    this.activeDownloadProgress = fraction;
+    this.progressListeners.forEach((fn) => {
+      try {
+        fn(fraction, totalBytes);
+      } catch {}
+    });
+  }
 
   /**
    * Validates that an APK download URL strictly uses HTTPS and points to the official GitHub repository
@@ -84,9 +135,17 @@ export class UpdateService {
    * Checks if a download is currently active in the background
    */
   public static isDownloading(versionTag?: string): boolean {
-    if (!this.activeDownloadResumable || !this.activeDownloadPromise) return false;
+    if (!this.activeDownloadPromise) return false;
     if (!versionTag) return true;
     return this.cleanVersion(versionTag) === this.cleanVersion(this.activeDownloadVersion || '');
+  }
+
+  /**
+   * Returns current download progress fraction (0..1) if active
+   */
+  public static getActiveDownloadProgress(versionTag?: string): number {
+    if (!this.isDownloading(versionTag)) return 0;
+    return this.activeDownloadProgress;
   }
 
   /**
@@ -356,7 +415,32 @@ export class UpdateService {
   }
 
   /**
-   * Compares two semantic version strings (e.g. "1.0.1" > "1.0.0")
+   * Fetch wrapper with AbortController timeout and cache bypass headers
+   */
+  private static async fetchWithTimeout(
+    url: string,
+    headers: Record<string, string> = {},
+    timeoutMs = UPDATE_FETCH_TIMEOUT_MS
+  ): Promise<Response> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, {
+        headers: {
+          'User-Agent': 'Project_S-App',
+          'Cache-Control': 'no-cache',
+          Pragma: 'no-cache',
+          ...headers,
+        },
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * Compares two semantic version strings (e.g. "1.3.2" > "1.3.1", "1.3.2" > "1.3.2-rc.1")
    */
   public static isNewerVersion(latestVersion: string, currentVersion: string): boolean {
     const cleanLatest = this.cleanVersion(latestVersion);
@@ -365,9 +449,13 @@ export class UpdateService {
     if (!cleanLatest || !cleanCurrent) return false;
     if (cleanLatest === cleanCurrent) return false;
 
-    const latestParts = cleanLatest.split('.').map((p) => parseInt(p, 10) || 0);
-    const currentParts = cleanCurrent.split('.').map((p) => parseInt(p, 10) || 0);
+    const [latestCore, ...latestPreParts] = cleanLatest.split('-');
+    const [currentCore, ...currentPreParts] = cleanCurrent.split('-');
+    const latestPre = latestPreParts.join('-');
+    const currentPre = currentPreParts.join('-');
 
+    const latestParts = latestCore.split('.').map((p) => parseInt(p, 10) || 0);
+    const currentParts = currentCore.split('.').map((p) => parseInt(p, 10) || 0);
     const maxLength = Math.max(latestParts.length, currentParts.length);
 
     for (let i = 0; i < maxLength; i++) {
@@ -377,104 +465,257 @@ export class UpdateService {
       if (l < c) return false;
     }
 
+    // Core numbers match: stable release outranks pre-release
+    if (!latestPre && currentPre) return true;
+    if (latestPre && !currentPre) return false;
+    if (latestPre && currentPre) {
+      return latestPre.localeCompare(currentPre, undefined, { numeric: true }) > 0;
+    }
+
     return false;
   }
 
   /**
-   * Checks GitHub Releases API for new published version and detects if APK is cached
+   * Parses APK assets from SHA256SUMS.txt and optional GitHub expanded_assets HTML when
+   * api.github.com is rate-limited or unavailable.
    */
-  public static async checkForUpdate(): Promise<UpdateInfo> {
-    const currentVersion = this.getCurrentVersion();
+  private static async fetchWebReleaseAssets(
+    tagName: string
+  ): Promise<{ assets: any[]; fallbackSizeFormatted?: string }> {
+    const encodedTag = encodeURIComponent(tagName);
+    const sumsUrl = `https://github.com/${this.GITHUB_OWNER}/${this.GITHUB_REPO}/releases/download/${encodedTag}/SHA256SUMS.txt`;
+    const expandedUrl = `https://github.com/${this.GITHUB_OWNER}/${this.GITHUB_REPO}/releases/expanded_assets/${encodedTag}`;
 
-    try {
-      const response = await fetch(this.RELEASES_API_URL, {
-        headers: {
-          Accept: 'application/vnd.github.v3+json',
-          'User-Agent': 'Project_S-App',
-        },
-      });
+    const [sumsRes, expandedRes] = await Promise.allSettled([
+      this.fetchWithTimeout(sumsUrl),
+      this.fetchWithTimeout(expandedUrl),
+    ]);
 
-      if (!response.ok) {
-        return {
-          hasUpdate: false,
-          currentVersion,
-          latestVersion: currentVersion,
-          releaseName: '',
-          releaseNotes: '',
-          publishedAt: '',
-          apkDownloadUrl: null,
-          htmlUrl: this.RELEASES_WEB_URL,
-        };
+    const assetsByName = new Map<string, { name: string; digest?: string; size: number; browser_download_url: string }>();
+    const sizesByName = new Map<string, string>();
+
+    if (sumsRes.status === 'fulfilled' && sumsRes.value.ok) {
+      const sumsText = await sumsRes.value.text();
+      for (const match of sumsText.matchAll(/([a-fA-F0-9]{64})\s+\*?([^\r\n]+\.apk)\b/gi)) {
+        const hash = match[1].toLowerCase();
+        const name = match[2].trim();
+        assetsByName.set(name, {
+          name,
+          digest: `sha256:${hash}`,
+          size: 0,
+          browser_download_url: `https://github.com/${this.GITHUB_OWNER}/${this.GITHUB_REPO}/releases/download/${encodedTag}/${encodeURIComponent(name)}`,
+        });
       }
+    }
 
-      const releaseData = await response.json();
-      const tagName = releaseData.tag_name || '';
-      const latestVersion = this.cleanVersion(tagName) || currentVersion;
-
-      let apkDownloadUrl: string | null = null;
-      let apkSizeFormatted: string | undefined = undefined;
-      let apkSizeBytes: number | undefined = undefined;
-      let apkSha256: string | undefined = undefined;
-      let apkArchitecture: 'arm64-v8a' | 'universal' | 'standard' = 'standard';
-      let apkName: string | undefined = undefined;
-
-      if (Array.isArray(releaseData.assets)) {
-        const bestAsset = this.selectBestApkAsset(releaseData.assets, releaseData.body);
-
-        if (bestAsset) {
-          apkDownloadUrl = bestAsset.url;
-          apkSizeBytes = bestAsset.size;
-          apkSha256 =
-            bestAsset.sha256 ||
-            (await this.fetchSha256FromChecksumsAsset(releaseData.assets, bestAsset.name));
-          apkArchitecture = bestAsset.architecture;
-          apkName = bestAsset.name;
-          if (bestAsset.size) {
-            const sizeInMb = (bestAsset.size / (1024 * 1024)).toFixed(1);
-            apkSizeFormatted = `${sizeInMb} MB`;
-          }
+    if (expandedRes.status === 'fulfilled' && expandedRes.value.ok) {
+      const html = await expandedRes.value.text();
+      const rowRegex = /href="([^"]+\/releases\/download\/[^"/]+\/([^"/?#]+\.apk))"([\s\S]{0,4500}?)(?=<li\b|<\/ul>|$)/gi;
+      for (const match of html.matchAll(rowRegex)) {
+        const name = decodeURIComponent(match[2]).trim();
+        const rowChunk = match[3] || '';
+        const digestMatch = rowChunk.match(/sha256:([a-fA-F0-9]{64})/i);
+        const sizeMatch = rowChunk.match(/\b([0-9]+(?:\.[0-9]+)?\s*[KMG]B)\b/i);
+        if (sizeMatch) {
+          sizesByName.set(name, sizeMatch[1].replace(/\s+/g, ' ').trim());
+        }
+        if (!assetsByName.has(name)) {
+          assetsByName.set(name, {
+            name,
+            digest: digestMatch ? `sha256:${digestMatch[1].toLowerCase()}` : undefined,
+            size: 0,
+            browser_download_url: `https://github.com${match[1]}`,
+          });
+        } else if (digestMatch && !assetsByName.get(name)?.digest) {
+          assetsByName.get(name)!.digest = `sha256:${digestMatch[1].toLowerCase()}`;
         }
       }
+    }
 
-      const hasUpdate = this.isNewerVersion(latestVersion, currentVersion);
-      if (hasUpdate && apkSha256) {
-        await this.saveExpectedSha256(latestVersion, apkSha256);
+    const assets = Array.from(assetsByName.values());
+    const chosen = this.selectBestApkAsset(assets);
+    return {
+      assets,
+      fallbackSizeFormatted: chosen ? sizesByName.get(chosen.name) : undefined,
+    };
+  }
+
+  /**
+   * Fallback release lookup using GitHub web endpoints (not capped by api.github.com's 60 req/hr IP limit)
+   */
+  private static async fetchLatestReleaseFromWebFallback(
+    currentVersion: string
+  ): Promise<UpdateInfo> {
+    const response = await this.fetchWithTimeout(this.RELEASES_WEB_URL, {
+      Accept: 'application/json',
+    });
+    if (!response.ok) {
+      throw new Error(`GitHub releases web check returned HTTP ${response.status}.`);
+    }
+
+    const rawText = await response.text();
+    let tagName = '';
+    let releaseName = '';
+
+    try {
+      const parsed = JSON.parse(rawText);
+      if (parsed && typeof parsed.tag_name === 'string') {
+        tagName = parsed.tag_name.trim();
+        releaseName = typeof parsed.name === 'string' ? parsed.name.trim() : '';
       }
+    } catch {
+      // Fall back to redirected URL or HTML tag link
+    }
+
+    if (!tagName && response.url) {
+      const urlMatch = response.url.match(/\/releases\/tag\/([^/?#]+)/i);
+      if (urlMatch) tagName = decodeURIComponent(urlMatch[1]).trim();
+    }
+
+    if (!tagName) {
+      const htmlTagMatch = rawText.match(/\/releases\/tag\/(v?[^"/?#\s<]+)/i);
+      if (htmlTagMatch) tagName = decodeURIComponent(htmlTagMatch[1]).trim();
+    }
+
+    if (!tagName) {
+      throw new Error('Could not determine latest release version from GitHub.');
+    }
+
+    const latestVersion = this.cleanVersion(tagName);
+    if (!latestVersion) {
+      throw new Error('Latest release tag from GitHub was invalid.');
+    }
+
+    const htmlUrl = `https://github.com/${this.GITHUB_OWNER}/${this.GITHUB_REPO}/releases/tag/${encodeURIComponent(tagName)}`;
+    const hasUpdate = this.isNewerVersion(latestVersion, currentVersion);
+
+    if (!hasUpdate) {
       this.autoPruneStorage(currentVersion).catch(() => {});
-      const isCached = hasUpdate
-        ? await this.isApkCached(latestVersion, apkSizeBytes, apkSha256)
-        : false;
-
-      return {
-        hasUpdate,
-        currentVersion,
-        latestVersion,
-        releaseName: releaseData.name || tagName,
-        releaseNotes: releaseData.body || 'New stability improvements and fixes.',
-        publishedAt: releaseData.published_at || '',
-        apkDownloadUrl,
-        htmlUrl: releaseData.html_url || this.RELEASES_WEB_URL,
-        apkSizeFormatted,
-        apkSizeBytes,
-        apkSha256,
-        apkArchitecture,
-        apkName,
-        isCached,
-      };
-    } catch (error) {
-      if (__DEV__) {
-        console.warn('[UpdateService] Update check failed:', error);
-      }
       return {
         hasUpdate: false,
         currentVersion,
-        latestVersion: currentVersion,
-        releaseName: '',
+        latestVersion,
+        releaseName: releaseName || `Release ${tagName}`,
         releaseNotes: '',
         publishedAt: '',
         apkDownloadUrl: null,
-        htmlUrl: this.RELEASES_WEB_URL,
+        htmlUrl,
+        isCached: false,
       };
+    }
+
+    const { assets, fallbackSizeFormatted } = await this.fetchWebReleaseAssets(tagName);
+    return this.buildUpdateInfoFromRelease(
+      {
+        tag_name: tagName,
+        name: releaseName || `Release ${tagName}`,
+        body: '',
+        published_at: '',
+        html_url: htmlUrl,
+        assets,
+      },
+      currentVersion,
+      fallbackSizeFormatted
+    );
+  }
+
+  /**
+   * Shared UpdateInfo builder from either REST API or web fallback release metadata
+   */
+  private static async buildUpdateInfoFromRelease(
+    releaseData: any,
+    currentVersion: string,
+    fallbackSizeFormatted?: string
+  ): Promise<UpdateInfo> {
+    const tagName = releaseData.tag_name || '';
+    const latestVersion = this.cleanVersion(tagName) || currentVersion;
+
+    let apkDownloadUrl: string | null = null;
+    let apkSizeFormatted: string | undefined = undefined;
+    let apkSizeBytes: number | undefined = undefined;
+    let apkSha256: string | undefined = undefined;
+    let apkArchitecture: 'arm64-v8a' | 'universal' | 'standard' = 'standard';
+    let apkName: string | undefined = undefined;
+
+    if (Array.isArray(releaseData.assets)) {
+      const bestAsset = this.selectBestApkAsset(releaseData.assets, releaseData.body);
+
+      if (bestAsset) {
+        apkDownloadUrl = bestAsset.url;
+        apkSizeBytes = bestAsset.size > 0 ? bestAsset.size : undefined;
+        apkSha256 =
+          bestAsset.sha256 ||
+          (await this.fetchSha256FromChecksumsAsset(releaseData.assets, bestAsset.name));
+        apkArchitecture = bestAsset.architecture;
+        apkName = bestAsset.name;
+        if (bestAsset.size > 0) {
+          const sizeInMb = (bestAsset.size / (1024 * 1024)).toFixed(1);
+          apkSizeFormatted = `${sizeInMb} MB`;
+        } else if (fallbackSizeFormatted) {
+          apkSizeFormatted = fallbackSizeFormatted;
+        }
+      }
+    }
+
+    const hasUpdate = this.isNewerVersion(latestVersion, currentVersion);
+    if (hasUpdate && apkSha256) {
+      await this.saveExpectedSha256(latestVersion, apkSha256);
+    }
+    this.autoPruneStorage(currentVersion).catch(() => {});
+    const isCached = hasUpdate
+      ? await this.isApkCached(latestVersion, apkSizeBytes, apkSha256)
+      : false;
+
+    return {
+      hasUpdate,
+      currentVersion,
+      latestVersion,
+      releaseName: releaseData.name || tagName,
+      releaseNotes: releaseData.body || 'New stability improvements and fixes.',
+      publishedAt: releaseData.published_at || '',
+      apkDownloadUrl,
+      htmlUrl: releaseData.html_url || this.RELEASES_WEB_URL,
+      apkSizeFormatted,
+      apkSizeBytes,
+      apkSha256,
+      apkArchitecture,
+      apkName,
+      isCached,
+    };
+  }
+
+  /**
+   * Checks GitHub Releases API for new published version, falling back to non-rate-limited
+   * GitHub web release endpoints on 403/network failures, and throwing if both fail.
+   */
+  public static async checkForUpdate(): Promise<UpdateInfo> {
+    const currentVersion = this.getCurrentVersion();
+    let apiError: Error | null = null;
+
+    try {
+      const response = await this.fetchWithTimeout(this.RELEASES_API_URL, {
+        Accept: 'application/vnd.github.v3+json',
+      });
+
+      if (response.ok) {
+        const releaseData = await response.json();
+        return await this.buildUpdateInfoFromRelease(releaseData, currentVersion);
+      }
+
+      apiError = new Error(`GitHub API returned HTTP ${response.status}.`);
+    } catch (error: any) {
+      apiError = error instanceof Error ? error : new Error('GitHub API request failed.');
+    }
+
+    if (__DEV__) {
+      console.warn('[UpdateService] Primary API check failed, trying web fallback:', apiError?.message);
+    }
+
+    try {
+      return await this.fetchLatestReleaseFromWebFallback(currentVersion);
+    } catch (webError: any) {
+      const webMessage = webError instanceof Error ? webError.message : 'GitHub web check failed.';
+      throw new Error(`Could not check for updates (${apiError?.message || webMessage}).`);
     }
   }
 
@@ -502,7 +743,21 @@ export class UpdateService {
         info.apkSha256
       );
       if (isCached) {
-        await NotificationService.notifyUpdateReady(info.latestVersion, info.releaseName);
+        const nativeDownloader = this.getNativeDownloader();
+        const cleanVer = this.cleanVersion(info.latestVersion);
+        let alreadyNotifiedNatively = this.nativeNotifiedVersion === cleanVer;
+        if (nativeDownloader && !alreadyNotifiedNatively) {
+          try {
+            const snap = await nativeDownloader.getDownloadState(cleanVer);
+            if (snap?.state === 'READY' && snap.notificationPosted) {
+              this.nativeNotifiedVersion = cleanVer;
+              alreadyNotifiedNatively = true;
+            }
+          } catch {}
+        }
+        if (!alreadyNotifiedNatively) {
+          await NotificationService.notifyUpdateReady(info.latestVersion, info.releaseName);
+        }
         return true;
       }
 
@@ -513,10 +768,13 @@ export class UpdateService {
         (fraction) => {
           if (onProgress) onProgress(fraction);
         },
-        info.apkSha256
+        info.apkSha256,
+        info.releaseName
       );
 
-      await NotificationService.notifyUpdateReady(info.latestVersion, info.releaseName);
+      if (this.nativeNotifiedVersion !== this.cleanVersion(info.latestVersion)) {
+        await NotificationService.notifyUpdateReady(info.latestVersion, info.releaseName);
+      }
       return true;
     } catch (e) {
       if (__DEV__) {
@@ -536,21 +794,12 @@ export class UpdateService {
     versionTag: string,
     expectedSize?: number,
     onProgress?: (fraction: number, totalBytes: number) => void,
-    expectedSha256?: string
+    expectedSha256?: string,
+    releaseName?: string
   ): Promise<string> {
     if (!this.isTrustedApkUrl(apkUrl)) {
       throw new Error('Untrusted APK download URL rejected.');
     }
-
-    const targetSha256 = this.isValidSha256(expectedSha256)
-      ? expectedSha256.trim().toLowerCase()
-      : await this.getExpectedSha256(versionTag);
-
-    if (!targetSha256) {
-      throw new Error('Cannot verify update integrity: missing SHA-256 checksum for this release.');
-    }
-
-    await this.saveExpectedSha256(versionTag, targetSha256);
 
     const cleanVer = this.cleanVersion(versionTag);
     const snapKey = `${RESUME_SNAP_KEY_PREFIX}${cleanVer}`;
@@ -559,6 +808,7 @@ export class UpdateService {
       this.progressListeners.add(onProgress);
     }
 
+    // Deduplicate concurrent download calls synchronously before any await yields execution
     if (this.activeDownloadPromise && this.activeDownloadVersion === cleanVer) {
       try {
         return await this.activeDownloadPromise;
@@ -567,41 +817,84 @@ export class UpdateService {
       }
     }
 
-    const finalPath = this.getApkPath(versionTag);
-    const alreadyCached = await this.isApkCached(versionTag, expectedSize, targetSha256);
-    if (alreadyCached) {
-      if (onProgress) onProgress(1, expectedSize || 0);
-      if (onProgress) this.progressListeners.delete(onProgress);
-      return finalPath;
-    }
-
-    let hasSavedSnap = false;
-    try {
-      hasSavedSnap = Boolean(await AsyncStorage.getItem(snapKey));
-    } catch {}
-    await this.purgeOtherApks(versionTag, hasSavedSnap);
-
-    const updateDir = this.getUpdatesDirectory();
-    const dirInfo = await FileSystem.getInfoAsync(updateDir);
-    if (!dirInfo.exists) {
-      await FileSystem.makeDirectoryAsync(updateDir, { intermediates: true });
-    }
-
-    const tempPath = `${finalPath}.tmp`;
-    this.activeDownloadVersion = cleanVer;
-
     const downloadExecutor = async (): Promise<string> => {
       let downloadCompleted = false;
       try {
+        const targetSha256 = this.isValidSha256(expectedSha256)
+          ? expectedSha256.trim().toLowerCase()
+          : await this.getExpectedSha256(versionTag);
+
+        if (!targetSha256) {
+          throw new Error('Cannot verify update integrity: missing SHA-256 checksum for this release.');
+        }
+
+        await this.saveExpectedSha256(versionTag, targetSha256);
+
+        const nativeDownloader = this.getNativeDownloader();
+        const finalPath = this.getApkPath(versionTag);
+        const alreadyCached = await this.isApkCached(versionTag, expectedSize, targetSha256);
+        if (alreadyCached) {
+          if (nativeDownloader) {
+            try {
+              const snap = await nativeDownloader.getDownloadState(cleanVer);
+              if (snap?.state === 'READY' && snap.notificationPosted) {
+                this.nativeNotifiedVersion = cleanVer;
+              }
+            } catch {}
+          }
+          downloadCompleted = true;
+          this.emitProgress(1, expectedSize || 0);
+          return finalPath;
+        }
+
+        if (nativeDownloader) {
+          const enqueueRes = await nativeDownloader.enqueueDownload(
+            apkUrl,
+            cleanVer,
+            releaseName || `v${cleanVer}`,
+            expectedSize && expectedSize > 0 ? expectedSize : 0,
+            targetSha256
+          );
+
+          if (enqueueRes.alreadyCompleted) {
+            if (enqueueRes.notificationPosted) {
+              this.nativeNotifiedVersion = cleanVer;
+            }
+            downloadCompleted = true;
+            this.emitProgress(1, expectedSize || 0);
+            return enqueueRes.finalPath || finalPath;
+          }
+
+          return await this.watchNativeDownload(
+            nativeDownloader,
+            cleanVer,
+            finalPath,
+            expectedSize,
+            () => {
+              downloadCompleted = true;
+            }
+          );
+        }
+
+        let hasSavedSnap = false;
+        try {
+          hasSavedSnap = Boolean(await AsyncStorage.getItem(snapKey));
+        } catch {}
+        await this.purgeOtherApks(versionTag, hasSavedSnap);
+
+        const updateDir = this.getUpdatesDirectory();
+        const dirInfo = await FileSystem.getInfoAsync(updateDir);
+        if (!dirInfo.exists) {
+          await FileSystem.makeDirectoryAsync(updateDir, { intermediates: true });
+        }
+
+        const tempPath = `${finalPath}.tmp`;
+
         const progressCallback = (downloadProgress: FileSystem.DownloadProgressData) => {
           const total = downloadProgress.totalBytesExpectedToWrite || expectedSize || 1;
           const progress = Math.min(1, Math.max(0, downloadProgress.totalBytesWritten / total));
 
-          this.progressListeners.forEach((fn) => {
-            try {
-              fn(progress, total);
-            } catch {}
-          });
+          this.emitProgress(progress, total);
 
           const now = Date.now();
           if (this.activeDownloadResumable && now - this.lastSnapSaveTime > 1500) {
@@ -700,33 +993,116 @@ export class UpdateService {
         this.purgeOtherApks(versionTag).catch(() => {});
 
         downloadCompleted = true;
-        this.progressListeners.forEach((fn) => {
-          try {
-            fn(1, expectedSize || downloadedInfo.size || 0);
-          } catch {}
-        });
+        this.emitProgress(1, expectedSize || downloadedInfo.size || 0);
 
         return finalPath;
       } finally {
         if (!downloadCompleted) {
           // Reset download pill on failure/abort so UI does not stay stuck at 99%
-          this.progressListeners.forEach((fn) => {
-            try {
-              fn(0, 0);
-            } catch {}
-          });
+          this.emitProgress(0, 0);
         }
         this.activeDownloadResumable = null;
         this.activeDownloadPromise = null;
         this.activeDownloadVersion = null;
+        this.activeDownloadProgress = 0;
         if (onProgress) {
           this.progressListeners.delete(onProgress);
         }
       }
     };
 
+    this.activeDownloadVersion = cleanVer;
+    this.activeDownloadProgress = 0;
     this.activeDownloadPromise = downloadExecutor();
     return this.activeDownloadPromise;
+  }
+
+  /**
+   * Watches an active system DownloadManager update job while JS is alive and re-syncs immediately
+   * when returning from background/minimized state.
+   */
+  private static watchNativeDownload(
+    nativeDownloader: NativeUpdateDownloaderBridge,
+    cleanVer: string,
+    finalPath: string,
+    expectedSize: number | undefined,
+    onCompleted: () => void
+  ): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+      let settled = false;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      let appSub: { remove?: () => void } | null = null;
+
+      const cleanup = () => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        appSub?.remove?.();
+        appSub = null;
+      };
+
+      const checkOnce = async () => {
+        if (settled) return;
+        try {
+          const snap = await nativeDownloader.getDownloadState(cleanVer);
+          if (settled) return;
+
+          if (snap.state === 'READY') {
+            settled = true;
+            cleanup();
+            if (snap.notificationPosted) {
+              this.nativeNotifiedVersion = cleanVer;
+            }
+            onCompleted();
+            this.emitProgress(1, snap.totalBytes || expectedSize || 0);
+            resolve(snap.finalPath || finalPath);
+            return;
+          }
+
+          if (snap.state === 'FAILED') {
+            settled = true;
+            cleanup();
+            reject(new Error(snap.errorMessage || 'Download failed.'));
+            return;
+          }
+
+          if (snap.state === 'NONE') {
+            settled = true;
+            cleanup();
+            reject(new Error('Background download was cancelled.'));
+            return;
+          }
+
+          this.emitProgress(
+            Math.min(0.99, Math.max(0.01, snap.progress || 0.01)),
+            snap.totalBytes || expectedSize || 1
+          );
+        } catch {
+          // Transient query error; retry on next poll
+        }
+
+        if (!settled) {
+          if (timer) {
+            clearTimeout(timer);
+          }
+          timer = setTimeout(checkOnce, NATIVE_POLL_INTERVAL_MS);
+        }
+      };
+
+      appSub =
+        AppState?.addEventListener?.('change', (nextState) => {
+          if (nextState === 'active' && !settled) {
+            if (timer) {
+              clearTimeout(timer);
+              timer = null;
+            }
+            checkOnce();
+          }
+        }) ?? null;
+
+      checkOnce();
+    });
   }
 
   /**
@@ -861,6 +1237,10 @@ export class UpdateService {
    */
   public static async clearAllUpdateFiles(): Promise<void> {
     try {
+      const nativeDownloader = this.getNativeDownloader();
+      if (nativeDownloader?.cancelAndClear) {
+        await nativeDownloader.cancelAndClear().catch(() => {});
+      }
       const updateDir = this.getUpdatesDirectory();
       const dirInfo = await FileSystem.getInfoAsync(updateDir);
       if (dirInfo.exists) {

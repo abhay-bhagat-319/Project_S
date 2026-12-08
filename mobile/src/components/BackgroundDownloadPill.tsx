@@ -34,6 +34,19 @@ export default React.memo(function BackgroundDownloadPill({
   });
 
   useEffect(() => {
+    const initialVersion = versionTag || UpdateService.getActiveDownloadVersion() || '';
+    if (initialVersion && UpdateService.isDownloading(initialVersion)) {
+      const initialProgress = UpdateService.getActiveDownloadProgress(initialVersion);
+      if (initialProgress > 0) {
+        setDownloadState({
+          isDownloading: initialProgress < 1,
+          progress: initialProgress,
+          isComplete: initialProgress >= 1,
+          activeVer: initialVersion,
+        });
+      }
+    }
+
     const unsubscribe = UpdateService.addProgressListener((fraction) => {
       const currentVer = UpdateService.getActiveDownloadVersion() || versionTag || '';
       if (fraction <= 0) {

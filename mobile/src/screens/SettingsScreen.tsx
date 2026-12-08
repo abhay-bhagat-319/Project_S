@@ -157,10 +157,21 @@ export default function SettingsScreen({
         );
       }
     } catch (e: any) {
-      Alert.alert(
-        'Check Failed',
-        'Could not reach GitHub Releases. Please check your internet connection.'
-      );
+      if (hasUpdate && updateInfo && onOpenUpdateModal) {
+        Alert.alert(
+          'Refresh Failed',
+          `Could not reach GitHub right now, but v${updateInfo.latestVersion} was already found.`,
+          [
+            { text: `View v${updateInfo.latestVersion}`, onPress: () => onOpenUpdateModal(updateInfo) },
+            { text: 'Cancel', style: 'cancel' },
+          ]
+        );
+      } else {
+        Alert.alert(
+          'Check Failed',
+          e?.message || 'Could not reach GitHub Releases. Please check your internet connection.'
+        );
+      }
     } finally {
       setCheckingUpdate(false);
     }

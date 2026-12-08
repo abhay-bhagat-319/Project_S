@@ -348,6 +348,7 @@ function AppContent() {
         });
       } else if (action === 'OPEN_UPDATE_MODAL') {
         setUpdateModalVisible(true);
+        checkAppUpdates(true);
       }
     });
 
@@ -359,6 +360,7 @@ function AppContent() {
         });
       } else if (action === 'OPEN_UPDATE_MODAL') {
         setUpdateModalVisible(true);
+        checkAppUpdates(true);
       }
     }).catch(() => { });
 
@@ -369,13 +371,15 @@ function AppContent() {
     };
   }, []);
 
-  const checkAppUpdates = async () => {
+  const checkAppUpdates = async (forcePrompt = false) => {
     try {
       const info = await UpdateService.checkForUpdate();
       if (info.hasUpdate) {
         setUpdateInfo(info);
-        // Prompt user on every launch if an update is available
-        setUpdateModalVisible(true);
+        const snoozed = forcePrompt ? false : await UpdateService.isUpdateSnoozed(info.latestVersion);
+        if (!snoozed) {
+          setUpdateModalVisible(true);
+        }
 
         // If not already cached on disk, silently prefetch in the background
         if (!info.isCached && info.apkDownloadUrl && !UpdateService.isDownloading(info.latestVersion)) {
@@ -859,24 +863,22 @@ function AppContent() {
             blurTargetRef={blurTargetRef}
             onTabPress={handleTabPress}
           />
-
-          {/* Background Download Floating Pill (self-subscribes to download progress) */}
-          <BackgroundDownloadPill
-            versionTag={updateInfo?.latestVersion || ''}
-            onPressInstall={handleInstallCachedFromPill}
-          />
-
-          {/* In-App Update Bottom Sheet Modal */}
-          <UpdateModal
-            visible={updateModalVisible}
-            updateInfo={updateInfo}
-            onClose={() => setUpdateModalVisible(false)}
-            onSnooze={() => { }}
-          />
         </View>
       )}
 
+      {(appState === 'LOGGED_IN' || appState === 'NEEDS_LOGIN') && (
+        <BackgroundDownloadPill
+          versionTag={updateInfo?.latestVersion || ''}
+          onPressInstall={handleInstallCachedFromPill}
+        />
+      )}
 
+      <UpdateModal
+        visible={updateModalVisible && (appState === 'LOGGED_IN' || appState === 'NEEDS_LOGIN')}
+        updateInfo={updateInfo}
+        onClose={() => setUpdateModalVisible(false)}
+        onSnooze={() => { }}
+      />
     </View>
   );
 }

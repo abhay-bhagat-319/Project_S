@@ -49,15 +49,21 @@ export default function UpdateModal({
   useEffect(() => {
     if (visible && updateInfo) {
       setInternalVisible(true);
-      checkCacheStatus();
       setActiveInfo(null);
       setErrorMessage('');
 
-      // Check if already downloading in background
+      // Check if already downloading or verified in cache
       if (UpdateService.isDownloading(updateInfo.latestVersion)) {
+        setIsApkCached(false);
+        setProgress(UpdateService.getActiveDownloadProgress(updateInfo.latestVersion));
         setStatus('DOWNLOADING');
+      } else if (updateInfo.isCached) {
+        setIsApkCached(true);
+        setStatus('READY_TO_INSTALL');
       } else {
+        setIsApkCached(false);
         setStatus('IDLE');
+        checkCacheStatus();
       }
 
       backdropAnim.setValue(0);
@@ -167,7 +173,8 @@ export default function UpdateModal({
         (fraction) => {
           setProgress(fraction);
         },
-        updateInfo.apkSha256
+        updateInfo.apkSha256,
+        updateInfo.releaseName
       );
 
       setStatus('READY_TO_INSTALL');
