@@ -1,111 +1,226 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
-import { progress, COLORS } from "../timeline";
-import { Panel, Header, Pill, Icon, data } from "./UI";
+import { progress } from "../timeline";
+import { Screen, AppFonts, AppIcon, AppPill, Badge, courses } from "./AppUI";
 export const CoursesList = () => (
-  <Panel width={665}>
-    <Header title="My Courses" sub="Credits, faculty and the full picture" />
-    {data.map((d) => (
-      <div
-        className="card"
-        key={d.code}
-        style={{ marginBottom: 18, padding: 25 }}
-      >
-        <div className="row">
-          <span className="mono" style={{ fontSize: 17, color: COLORS.violet }}>
-            {d.code}
-          </span>
-          <span className="meta">
-            Slot {d.slot} · {d.credits} credits
-          </span>
-        </div>
+  <Screen title="My Courses" active={2}>
+    <div className="app-content">
+      {courses.map((d) => (
         <div
-          style={{
-            fontSize: 26,
-            lineHeight: 1.3,
-            margin: "18px 0 12px",
-            fontWeight: 500,
-          }}
+          key={d.code}
+          className="app-card"
+          style={{ padding: 22, marginBottom: 22, borderRadius: 32 }}
         >
-          {d.title}
+          <div className="row" style={{ gap: 10 }}>
+            <Badge code={d.code} color={d.color} />
+            <div style={{ display: "flex", gap: 9 }}>
+              <AppPill
+                style={{ fontSize: 14, padding: "6px 10px", color: "#a0a0a8" }}
+              >
+                Slot {d.slot}
+              </AppPill>
+              <AppPill
+                style={{ fontSize: 14, padding: "6px 10px", color: "#a0a0a8" }}
+              >
+                {d.credits} Cr
+              </AppPill>
+            </div>
+          </div>
+          <div className="app-course-title" style={{ margin: "19px 0 12px" }}>
+            {d.title}
+          </div>
+          <div
+            className="app-muted"
+            style={{
+              fontSize: 17,
+              display: "flex",
+              gap: 8,
+              alignItems: "center",
+            }}
+          >
+            <AppIcon type="person" size={18} />
+            {d.faculty}
+          </div>
+          <div className="app-line" style={{ margin: "21px 0" }} />
+          <div className="app-buttons">
+            {[
+              ["info", "Course Info"],
+              ["marks", "Marks"],
+              ["share", "SRS"],
+            ].map(([i, t]) => (
+              <AppPill
+                key={t}
+                style={{ fontSize: 15, padding: "10px 12px", flex: 1 }}
+              >
+                <AppIcon type={i} size={17} />
+                {t}
+              </AppPill>
+            ))}
+          </div>
         </div>
-        <div className="muted small" style={{ fontSize: 17 }}>
-          {d.faculty}
-        </div>
-        <div style={{ display: "flex", gap: 10, marginTop: 23 }}>
-          <Pill>
-            Course Info <Icon size={13} type="arrow" />
-          </Pill>
-          <Pill>
-            Marks <Icon size={13} type="arrow" />
-          </Pill>
-          <Pill>SRS</Pill>
-        </div>
-      </div>
-    ))}
-  </Panel>
+      ))}
+    </div>
+  </Screen>
 );
 export const MarksSheet = () => {
   const f = useCurrentFrame();
   return (
-    <Panel width={780} sheet style={{ padding: 40 }}>
-      <div className="row">
-        <span className="mono" style={{ fontSize: 16, color: COLORS.violet }}>
-          CHM317
+    <div
+      className="app-ui app-card"
+      style={{
+        width: 700,
+        borderRadius: "42px 42px 24px 24px",
+        padding: 35,
+        position: "relative",
+        background: "#1f1f23",
+        boxShadow: "0 35px 95px #000b",
+      }}
+    >
+      <AppFonts />
+      <div
+        style={{
+          height: 8,
+          width: 76,
+          borderRadius: 10,
+          background: "#ffffff10",
+          margin: "-18px auto 26px",
+        }}
+      />
+      <div className="row" style={{ alignItems: "center", gap: 18 }}>
+        <span
+          style={{
+            width: 61,
+            height: 61,
+            borderRadius: "50%",
+            background: "#8b78ff26",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#8b78ff",
+          }}
+        >
+          <AppIcon type="marks" size={32} />
         </span>
-        <span className="meta">×</span>
+        <div style={{ flex: 1 }}>
+          <div style={{ color: "#8b78ff", fontSize: 22, fontWeight: 700 }}>
+            CHM317
+          </div>
+          <div style={{ fontSize: 28, fontWeight: 700, marginTop: 5 }}>
+            Course Evaluation & Marks
+          </div>
+        </div>
+        <span
+          style={{
+            width: 47,
+            height: 47,
+            borderRadius: "50%",
+            background: "#ffffff0b",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <AppIcon type="x" size={29} />
+        </span>
       </div>
-      <div className="h1" style={{ marginTop: 17, fontSize: 33 }}>
-        Course Evaluation & Marks
-      </div>
-      <div className="muted small" style={{ marginTop: 12, fontSize: 17 }}>
+      <div
+        className="app-muted"
+        style={{
+          fontSize: 23,
+          fontWeight: 700,
+          marginTop: 22,
+          marginBottom: 27,
+        }}
+      >
         Organic Stereochemistry & Synthesis
       </div>
-      <div className="line" />
-      <div className="row meta" style={{ margin: "0 4px 12px" }}>
-        <span>ASSESSMENT</span>
-        <span>SCORE</span>
-      </div>
-      {[
-        ["Quiz 1 — Enantiomers", "19.5", "20"],
-        ["Mid-Semester Exam", "29.5", "30"],
-        ["Lab 1 — Recrystallization", "14.5", "15"],
-        ["Project — Methylamine Kinetics", "9.5", "10"],
-      ].map((x, i) => {
-        const p = progress(f, 100 + i * 9, 26);
-        return (
-          <div
-            key={x[0]}
-            className="row"
-            style={{
-              opacity: p,
-              transform: `translateY(${(1 - p) * 14}px)`,
-              padding: "25px 3px",
-              borderBottom: "1px solid #ffffff0a",
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 24, fontWeight: 500 }}>{x[0]}</div>
-              <div className="meta" style={{ marginTop: 10 }}>
-                Uploaded · instructor evaluation
-              </div>
-            </div>
+      <div
+        style={{
+          borderRadius: 34,
+          background: "#19191b",
+          border: "1px solid #ffffff14",
+          padding: "26px 24px",
+        }}
+      >
+        <div className="row" style={{ gap: 12 }}>
+          <span style={{ fontSize: 24, fontWeight: 700 }}>Uploaded Scores</span>
+          <span className="app-muted" style={{ fontSize: 16 }}>
+            Updated Dec 10, 3:53 PM
+          </span>
+        </div>
+        <div className="app-line" style={{ margin: "20px 0 15px" }} />
+        {[
+          [
+            "Quiz 1 – Enantiomers",
+            "Apply yourself — spotless chirality proof",
+            "19.5 / 20",
+          ],
+          ["Mid-Sem Exam", "99.1% batch top yield", "29.5 / 30"],
+          [
+            "Lab 1 – Recrystallization",
+            "Characteristic cobalt-blue crystals",
+            "14.5 / 15",
+          ],
+          ["Project – Methylamine Kinetics", "", "9.5 / 10"],
+        ].map(([t, sub, score], i) => {
+          const p = progress(f, 100 + i * 9, 26);
+          return (
             <div
-              style={{ whiteSpace: "nowrap", fontSize: 30, fontWeight: 500 }}
+              key={t}
+              style={{
+                opacity: p,
+                transform: `translateY(${(1 - p) * 12}px)`,
+                padding: "23px 0",
+                borderBottom: i === 3 ? "none" : "1px solid #ffffff16",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 18,
+              }}
             >
-              {x[1]}
-              <span className="muted" style={{ fontSize: 18 }}>
-                {" "}
-                / {x[2]}
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 23, fontWeight: 700 }}>{t}</div>
+                {sub && (
+                  <div
+                    style={{
+                      fontSize: 20,
+                      color: "#e2dcff",
+                      marginTop: 10,
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    {sub}
+                  </div>
+                )}
+              </div>
+              <span
+                style={{ fontSize: 24, fontWeight: 700, whiteSpace: "nowrap" }}
+              >
+                {score}
               </span>
             </div>
-          </div>
-        );
-      })}
-      <div className="row" style={{ marginTop: 29 }}>
-        <span className="meta">Demo scores · fictional student data</span>
-        <Pill color={COLORS.emerald}>Up to date</Pill>
+          );
+        })}
       </div>
-    </Panel>
+      <div
+        style={{
+          marginTop: 22,
+          border: "1px solid #8b78ff",
+          background: "#8b78ff33",
+          borderRadius: 9999,
+          height: 74,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 13,
+          color: "#8b78ff",
+          fontSize: 24,
+          fontWeight: 700,
+        }}
+      >
+        <AppIcon type="reset" size={25} />
+        Refresh Marks
+      </div>
+    </div>
   );
 };

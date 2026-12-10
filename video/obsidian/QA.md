@@ -1,47 +1,29 @@
-# Visual and technical QA
+# Visual and technical QA — fidelity v2
 
-## Gates completed before production render
+## Pre-encode gates completed
 
 1. TypeScript check passes.
-2. Unit tests verify contiguous nine-shot timeline (3,180 frames at 60 fps), 16 requested QA timestamps, 14 in-range audio cues, bounded easing and exact attendance agreement with `mobile/src/utils/AttendanceCalc.ts`.
-3. All 16 requested PNGs rendered with Remotion `renderStill`; the CLI `remotion still` entry point also verified. Reviewed the 4×4 contact sheet and enlarged the interaction frames.
-4. Fixed two composition defects identified in early stills: top-edge buffer-toggle clipping and export-modal title clipping. Changed active-focus bands to horizontal/top-to-bottom pulls for controls, scores and documents so sharp focus follows the actual interaction instead of merely the panel center.
-5. Final stills cover logo, auth/verification, all three cascade panels, simulated miss, buffer on, marks, both export orientations, matte ID reverse, cached documents, architecture and lockup.
-6. Generated a 960×540/30fps 53-second timing proxy using every second authored frame (not a changed timeline). Full proxy decoded successfully. Camera motion and state changes remain tied to the 60 fps source timeline.
-7. Tested final authored frame 3,179: every RGB pixel is exactly zero. The ambient pool now fades out with the lockup.
+2. Tests pass for the contiguous nine-shot timeline (3,180 frames at 60 fps), 16 requested QA timestamps, 14 synchronized audio cues, bounded easing and settled attendance agreement with `mobile/src/utils/AttendanceCalc.ts`.
+3. All 16 requested PNGs rendered using Remotion `renderStill`; reviewed the 4×4 sheet and paired source comparison before production encoding.
+4. `source-comparison.jpg` pairs untouched source app captures with representative film frames. `public/app/provenance.json` records the hybrid raster crops; vector controls/text remain crisp in macro shots.
+5. Source-matched UI includes Roboto typography, lavender controls, pastel capsules, rounded cards/pills, floating dock, real Jesse avatar, white fingerprint, actual timetable export previews and actual ID faces. No OS chrome is included in the film.
+6. PHY312 uses 16/23 = 69.6% with buffer off; +3 buffer yields 19/23 = 82.6%. Miss Next yields 19/24 = 79.2%, then 19/25 = 76.0%, with Can Miss 2 → 1 → 0.
+7. No invented captions, save-success state, demo stamps or disclaimers. Real app copy, the two architecture lines and final lockup remain.
 
-## Rendering decisions
+## Preserved rendering system
 
-- Recreated React/SVG product visualization, not new Android footage or a native app build. No raw MP4/screenshot textures in hero scenes.
-- Two synchronized CSS passes, one blurred/dimmed and one gradient-masked sharp pass; this is simulated tilt-shift, not physically traced lens bokeh.
-- A small, seeded monochrome noise tile replaces a full-frame animated SVG turbulence filter. It is the only raster texture besides font glyph rasterization; app UI remains declarative. Deterministic offsets retain anti-banding texture while making software rendering practical.
-- Compared software-composited and GL stills: mean RGB difference below 1/255, including the changed grain. Pure CSS 3D works without a hardware GPU.
-- Fictional Breaking Bad–themed student/instructor data is retained. File sizes are illustrative and labeled as such within the document component. No creator names/handles/credits.
+- CameraStage, TiltShiftFocus, StudioVignette, FilmGrain, audio cue definitions and timeline are unchanged. Scene framing was adjusted without replacing the optical rig.
+- Two synchronized CSS passes provide simulated tilt-shift, not physically traced lens bokeh. Grain uses a seeded monochrome tile; all animation is frame-driven and deterministic.
+- Hybrid actual-app assets are explicitly intentional. This is a source-matched React/Remotion product visualization, not newly captured Android footage or a native build.
+- Official ID faces are shaded toward matte gray; no white PDF viewer is shown. Cached-download indicators follow the app; file sizes are realistic source/demo values.
+- The fictional Breaking Bad–themed student/instructor identity follows supplied app captures. No creator names, handles or credits.
 
-## Factual corrections to the supplied draft
+## Production gates
 
-- Current app buffer is **3 classes**, not 2.
-- For the demo baseline, 26/28 = 92.9%; one missed class gives 26/29 = 89.7%; two give 26/30 = 86.7%. Applying the +3 buffer produces 29/30 = **96.7%**, not 96.6%.
-- The second course has only two absences: +2 buffered within the +3 allowance produces 100.0%.
-- PNG dimensions depend on layout; the film says “High-resolution PNG” rather than advertising fixed 2400×1440 output.
-- Biometrics are shown as a stylized device interaction after initial sign-in, not a replacement for LDAP authentication.
-- Offline language is qualified: fresh data needs a connection; downloaded reports remain available offline.
+After encoding, `scripts/verify.py` validates both published masters: 53 seconds, 3,180 frames, 1920×1080, 60 fps, H.264 High, yuv420p, limited BT.709, faststart and complete error-free decode. It checks audio presence/absence, sound loudness/peak and final black frame. Results are written to `verification.json` only when all assertions pass.
 
-## Audio
+Both revised masters passed those gates. The final frame is pure black (maximum RGB 0), with no double-range correction needed. `visual-review.jpg` was replaced from 16 frames of the revised encoded master. Exact results are in `verification.json`.
 
-14 source-timeline cues drive a seeded, procedural stereo design: filtered air, short damped taps and a low, non-melodic pad. No third-party music or speech. Two-pass loudness normalization targets -14 LUFS integrated and -2 dBTP; generated WAV measured -14.03 LUFS / -2.00 dBTP before AAC encoding. Audio is an optional mix; a silent master is retained.
+## Limits
 
-Final encoded stream verification is recorded in `verification.json` after production rendering and muxing. No claim is made that automated stream checks substitute for subjective playback on every display or speaker.
-
-## Color-range gate
-
-A one-second production encode test revealed that adding a manual PC→TV scale filter after Remotion's BT.709 zscale converted the range twice, lifting black to RGB 16. The renderer was corrected to let Remotion perform the single conversion. For intermediate halves already in flight, `finish.py` detects the raised authored-black end frame and inverts the second luma/chroma transfer before the final CRF 15 publication encode. A test-frame comparison improved from 13.91 to 1.85 mean absolute RGB error against the PNG review frame; the black corner returned to RGB 0. The applied range grade is explicitly recorded in final verification. Future correctly ranged renders skip the correction. Published streams must pass the final-frame RGB ≤2 gate.
-
-## Published master results
-
-- Both files: 53.000s, 3,180 frames, 1920×1080, 60fps, H.264 High, yuv420p limited range / BT.709, faststart metadata before media payload.
-- Both complete streams decoded without reported errors.
-- AAC mix: -14.1 LUFS integrated, -1.76 dBTP measured after encoding; stereo 48kHz. Silent master contains no audio stream.
-- Last encoded frame maximum RGB is 2 (near-black quantization floor).
-- Re-extracted all 16 review timestamps from the published sound master, inspected the resulting contact sheet and retained it as `visual-review.jpg`. Primary interaction framing and tone match the reviewed vector stills.
-- Superseded large movie exports were removed; older source renderers and user-provided captures are retained.
+The app communicates directly with institute endpoints and caches data/downloads locally. Offline wording does not imply fresh portal requests work offline. No Android compile or device test is claimed: Java/Android SDK are unavailable here. This revision has still-frame/source-comparison review and full final decode; the older timing proxy is not a newly rendered v2 proxy.

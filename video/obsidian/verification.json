@@ -1,6 +1,6 @@
 {
   "render": "ProjectSObsidian",
-  "ui": "recreated React/SVG visualization",
+  "ui": "source-matched vector UI with actual-app cropped assets (fidelity v2)",
   "files": {
     "project_s_launch.mp4": {
       "duration": 53.0,
@@ -11,10 +11,10 @@
       "pixelFormat": "yuv420p",
       "range": "limited / bt709",
       "audio": true,
-      "bytes": 46871191,
+      "bytes": 50197295,
       "fullDecode": "pass",
       "faststart": true,
-      "lastFrameMaxRGB": 2,
+      "lastFrameMaxRGB": 0,
       "loudnessLUFS": -14.1,
       "truePeakDBTP": -1.76
     },
@@ -27,16 +27,16 @@
       "pixelFormat": "yuv420p",
       "range": "limited / bt709",
       "audio": false,
-      "bytes": 45209856,
+      "bytes": 48536032,
       "fullDecode": "pass",
       "faststart": true,
-      "lastFrameMaxRGB": 2
+      "lastFrameMaxRGB": 0
     }
   },
   "pictureRangeGrade": {
-    "doubleRangeCorrectionApplied": true,
-    "inputEndFrameMeanRGB": 16.0,
+    "doubleRangeCorrectionApplied": false,
+    "inputEndFrameMeanRGB": 0.0,
     "outputRange": "tv / bt709",
-    "correction": "inverse second full-to-limited transfer"
+    "correction": "not needed"
   }
 }

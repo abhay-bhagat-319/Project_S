@@ -145,3 +145,173 @@ body {
   border: 1px solid #8b7cf620;
   border-radius: 14px;
 }
+/* Source-matched Project_S UI; the optical rig controls cinematic dimming. */
+.app-ui {
+  font-family: Roboto, Arial, sans-serif;
+  letter-spacing: 0;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.app-screen {
+  position: relative;
+  width: 540px;
+  height: 1136px;
+  background: #0f0f0f;
+  border-radius: 28px;
+  overflow: hidden;
+}
+.app-header {
+  height: 68px;
+  border-bottom: 1px solid #ffffff13;
+  display: flex;
+  align-items: center;
+  padding: 0 26px;
+  font-size: 27px;
+  font-weight: 700;
+}
+.app-content {
+  padding: 26px;
+}
+.app-card {
+  background: #1f1f23;
+  border: 1px solid #ffffff13;
+  border-radius: 40px;
+  padding: 26px;
+}
+.app-pill {
+  border-radius: 9999px;
+  border: 1px solid #ffffff1a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #ffffff08;
+  white-space: nowrap;
+}
+.app-primary {
+  background: #8b78ff;
+  border-color: #ffffff18;
+  color: #fff;
+}
+.app-caption {
+  color: #a0a0a8;
+}
+.app-muted {
+  color: #a0a0a8;
+}
+.app-title {
+  font-weight: 700;
+  font-size: 25px;
+}
+.app-section {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 32px 0 24px;
+}
+.app-line {
+  height: 1px;
+  background: #ffffff1a;
+  margin: 23px 0;
+}
+.app-buttons {
+  display: flex;
+  gap: 10px;
+}
+.app-dock {
+  position: absolute;
+  z-index: 5;
+  bottom: 18px;
+  left: 22px;
+  right: 22px;
+  height: 76px;
+  border: 1px solid #ffffff30;
+  border-radius: 9999px;
+  background: linear-gradient(110deg, #242426ed, #1a1a1de8);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  box-shadow: 0 5px 30px #0008;
+}
+.app-nav-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.app-badge {
+  font-weight: 700;
+  border-radius: 9999px;
+  padding: 8px 15px;
+  font-size: 17px;
+  display: inline-flex;
+  color: #18181d;
+}
+.app-input {
+  height: 65px;
+  border-radius: 9999px;
+  border: 1px solid #ffffff10;
+  background: #18181b;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 0 23px;
+  font-size: 22px;
+}
+.app-cta {
+  height: 65px;
+  border-radius: 9999px;
+  background: #8b78ff;
+  color: #fff;
+  font-size: 23px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  position: relative;
+  overflow: hidden;
+}
+.app-tray {
+  background: #17171a;
+  border-radius: 28px;
+  display: flex;
+  justify-content: space-between;
+  padding: 22px 18px;
+}
+.app-course-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.app-track {
+  height: 10px;
+  background: #19191c;
+  border-radius: 9999px;
+  position: relative;
+  overflow: hidden;
+}
+.app-track-fill {
+  height: 100%;
+  background: #8b78ff;
+  border-radius: 9999px;
+}
+.app-threshold {
+  position: absolute;
+  left: 75%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffffffa0;
+}
+.app-percentage {
+  padding: 9px 15px;
+  border: 1px solid #8b78ff99;
+  color: #60cc77;
+  font-size: 24px;
+  font-weight: 700;
+  border-radius: 9999px;
+  white-space: nowrap;
+}

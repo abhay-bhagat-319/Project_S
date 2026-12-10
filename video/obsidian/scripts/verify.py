@@ -9,7 +9,7 @@ if not ff:
  ff=imageio_ffmpeg.get_ffmpeg_exe()
 probe=Path(os.environ.get('FFPROBE',root.parent/'node_modules/@remotion/compositor-linux-x64-gnu/ffprobe'))
 def run(args):return subprocess.run(list(map(str,args)),capture_output=True,check=True)
-report={'render':'ProjectSObsidian','ui':'recreated React/SVG visualization','files':{}}
+report={'render':'ProjectSObsidian','ui':'source-matched vector UI with actual-app cropped assets (fidelity v2)','files':{}}
 if (out/'range-grade.json').exists(): report['pictureRangeGrade']=json.loads((out/'range-grade.json').read_text())
 for name,audio in [('project_s_launch.mp4',True),('project_s_launch_silent.mp4',False)]:
  path=root/name

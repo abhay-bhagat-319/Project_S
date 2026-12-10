@@ -1,206 +1,147 @@
 import React from "react";
-import { useCurrentFrame } from "remotion";
-import { progress, lerp, EASE_MOVE, COLORS } from "../timeline";
-import { Panel, Header, Button, Icon } from "./UI";
+import { Img, staticFile, useCurrentFrame } from "remotion";
+import { progress, lerp, EASE_MOVE } from "../timeline";
 import { TactileCursor } from "../stage/TactileCursor";
+import { AppFonts, AppIcon } from "./AppUI";
 export const ScheduleGrid: React.FC<{ width?: number; height?: number }> = ({
   width = 720,
-  height = 420,
+  height = 1100,
 }) => (
-  <svg
-    width={width}
-    height={height}
-    viewBox="0 0 720 420"
-    preserveAspectRatio="none"
-  >
-    <rect width="720" height="420" rx="14" fill="#0b0c10" />
-    {[0, 1, 2, 3, 4].map((i) => (
-      <g key={i}>
-        <text
-          x={74 + i * 132}
-          y="27"
-          fill="#8a8f9a"
-          fontSize="12"
-          fontFamily="Inter"
-        >
-          {["MON", "TUE", "WED", "THU", "FRI"][i]}
-        </text>
-        <line
-          x1={55 + i * 132}
-          x2={55 + i * 132}
-          y1="42"
-          y2="405"
-          stroke="#ffffff0c"
-        />
-      </g>
-    ))}
-    {[0, 1, 2, 3, 4].map((i) => (
-      <g key={i}>
-        <text x="8" y={75 + i * 72} fill="#565b66" fontSize="11">
-          {9 + i}:00
-        </text>
-        <line
-          x1="50"
-          x2="705"
-          y1={45 + i * 72}
-          y2={45 + i * 72}
-          stroke="#ffffff09"
-        />
-      </g>
-    ))}
-    {Array.from({ length: 15 }, (_, i) => {
-      const x = 61 + (i % 5) * 132,
-        y = 50 + Math.floor(i / 5) * 112 + (i % 3) * 9;
-      return (
-        <g key={i}>
-          <rect
-            x={x}
-            y={y}
-            width="118"
-            height={i % 3 === 1 ? 87 : 65}
-            rx="7"
-            fill={i % 3 === 0 ? "#8b7cf60c" : "#ffffff03"}
-            stroke="#ffffff14"
-          />
-          <rect
-            x={x}
-            y={y + 7}
-            width="2"
-            height="47"
-            rx="1"
-            fill={i % 3 === 0 ? "#8b7cf6" : "#565b66"}
-          />
-          <text
-            x={x + 10}
-            y={y + 22}
-            fontFamily="Inter"
-            fontSize="10"
-            fill="#b8bbc3"
-          >
-            {
-              ["Applied Magnetics", "Organic Chemistry", "Compliance Lab"][
-                i % 3
-              ]
-            }
-          </text>
-          <text
-            x={x + 10}
-            y={y + 41}
-            fontFamily="Inter"
-            fontSize="9"
-            fill="#565b66"
-          >
-            LHC–305 · Slot {String.fromCharCode(65 + (i % 5))}
-          </text>
-        </g>
-      );
-    })}
-  </svg>
+  <Img
+    src={staticFile("app/timetable-screen.png")}
+    style={{
+      width,
+      height,
+      objectFit: "cover",
+      objectPosition: "top",
+      borderRadius: 28,
+    }}
+  />
 );
 export const ExportModal = () => {
   const f = useCurrentFrame(),
-    p = progress(f, 95, 42, EASE_MOVE),
-    saved = progress(f, 225, 26),
-    width = lerp(620, 270, p),
-    height = lerp(275, 350, p);
+    vertical = progress(f, 95, 38, EASE_MOVE),
+    press = Math.sin(progress(f, 225, 24) * Math.PI),
+    h = lerp(304, 430, vertical);
   return (
-    <Panel width={785} sheet style={{ padding: 38 }}>
-      <Header
-        title="Export Timetable Image"
-        sub="High-resolution PNG"
-        right={<span className="meta">×</span>}
-      />
-      <div
-        style={{
-          display: "flex",
-          position: "relative",
-          height: 57,
-          padding: 5,
-          border: "1px solid #ffffff12",
-          borderRadius: 18,
-          background: "#08090c",
-          marginBottom: 26,
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            left: 5 + p * 348,
-            top: 5,
-            width: 348,
-            height: 45,
-            borderRadius: 13,
-            background: "#8b7cf61c",
-            border: "1px solid #8b7cf640",
-          }}
-        />
+    <div
+      className="app-ui app-card"
+      style={{
+        width: 785,
+        padding: 34,
+        borderRadius: 28,
+        position: "relative",
+        boxShadow: "0 35px 100px #000b",
+      }}
+    >
+      <AppFonts />
+      <div className="row" style={{ alignItems: "flex-start" }}>
+        <div>
+          <div style={{ fontSize: 29, fontWeight: 700 }}>
+            Export Timetable Image
+          </div>
+          <div className="app-muted" style={{ fontSize: 20, marginTop: 12 }}>
+            {vertical > 0.5
+              ? "Vertical PNG · 2760×3030px"
+              : "Horizontal PNG · 3840×1644px"}
+          </div>
+        </div>
+        <AppIcon type="x" size={29} color="#a0a0a8" />
+      </div>
+      <div style={{ display: "flex", gap: 20, margin: "28px 0 25px" }}>
         {["Horizontal", "Vertical"].map((x, i) => (
           <div
             key={x}
+            className="app-pill"
             style={{
-              position: "relative",
+              height: 61,
               flex: 1,
-              textAlign: "center",
-              paddingTop: 10,
-              fontSize: 19,
-              color: (i === 0 ? p < 0.5 : p > 0.5) ? "#c2b9ff" : "#8a8f9a",
+              fontSize: 23,
+              fontWeight: 700,
+              background: (i === 0 ? vertical < 0.5 : vertical >= 0.5)
+                ? "#8b78ff"
+                : "#2b2b30",
+              border: "1px solid #ffffff19",
+              color: (i === 0 ? vertical < 0.5 : vertical >= 0.5)
+                ? "#141418"
+                : "#a0a0a8",
             }}
           >
+            <AppIcon type={i ? "phone" : "horizontal"} size={25} />
             {x}
           </div>
         ))}
       </div>
       <div
         style={{
-          height: 385,
-          border: "1px solid #ffffff10",
-          borderRadius: 18,
-          background: "#08090a",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+          height: h,
+          borderRadius: 23,
+          border: "1px solid #ffffff16",
+          background: "#121215",
+          position: "relative",
           overflow: "hidden",
         }}
       >
-        <div style={{ width, height, boxShadow: "0 10px 35px #0008" }}>
-          <ScheduleGrid width={width} height={height} />
+        <Img
+          src={staticFile("app/export-horizontal.png")}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            opacity: 1 - vertical,
+          }}
+        />
+        <Img
+          src={staticFile("app/export-vertical.png")}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            opacity: vertical,
+          }}
+        />
+      </div>
+      <div style={{ display: "flex", gap: 20, marginTop: 28 }}>
+        <div
+          className="app-cta"
+          style={{
+            flex: 1,
+            background: "#323234",
+            border: "1px solid #ffffff19",
+          }}
+        >
+          <AppIcon type="share" size={27} />
+          Share
+        </div>
+        <div
+          className="app-cta"
+          style={{
+            flex: 1,
+            color: "#111116",
+            transform: `scale(${1 - press * 0.025})`,
+          }}
+        >
+          <AppIcon type="download" size={27} />
+          Save PNG
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "linear-gradient(110deg,transparent 35%,#ffffff55 50%,transparent 65%)",
+              transform: `translateX(${lerp(-115, 115, progress(f, 225, 32))}%)`,
+            }}
+          />
         </div>
       </div>
-      <div className="row" style={{ marginTop: 28, gap: 15 }}>
-        <div style={{ flex: 1 }}>
-          <Button
-            style={{
-              background: "#ffffff03",
-              borderColor: "#ffffff13",
-              color: "#8a8f9a",
-            }}
-          >
-            Share
-          </Button>
-        </div>
-        <div style={{ flex: 1 }}>
-          <Button
-            style={{
-              borderColor: saved > 0.5 ? "#34d39950" : undefined,
-              color: saved > 0.5 ? COLORS.emerald : undefined,
-            }}
-          >
-            <Icon type={saved > 0.5 ? "check" : "download"} size={20} />
-            {saved > 0.5 ? "Saved to device" : "Save PNG"}
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                background:
-                  "linear-gradient(110deg,transparent 35%,#ffffff16 50%,transparent 65%)",
-                transform: `translateX(${lerp(-110, 110, progress(f, 225, 35))}%)`,
-              }}
-            />
-          </Button>
-        </div>
+      <TactileCursor at={95} x={588} y={155} />
+      <div style={{ position: "absolute", left: 0, top: h + 209 }}>
+        <TactileCursor at={225} x={588} y={40} />
       </div>
-      <TactileCursor at={95} x={558} y={154} />
-      <TactileCursor at={225} x={569} y={670} />
-    </Panel>
+    </div>
   );
 };
