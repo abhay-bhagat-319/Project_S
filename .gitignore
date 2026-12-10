@@ -20,3 +20,7 @@ video/preview/
 video/out/
 video/project-s-showcase/out/
 video/project-s-showcase/__pycache__/
+
+.venv/
+video/project-s-orbit/out/
+video/project-s-orbit/reference-study.jpg
