@@ -14,3 +14,7 @@ claude.md
 # Documentation
 docs/
 
+# Generated motion-video dependencies and previews
+video/node_modules/
+video/preview/
+video/out/

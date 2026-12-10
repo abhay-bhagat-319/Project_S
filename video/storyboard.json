@@ -1,0 +1,187 @@
+{
+  "meta": {
+    "title": "AURORA — Placeholder Product Launch Film (pure-code motion graphics)",
+    "durationSec": 30,
+    "fps": 60,
+    "width": 1920,
+    "height": 1080,
+    "narrativeStructure": "problem-solution",
+    "fonts": {
+      "display": { "family": "Space Grotesk", "weights": ["500", "700"] },
+      "body": { "family": "Plus Jakarta Sans", "weights": ["400", "500", "700", "800"] },
+      "mono": { "family": "JetBrains Mono", "weights": ["400", "700"] }
+    },
+    "colors": {
+      "background": "#0A0A0C - dark scenes base / ink text on light scenes",
+      "surface": "#16171F - elevated glass cards on dark scenes, #FFFFFF cards on paper",
+      "primary": "#F2F0E9 - headlines on dark; #0A0A0C headlines on paper",
+      "muted": "#8A8F9A - secondary text, mono labels",
+      "accent": "#1B4FFF - electric blue CTAs, highlights, checks",
+      "highlight": "#C8F542 - acid green: metric highlights, beat dots, progress",
+      "signal": "#FF5A1F - signal orange: color blocks, outline numerals"
+    },
+    "signatureElement": "3D metallic four-point sparkle mark + aurora fbm shader + duotone color-block wipes",
+    "audio": "Procedural 128 BPM score (16 bars), cuts on bar lines, risers before each transition"
+  },
+  "voice": {
+    "enabled": false,
+    "gender": "neutral",
+    "age": "young adult",
+    "tone": ["confident", "energetic", "precise"],
+    "accent": "neutral",
+    "pace": "fast"
+  },
+  "scenes": [
+    {
+      "id": "hook-three-punches",
+      "act": "hook",
+      "startSec": 0,
+      "durationSec": 3.75,
+      "purpose": "Three rapid typographic pain-point punches establish tension before the product exists on screen",
+      "emotionalBeat": "Recognition, urgency",
+      "voiceover": null,
+      "layout": "Warm paper background (#F2F0E9) with drifting 48px graph grid. Giant two-line Space Grotesk 700 headlines at 150px, line-height 0.95, tracking -0.03em, left-anchored at x=140px, vertically centered. Three beat dots bottom-right.",
+      "elements": [
+        "Beat 1 headline 'TOO MANY / TOOLS.' — ink text, acid-blue highlight block (#1B4FFF) behind 'TOOLS.'",
+        "Beat 2 headline 'TOO MUCH / BUSYWORK.' — orange highlight block (#FF5A1F) behind 'BUSYWORK.'",
+        "Beat 3 headline \"THERE'S A / BETTER WAY.\" — acid block (#C8F542) behind 'BETTER WAY.' with ink text",
+        "Beat dots: 3×10px circles bottom-right, fill sequentially ink→acid per beat",
+        "Grid: 1px lines every 48px at 6% opacity, drifts +14px on y over 3.75s"
+      ],
+      "animation": "Each word: from y+46px, scale 0.92, blur 10px, opacity 0 → crisp over 0.42s expo.out, word stagger 0.07s. Highlight blocks scaleX 0→1 from left origin over 0.30s power3.out at +0.10s after their word. Beat changes: previous headline exits y-60px + blur 10px + opacity 0 over 0.18s power3.in (hard cut feel), new enters immediately (momentum transfer: exit up → next enters from below). Whole stage punches scale 1.05→1.00 over 0.35s expo.out at each beat start; continuous slow push scale 1.00→1.035 across the scene.",
+      "camera": "Slow push-in 100%→103.5% + 0.5° counter-rotation settle; punch 105%→100% on each beat",
+      "lighting": "Flat paper, no lighting; contrast comes from color blocks",
+      "transitionOut": "Four vertical color bands (blue, orange, acid, ink, each 27.5% wide) sweep in from right edge, stagger 0.04s, 0.26s power4.inOut, fully covering frame at 3.75s; bands then exit left over 0.30s power4.inOut revealing scene 2 (momentum: headlines exit up-left, bands carry energy leftward)"
+    },
+    {
+      "id": "reveal-aurora",
+      "act": "reveal",
+      "startSec": 3.75,
+      "durationSec": 3.75,
+      "purpose": "Hero moment: brand reveal with 3D metallic sparkle mark over aurora WebGL field",
+      "emotionalBeat": "Awe, arrival",
+      "voiceover": null,
+      "layout": "Dark scene, three.js aurora fbm shader (ink→blue→violet→orange bands) + 700 additive dust particles + diagonal light beams. Center: 3D extruded four-point sparkle mark (metalness 0.85). Below: wordmark 'AURORA' 160px Space Grotesk 700 as individually-wrapped letters; mono pill badge 'PLACEHOLDER PRODUCT'; tagline 'One workspace. Zero busywork.' 30px Plus Jakarta 500.",
+      "elements": [
+        "Aurora shader: domain-warped fbm, uAurora intensity 0→1 over 0.5s, uBeams sweeps during wordmark",
+        "Glow ring: 520px circle, 1px acid stroke, scales 0.4→1.6 opacity 0.7→0 on mark impact",
+        "Sparkle mark: enters from z-depth scale 0.15, rotation.z -140°→0 with 8% overshoot, bloom pulse 0.4→1.1→0.7",
+        "Wordmark letters A,U,R,O,R,A: y+70, blur 14, opacity 0 → settle, stagger 0.055s, back.out(1.5), 0.55s",
+        "Badge pill: border 1px rgba(255,255,255,0.25), mono 14px tracking 0.35em, fades in + y+14 over 0.4s",
+        "Tagline: clip-path inset reveal left→right 0.55s power2.out, 0.15s after badge",
+        "HUD corner ticks blink in at 0.2s stagger"
+      ],
+      "animation": "Ambient: mark rotates z at 0.12 rad/s + gentle y bob; particles drift upward 6px/s with per-particle twinkle; aurora time-scrolls continuously. Camera dollies z 10.5→8.2 over scene (power1.inOut).",
+      "camera": "Dolly-in 10.5→8.2, mark centered at 42% height, wordmark block at 63%",
+      "lighting": "Key light white from upper-left, blue rim from right, orange rim from lower-left; bloom threshold 0.82",
+      "transitionOut": "Mark shrinks to scale 0.55 and flies to top-center (match cut on mark), card springs up beneath it; aurora dims uDim 1→0.45"
+    },
+    {
+      "id": "feature-01-dashboard",
+      "act": "showcase",
+      "startSec": 7.5,
+      "durationSec": 3.75,
+      "purpose": "Feature beat 1: placeholder analytics dashboard with counting metric and drawing chart",
+      "emotionalBeat": "Confidence, control",
+      "voiceover": null,
+      "layout": "Dark scene, aurora dimmed to 45%. Centered glass card 980×520 (radius 20, backdrop blur 18px, border 1px rgba(255,255,255,0.12), floating ±6px sine). Left column: mono 'FEATURE 01' acid label, headline '[ Feature One ]' 46px white, description 'Add a short description of your feature here. Keep it to two lines.' 18px muted, counter block. Right column: elevated chart panel 380×360 (#16171F) with 6 bars, SVG line path, axis ticks, 'PLACEHOLDER DATA' watermark.",
+      "elements": [
+        "Counter: '12,480' JetBrains Mono 700 64px, counts 0→12480 over 0.9s power2.out at +0.5s; label '[ placeholder metric ]' mono 13px muted",
+        "Bars: 6 bars, width 34px, gradient #1B4FFF→#4E8CFF, final bar #C8F542, scaleY 0→1 from bottom, stagger 0.06s, 0.5s expo.out",
+        "Line: SVG polyline stroke #FFFFFF 2.5px, stroke-dashoffset draws over 0.9s power2.inOut at +0.35s, endpoint dot pops scale 0→1 back.out(3)",
+        "Axis ticks: mono 11px '0 / 5K / 10K' fade in stagger 0.05s",
+        "Watermark 'PLACEHOLDER DATA' mono 11px opacity 0.35 bottom-right of panel"
+      ],
+      "animation": "Card entrance: y+90, scale 0.94, blur 12 → crisp, 0.55s expo.out at scene start; rotateY -7°→0 settle over 0.8s power3.out. Mini-mark (DOM sparkle, 40px, acid) sits above card as continuity from reveal. Exit at 11.25s: card y-70 opacity 0 over 0.30s power3.in while paper panel rises (momentum: exit up → paper enters from below).",
+      "camera": "Static with 1.02→1.00 settle; slight parallax: card rotateY -7°→0",
+      "lighting": "Card edge light top-left rgba(255,255,255,0.18); chart bars self-lit; aurora ambient at 45%",
+      "transitionOut": "Paper panel (#F2F0E9) slides y 100%→0 over 0.35s power4.out covering the dark scene (light/dark contrast flip)"
+    },
+    {
+      "id": "feature-02-workflow",
+      "act": "showcase",
+      "startSec": 11.25,
+      "durationSec": 3.75,
+      "purpose": "Feature beat 2: placeholder checklist workflow on paper — deliberate light-scene contrast flip",
+      "emotionalBeat": "Order, satisfaction",
+      "voiceover": null,
+      "layout": "Paper scene. Left column x=140: mono 'FEATURE 02' orange label, headline '[ Feature Two ]' 96px ink with acid swipe underline, description 20px #4A4A52. Right: blue diagonal block (#1B4FFF, rotate -8°, 640×540) behind white checklist card 560×440 (radius 18, shadow 0 30px 60px rgba(10,10,12,0.18)); card holds mono header 'YOUR WORKFLOW' + 4 rows '[ Task one ]'…'[ Task four ]' with blue check circles. Giant outline numeral '02' 400px stroke-only opacity 0.07 right edge.",
+      "elements": [
+        "Rows: from x+34, opacity 0 → 0, 0.42s power3.out, stagger 0.11s; each check circle scale 0→1.25→1 back.out(3) 0.10s after its row lands, check path draws via dashoffset",
+        "Acid underline: scaleX 0→1 from left, 0.35s power3.out at +0.25s under headline",
+        "Blue block: slides from x-80 rotate -14°→-8° over 0.5s expo.out at scene start",
+        "Outline '02': parallax x drift +40px across scene, opacity 0.07",
+        "Paper grid drifts +14px y, continuous"
+      ],
+      "animation": "Headline words snap in with blur 8→0, stagger 0.06s, expo.out 0.45s (same system as hook — visual echo). Ambient: card floats ±5px, orange80×80 square accent pulses scale 1→1.06. Exit at 15s: ink diagonal band (skewX -12°, 130% wide) sweeps left→right over 0.30s power4.in covering frame, scene swaps beneath, band exits right 0.30s power4.out.",
+      "camera": "Static, slight stage rotate 0.3° settle",
+      "lighting": "Flat paper; white card lifted by soft shadow; blue block provides color mass",
+      "transitionOut": "Ink diagonal wipe left→right (0.60s total, swap at midpoint) — hard, energetic cut into dark scene 5"
+    },
+    {
+      "id": "feature-03-ai-prompt",
+      "act": "showcase",
+      "startSec": 15,
+      "durationSec": 3.75,
+      "purpose": "Feature beat 3: AI prompt bar types itself and spawns action chips — the Google-AI-style moment",
+      "emotionalBeat": "Magic, speed",
+      "voiceover": null,
+      "layout": "Dark scene, aurora brightens center (uBeams 0.4). Centered stack: mono 'FEATURE 03' blue label, headline '[ Feature Three ]' 56px white, description muted; prompt bar 760×72 radius 999 (bg #14151D, border rgba(255,255,255,0.14), acid sparkle icon left, mono 22px typed text, caret, blue 'RUN ⏎' pill right); below, three result chips 560×64 radius 14 glass with 3px left borders (blue, orange, acid), each '[ Suggested action ]' + muted '→'.",
+      "elements": [
+        "Prompt text types 'Ask Aurora anything…' at 42 chars/sec starting +0.45s (0.52s), caret 2px×26px blinks at 2.5Hz (deterministic frame-based)",
+        "On type-complete: sparkle icon pulses scale 1→1.3→1 + glow ring, RUN pill presses scale 0.94→1 back.out",
+        "Chips: from y+26 scale 0.96 opacity 0 → settle, 0.45s back.out(1.6), stagger 0.12s starting +1.6s; each left border wipes height 0→100% first",
+        "Shine sweep: 180px white gradient band crosses prompt bar left→right over 0.5s at chip moment",
+        "Headline enters blur 10 + y+40, expo.out 0.5s at scene start"
+      ],
+      "animation": "Ambient: prompt bar floats ±4px, aurora beams sweep sin-driven, particles accelerate ×1.6 (excitement). Exit at 18.75s: all elements shrink toward center scale 0.82 + opacity 0 over 0.32s power3.in while stage scale pulls 1.12→1.00 over 0.7s power3.out (camera pull-back feel).",
+      "camera": "Gentle push 1.00→1.03 across scene, then rapid pull-back into climax",
+      "lighting": "Prompt bar self-lit with inner glow; chips cast colored left-edge glow; bloom raises to 0.85",
+      "transitionOut": "Shrink-to-center + stage pull-back 1.12→1.00 (no cut — continuous camera move into climax)"
+    },
+    {
+      "id": "climax-stat",
+      "act": "climax",
+      "startSec": 18.75,
+      "durationSec": 3.75,
+      "purpose": "Payoff: giant placeholder metric with three feature cards orbiting in 3D perspective around the mark",
+      "emotionalBeat": "Peak, conviction",
+      "voiceover": null,
+      "layout": "Dark scene. Center: stat '10×' Space Grotesk 700 240px white with acid glow shadow, sub '[ your metric here ]' mono 18px acid, tagline 'faster, from day one' 26px muted. Perspective container (1400px) with three glass mini-cards 420×230 at rotateY(-38°/0°/+38°) translateZ(560px), each mono label + '[ Feature One/Two/Three ]'. Behind: 3D sparkle mark large (scale 2.2) rotating slowly, bloom 0.9.",
+      "elements": [
+        "Stat: scale 0.55 blur 18 opacity 0 → 1.03 overshoot → 1.0, 0.6s expo.out at +0.25s; glow intensity pulses once on landing",
+        "Orbit container: rotateY -32°→+18° linear-ish power1.inOut across scene (the one deliberate machine-like move — orbit mechanics), each card y-bob sine ±8px phase-offset",
+        "Cards entrance: from translateZ 900px + opacity 0, stagger 0.10s, 0.55s power3.out",
+        "Sub lines: clip reveal + y18, stagger 0.08s",
+        "Ambient: particles burst outward ×2 speed decaying to normal over 1.2s at scene start"
+      ],
+      "animation": "At 22.35s: white flash div opacity 0→1 over 0.12s power2.in + stage x whip +70px blur 14px; swap to scene 7 at 22.47s; flash 1→0 over 0.40s power2.out, stage x 0 blur 0 over 0.35s.",
+      "camera": "Pull-back continues, mark dead-center behind stat, orbit rotateY -32°→+18°",
+      "lighting": "Mark is brightest object (bloom 0.9), stat casts acid text-glow, card edges catch blue rim",
+      "transitionOut": "White flash whip-cut (0.52s total) into paper close"
+    },
+    {
+      "id": "close-logo-cta",
+      "act": "close",
+      "startSec": 22.5,
+      "durationSec": 7.5,
+      "purpose": "Logo lockup, tagline, placeholder CTA, and an ambient marquee hold that lets the brand breathe",
+      "emotionalBeat": "Resolve, invitation",
+      "voiceover": null,
+      "layout": "Paper scene, grid drift. Centered stack: ink SVG sparkle mark 130px, wordmark 'AURORA' 96px letters, tagline 'One workspace. Zero busywork.' 34px #3A3A42, CTA pill (#1B4FFF, white text 'www.yourwebsite.com' 26px Plus Jakarta 700, radius 999, shadow), mono '[ launching soon ]' 15px muted. Bottom: marquee strip mono 14px opacity 0.4 'PLACEHOLDER TEXT · YOUR LOGO HERE · REPLACE EVERYTHING · '.",
+      "elements": [
+        "Mark: scale 0.4 rotate -90° → back.out(1.8) 0.65s at +0.4s, then continuous gentle rotate ±4° sine",
+        "Wordmark letters: y+50 blur 10 → settle, stagger 0.05s, back.out(1.4), 0.5s",
+        "Tagline: clip-path inset(0 100% 0 0)→inset(0 0% 0 0) 0.55s power2.out at +1.4s",
+        "CTA pill: scale 0.7 opacity 0 → back.out(2.2) 0.5s at +1.9s; press micro-bounce scale 1→0.96→1 at +2.6s",
+        "Sub mono: fade + y+10, 0.4s at +2.2s",
+        "Marquee: translateX 0→-50% loop, 12s linear (deliberate ambient machine motion), starts +1.0s",
+        "Final beat at 29.0s: whole lockup scale 1→1.015 slow settle (last exhale)"
+      ],
+      "animation": "Ambient: grid drift, mark sine bob, grain flicker, progress bar completes to 100% at exactly 30.0s",
+      "camera": "Locked-off with 1.00→1.02 slow drift across 7.5s",
+      "lighting": "Flat paper; CTA pill carries soft blue drop shadow",
+      "transitionOut": "None — hold final frame at 30.0s (end on a clean static lockup)"
+    }
+  ]
+}

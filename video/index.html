@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>AURORA — Placeholder Launch Film</title>
+<link rel="stylesheet" href="./styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="gl" width="1920" height="1080"></canvas>
+
+<div id="stage">
+
+  <!-- ================= SCENE 1 · HOOK ================= -->
+  <section class="scene paper" id="s1">
+    <div class="grid"></div>
+    <div class="hook-tag">Problem · 01</div>
+    <div class="hook">
+      <div class="hook-beat" id="beat1">
+        <h1><span class="w">TOO</span> <span class="w">MANY</span><br /><span class="w hl hl-blue"><i class="hlbg"></i>TOOLS.</span></h1>
+      </div>
+      <div class="hook-beat" id="beat2">
+        <h1><span class="w">TOO</span> <span class="w">MUCH</span><br /><span class="w hl hl-orange"><i class="hlbg"></i>BUSYWORK.</span></h1>
+      </div>
+      <div class="hook-beat" id="beat3">
+        <h1><span class="w">THERE'S</span> <span class="w">A</span><br /><span class="w hl hl-acid"><i class="hlbg"></i>BETTER WAY.</span></h1>
+      </div>
+    </div>
+    <div class="beat-dots"><i></i><i></i><i></i></div>
+  </section>
+
+  <!-- ================= SCENE 2 · REVEAL ================= -->
+  <section class="scene" id="s2">
+    <div class="reveal">
+      <div class="glow-ring"></div>
+      <div class="mark-slot"></div>
+      <div class="wordmark" id="wordmark2">
+        <span class="ltr">A</span><span class="ltr">U</span><span class="ltr">R</span><span class="ltr">O</span><span class="ltr">R</span><span class="ltr">A</span>
+      </div>
+      <div class="badge">Placeholder Product</div>
+      <div class="tagline">One workspace. Zero busywork.</div>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 3 · FEATURE 01 ================= -->
+  <section class="scene" id="s3">
+    <div class="wrap">
+      <div class="card">
+        <svg class="mini-mark" viewBox="-110 -110 220 220" aria-hidden="true">
+          <path d="M0,-100 C10,-40 40,-10 100,0 C40,10 10,40 0,100 C-10,40 -40,10 -100,0 C-40,-10 -10,-40 0,-100 Z" fill="#C8F542"/>
+        </svg>
+        <div class="col-left">
+          <div class="kicker">FEATURE 01</div>
+          <h2>[ Feature One ]</h2>
+          <p class="desc">Add a short description of your feature here. Keep it to two lines, max.</p>
+          <div class="metric">
+            <div class="num"><span id="counter1">0</span><small>+</small></div>
+            <div class="lbl">[ PLACEHOLDER METRIC ]</div>
+          </div>
+        </div>
+        <div class="col-right">
+          <div class="chart">
+            <div class="chart-head"><span>Weekly volume</span><span>Q3</span></div>
+            <div class="plot">
+              <div class="yaxis"><span>10K</span><span>5K</span><span>0</span></div>
+              <div class="bars">
+                <i style="height:38%"></i><i style="height:56%"></i><i style="height:44%"></i>
+                <i style="height:72%"></i><i style="height:63%"></i><i class="hot" style="height:94%"></i>
+              </div>
+              <svg class="line" viewBox="0 0 300 240" preserveAspectRatio="none">
+                <path id="linePath" d="M18,170 L72,132 L126,150 L180,92 L234,108 L282,44" />
+                <circle id="lineDot" cx="282" cy="44" r="7" />
+              </svg>
+            </div>
+            <div class="watermark">PLACEHOLDER DATA</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 4 · FEATURE 02 ================= -->
+  <section class="scene paper" id="s4">
+    <div class="grid"></div>
+    <div class="big02">02</div>
+    <div class="orange-sq"></div>
+    <div class="wrap">
+      <div class="col-left">
+        <div class="kicker">FEATURE 02</div>
+        <h2><span class="w">[</span> <span class="w">Feature</span> <span class="w">Two</span> <span class="w">]</span></h2>
+        <span class="swipe"></span>
+        <p class="desc">Drop in another placeholder here — one sentence that explains the value, not the mechanics.</p>
+      </div>
+      <div class="col-right">
+        <div class="blue-block"></div>
+        <div class="checklist">
+          <div class="check-head"><span>YOUR WORKFLOW</span><span class="dot"></span></div>
+          <div class="row">
+            <span class="box"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M5 11.5 L9.2 15.5 L17 7"/></svg></span>
+            <span class="txt">[ Task one ]</span><span class="meta">DONE</span>
+          </div>
+          <div class="row">
+            <span class="box"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M5 11.5 L9.2 15.5 L17 7"/></svg></span>
+            <span class="txt">[ Task two ]</span><span class="meta">DONE</span>
+          </div>
+          <div class="row">
+            <span class="box"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M5 11.5 L9.2 15.5 L17 7"/></svg></span>
+            <span class="txt">[ Task three ]</span><span class="meta">DONE</span>
+          </div>
+          <div class="row">
+            <span class="box"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M5 11.5 L9.2 15.5 L17 7"/></svg></span>
+            <span class="txt">[ Task four ]</span><span class="meta">DONE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 5 · FEATURE 03 ================= -->
+  <section class="scene" id="s5">
+    <div class="wrap">
+      <div class="head">
+        <div class="kicker">FEATURE 03</div>
+        <h2>[ Feature Three ]</h2>
+        <p class="desc">Your AI does the busywork — placeholder copy goes here.</p>
+      </div>
+      <div class="prompt">
+        <svg class="spark" viewBox="-110 -110 220 220"><path d="M0,-100 C10,-40 40,-10 100,0 C40,10 10,40 0,100 C-10,40 -40,10 -100,0 C-40,-10 -10,-40 0,-100 Z" fill="#C8F542"/></svg>
+        <span class="typed"><span id="typedText"></span><span class="caret" id="caret"></span></span>
+        <span class="run">RUN ⏎</span>
+        <span class="shine" id="shine"></span>
+      </div>
+      <div class="chips">
+        <div class="chip c1"><i class="edge"></i><span class="t">[ Suggested action ]</span><span class="a">→</span></div>
+        <div class="chip c2"><i class="edge"></i><span class="t">[ Suggested action ]</span><span class="a">→</span></div>
+        <div class="chip c3"><i class="edge"></i><span class="t">[ Suggested action ]</span><span class="a">→</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 6 · CLIMAX ================= -->
+  <section class="scene" id="s6">
+    <div class="wrap">
+      <div class="orbit" id="orbit">
+        <div class="slot" style="transform: rotateY(58deg) translateZ(-720px) translateY(-60px)">
+          <div class="ocard o1">
+            <div class="n">01 · FEATURE</div>
+            <div class="h">[ Feature One ]</div>
+            <div class="d">Placeholder detail line.</div>
+          </div>
+        </div>
+        <div class="slot" style="transform: rotateY(0deg) translateZ(-720px) translateY(480px)">
+          <div class="ocard o2">
+            <div class="n">02 · FEATURE</div>
+            <div class="h">[ Feature Two ]</div>
+            <div class="d">Placeholder detail line.</div>
+          </div>
+        </div>
+        <div class="slot" style="transform: rotateY(-58deg) translateZ(-720px) translateY(-60px)">
+          <div class="ocard o3">
+            <div class="n">03 · FEATURE</div>
+            <div class="h">[ Feature Three ]</div>
+            <div class="d">Placeholder detail line.</div>
+          </div>
+        </div>
+      </div>
+      <div class="core">
+        <div class="stat" id="stat">10×</div>
+        <div class="stat-sub" id="statSub">[ your metric here ]</div>
+        <div class="stat-line" id="statLine">faster, from day one</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 7 · CLOSE ================= -->
+  <section class="scene paper" id="s7">
+    <div class="grid"></div>
+    <div class="wrap">
+      <div class="lock">
+        <svg class="mark" id="closeMark" viewBox="-110 -110 220 220">
+          <path d="M0,-100 C10,-40 40,-10 100,0 C40,10 10,40 0,100 C-10,40 -40,10 -100,0 C-40,-10 -10,-40 0,-100 Z" fill="#0A0A0C"/>
+          <circle cx="72" cy="-72" r="16" fill="#FF5A1F"/>
+        </svg>
+        <div class="wordmark" id="wordmark7">
+          <span class="ltr">A</span><span class="ltr">U</span><span class="ltr">R</span><span class="ltr">O</span><span class="ltr">R</span><span class="ltr">A</span>
+        </div>
+        <div class="tagline" id="tagline7">One workspace. Zero busywork.</div>
+        <div class="cta" id="cta7">www.yourwebsite.com</div>
+        <div class="sub" id="sub7">[ launching soon ]</div>
+      </div>
+    </div>
+    <div class="marquee"><div class="track" id="marqueeTrack"></div></div>
+  </section>
+
+</div><!-- /stage -->
+
+<div id="wipe"><i></i><i></i><i></i><i></i></div>
+<div id="ink-wipe"></div>
+<div id="vignette"></div>
+<div id="grain"></div>
+<div id="flash"></div>
+
+<div id="hud">
+  <div class="hud-frame"></div>
+  <div class="hud-label hud-tl">[ AURORA · PLACEHOLDER PRODUCT ]</div>
+  <div class="hud-label hud-tr">LAUNCH FILM · 1920×1080 · 60 FPS</div>
+  <div class="hud-label hud-br" id="frameCounter">F 0000 / 1800</div>
+  <div id="progress"><i></i></div>
+</div>
+
+<script src="./node_modules/gsap/dist/gsap.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
