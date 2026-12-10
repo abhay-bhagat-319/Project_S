@@ -1,3 +1,5 @@
+> **Superseded rendering source.** Published exports from this directory were replaced by [Obsidian Macro](../obsidian/README.md). Source and supplied captures are retained; the commands below can regenerate the historical version.
+
 # Project_S — Orbit showcase
 
 `project-s-orbit.mp4` is the full 91-second silent 1920×1080/30fps showcase in the approved near-black Three.js direction. It uses the supplied fictional-data recordings and logo. The earlier `motion-proof.mp4` remains as a reference, not the latest deliverable.

@@ -1,3 +1,5 @@
+> **Superseded rendering source.** Published exports from this directory were replaced by [Obsidian Macro](../obsidian/README.md). Source and supplied captures are retained; the commands below can regenerate the historical version.
+
 # Project_S showcase
 
 `project-s-showcase.mp4` is a silent 1:59, 1920×1080, 30 fps product showcase. It uses the supplied synthetic-data captures from the `demo-recordings` branch, including the ID flip, live attendance simulation and timetable walkthrough. The film uses a code-drawn dimensional phone mockup rather than a real 3D phone mesh; footage and screenshot excerpts are composited into it. No audio track is included.

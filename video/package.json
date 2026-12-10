@@ -4,18 +4,38 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "obsidian:typecheck": "tsc -p obsidian/tsconfig.json",
+    "obsidian:qa": "node obsidian/scripts/render.mjs qa",
+    "obsidian:proxy": "node obsidian/scripts/render.mjs proxy",
+    "obsidian:render": "node obsidian/scripts/render.mjs master",
+    "obsidian:audio": "node obsidian/scripts/audio-manifest.mjs",
+    "obsidian:test": "node obsidian/scripts/test.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@fontsource/inter": "5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
+    "@remotion/bundler": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/renderer": "4.0.549",
     "@sparticuz/chromium": "^158.0.1",
+    "@tailwindcss/webpack": "4.3.5",
     "gsap": "^3.15.1",
     "puppeteer-core": "^26.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549",
+    "tailwindcss": "4.3.5",
     "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
   }
 }

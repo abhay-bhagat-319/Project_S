@@ -1,4 +1,8 @@
-# Aurora — code-generated launch film
+# Motion video workspace
+
+The current deliverable is **[Obsidian Macro](obsidian/README.md)**: a 53-second recreated React/SVG film at 1080p60, with sound and silent masters. See `obsidian/project_s_launch.mp4` and `obsidian/project_s_launch_silent.mp4`. Earlier source code and supplied captures are retained; superseded published movie exports were removed to avoid repository bloat.
+
+## Historical Aurora renderer
 
 A 30-second, 1920×1080, 60 fps placeholder SaaS launch film. The imagery is generated with HTML/CSS, GSAP and Three.js; `score.py` synthesizes the original 128 BPM instrumental. No stock footage or music is used. Edit the placeholder product, features and website in `index.html`; scene timings and animation live in `src/timeline.js`, while the WebGL artwork lives in `src/three-layer.js`. `storyboard.json` documents the structure.
 
