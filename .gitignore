@@ -18,3 +18,5 @@ docs/
 video/node_modules/
 video/preview/
 video/out/
+video/project-s-showcase/out/
+video/project-s-showcase/__pycache__/
