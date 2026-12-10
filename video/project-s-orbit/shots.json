@@ -1,0 +1,109 @@
+[
+  {
+    "id": "login",
+    "clip": "01_initial_login",
+    "start": 0,
+    "duration": 6,
+    "label": "DIRECT TO IISERB",
+    "title": "Sign in once.",
+    "sub": "Your institute login. No Project_S backend."
+  },
+  {
+    "id": "biometric",
+    "clip": "02_biometric_unlock",
+    "start": 0,
+    "duration": 6,
+    "label": "BIOMETRIC UNLOCK",
+    "title": "Then, just a touch.",
+    "sub": "Faster access after your initial sign-in."
+  },
+  {
+    "id": "dashboard",
+    "clip": "03_dashboard_digital_id",
+    "start": 0,
+    "duration": 3,
+    "label": "YOUR SEMESTER",
+    "title": "The bigger picture.",
+    "sub": "Profile. Progress. Everything in reach."
+  },
+  {
+    "id": "id",
+    "clip": "03_dashboard_digital_id",
+    "start": 3,
+    "duration": 9,
+    "label": "DIGITAL STUDENT ID",
+    "title": "A new perspective.",
+    "sub": "Flip it. Personalize it. Keep it close."
+  },
+  {
+    "id": "attendance",
+    "clip": "04_attendance_history_whatif",
+    "start": 6,
+    "duration": 10,
+    "label": "ATTENDANCE, WITH FORESIGHT",
+    "title": "Know before you miss.",
+    "sub": "Try attended and missed classes before you decide.",
+    "crop": [27, 243, 486, 586, 36]
+  },
+  {
+    "id": "buffer",
+    "clip": "05_attendance_admin_buffer",
+    "start": 3,
+    "duration": 7,
+    "label": "THE OPTIONAL +3 BUFFER",
+    "title": "See the other scenario.",
+    "sub": "An administrative estimate. Not guaranteed eligibility."
+  },
+  {
+    "id": "courses",
+    "clip": "06_courses_details_marks",
+    "start": 0,
+    "duration": 10,
+    "label": "COURSES + MARKS",
+    "title": "Beyond the course code.",
+    "sub": "Syllabus, objectives and uploaded scores."
+  },
+  {
+    "id": "timetable",
+    "clip": "07_timetable_export",
+    "start": 0,
+    "duration": 10,
+    "label": "YOUR WEEK, ORGANIZED",
+    "title": "Make room for what\u2019s next.",
+    "sub": "Browse your days. Export your timetable."
+  },
+  {
+    "id": "reports",
+    "clip": "08_schedules_reports",
+    "start": 0,
+    "duration": 15,
+    "label": "SCHEDULES + GRADE REPORTS",
+    "title": "Dates. Documents. Done.",
+    "sub": "Keep downloaded reports available offline."
+  },
+  {
+    "id": "portal",
+    "clip": "09_portal_settings_update",
+    "start": 0,
+    "duration": 3,
+    "label": "THE OFFICIAL PORTAL",
+    "title": "Still connected.",
+    "sub": "Open Shiksha directly inside the app."
+  },
+  {
+    "id": "updates",
+    "clip": "09_portal_settings_update",
+    "start": 12.2,
+    "duration": 6,
+    "label": "BUILT TO KEEP IMPROVING",
+    "title": "Keep moving forward.",
+    "sub": "Updates checked and downloaded in the app. Demo version shown."
+  },
+  {
+    "id": "end",
+    "duration": 6,
+    "label": "",
+    "title": "",
+    "sub": ""
+  }
+]

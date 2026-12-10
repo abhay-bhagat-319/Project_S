@@ -1,0 +1,317 @@
+@import "tailwindcss";
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #000;
+}
+.film {
+  font-family: Inter, Arial, sans-serif;
+  color: #f4f5f7;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  -webkit-font-smoothing: antialiased;
+}
+.panel {
+  position: relative;
+  background: linear-gradient(135deg, #101115, #0b0c0f 60%);
+  border: 1px solid #ffffff17;
+  border-radius: 28px;
+  box-shadow:
+    0 28px 80px #000c,
+    inset 0 1px 0 #ffffff25;
+  overflow: hidden;
+}
+.sheet {
+  background: linear-gradient(145deg, #18191f, #101116);
+  border: 1px solid #ffffff20;
+  border-radius: 28px;
+  box-shadow:
+    0 36px 100px #000d,
+    inset 0 1px 0 #ffffff26;
+}
+.muted {
+  color: #8a8f9a;
+}
+.meta {
+  color: #565b66;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.mono {
+  font-family:
+    JetBrains Mono,
+    monospace;
+  letter-spacing: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.line {
+  height: 1px;
+  background: #ffffff0c;
+  margin: 24px 0;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #ffffff16;
+  background: #ffffff04;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 62px;
+  border-radius: 18px;
+  border: 1px solid #b4aaff38;
+  background: linear-gradient(130deg, #8b7cf622, #8b7cf60e);
+  color: #c4bbff;
+  font-weight: 500;
+  font-size: 22px;
+  box-shadow: inset 0 1px 0 #ffffff15;
+  overflow: hidden;
+}
+.h1 {
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.h2 {
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+.small {
+  font-size: 19px;
+  line-height: 1.5;
+}
+.input {
+  height: 70px;
+  border-radius: 17px;
+  border: 1px solid #ffffff10;
+  background: #08090c;
+  padding: 12px 20px;
+  margin-top: 16px;
+}
+.card {
+  border: 1px solid #ffffff12;
+  background: #101115;
+  border-radius: 22px;
+  padding: 22px;
+}
+.track {
+  height: 5px;
+  border-radius: 9px;
+  background: #ffffff0a;
+  overflow: hidden;
+}
+.fill {
+  height: 100%;
+  border-radius: 9px;
+  background: #8b7cf6;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 12px #34d39940;
+}
+.field-label {
+  font-size: 14px;
+  color: #565b66;
+  letter-spacing: 0;
+  margin-bottom: 5px;
+}
+.icon-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 45px;
+  height: 45px;
+  background: #8b7cf60c;
+  border: 1px solid #8b7cf620;
+  border-radius: 14px;
+}
+/* Source-matched Project_S UI; the optical rig controls cinematic dimming. */
+.app-ui {
+  font-family: Roboto, Arial, sans-serif;
+  letter-spacing: 0;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.app-screen {
+  position: relative;
+  width: 540px;
+  height: 1136px;
+  background: #0f0f0f;
+  border-radius: 28px;
+  overflow: hidden;
+}
+.app-header {
+  height: 68px;
+  border-bottom: 1px solid #ffffff13;
+  display: flex;
+  align-items: center;
+  padding: 0 26px;
+  font-size: 27px;
+  font-weight: 700;
+}
+.app-content {
+  padding: 26px;
+}
+.app-card {
+  background: #1f1f23;
+  border: 1px solid #ffffff13;
+  border-radius: 40px;
+  padding: 26px;
+}
+.app-pill {
+  border-radius: 9999px;
+  border: 1px solid #ffffff1a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #ffffff08;
+  white-space: nowrap;
+}
+.app-primary {
+  background: #8b78ff;
+  border-color: #ffffff18;
+  color: #fff;
+}
+.app-caption {
+  color: #a0a0a8;
+}
+.app-muted {
+  color: #a0a0a8;
+}
+.app-title {
+  font-weight: 700;
+  font-size: 25px;
+}
+.app-section {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 32px 0 24px;
+}
+.app-line {
+  height: 1px;
+  background: #ffffff1a;
+  margin: 23px 0;
+}
+.app-buttons {
+  display: flex;
+  gap: 10px;
+}
+.app-dock {
+  position: absolute;
+  z-index: 5;
+  bottom: 18px;
+  left: 22px;
+  right: 22px;
+  height: 76px;
+  border: 1px solid #ffffff30;
+  border-radius: 9999px;
+  background: linear-gradient(110deg, #242426ed, #1a1a1de8);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  box-shadow: 0 5px 30px #0008;
+}
+.app-nav-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.app-badge {
+  font-weight: 700;
+  border-radius: 9999px;
+  padding: 8px 15px;
+  font-size: 17px;
+  display: inline-flex;
+  color: #18181d;
+}
+.app-input {
+  height: 65px;
+  border-radius: 9999px;
+  border: 1px solid #ffffff10;
+  background: #18181b;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 0 23px;
+  font-size: 22px;
+}
+.app-cta {
+  height: 65px;
+  border-radius: 9999px;
+  background: #8b78ff;
+  color: #fff;
+  font-size: 23px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  position: relative;
+  overflow: hidden;
+}
+.app-tray {
+  background: #17171a;
+  border-radius: 28px;
+  display: flex;
+  justify-content: space-between;
+  padding: 22px 18px;
+}
+.app-course-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.app-track {
+  height: 10px;
+  background: #19191c;
+  border-radius: 9999px;
+  position: relative;
+  overflow: hidden;
+}
+.app-track-fill {
+  height: 100%;
+  background: #8b78ff;
+  border-radius: 9999px;
+}
+.app-threshold {
+  position: absolute;
+  left: 75%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffffffa0;
+}
+.app-percentage {
+  padding: 9px 15px;
+  border: 1px solid #8b78ff99;
+  color: #60cc77;
+  font-size: 24px;
+  font-weight: 700;
+  border-radius: 9999px;
+  white-space: nowrap;
+}

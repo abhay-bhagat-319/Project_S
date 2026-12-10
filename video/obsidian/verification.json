@@ -1,0 +1,42 @@
+{
+  "render": "ProjectSObsidian",
+  "ui": "source-matched vector UI with actual-app cropped assets (fidelity v2)",
+  "files": {
+    "project_s_launch.mp4": {
+      "duration": 53.0,
+      "frames": 3180,
+      "fps": 60,
+      "resolution": "1920\u00d71080",
+      "codec": "H.264 High",
+      "pixelFormat": "yuv420p",
+      "range": "limited / bt709",
+      "audio": true,
+      "bytes": 50197295,
+      "fullDecode": "pass",
+      "faststart": true,
+      "lastFrameMaxRGB": 0,
+      "loudnessLUFS": -14.1,
+      "truePeakDBTP": -1.76
+    },
+    "project_s_launch_silent.mp4": {
+      "duration": 53.0,
+      "frames": 3180,
+      "fps": 60,
+      "resolution": "1920\u00d71080",
+      "codec": "H.264 High",
+      "pixelFormat": "yuv420p",
+      "range": "limited / bt709",
+      "audio": false,
+      "bytes": 48536032,
+      "fullDecode": "pass",
+      "faststart": true,
+      "lastFrameMaxRGB": 0
+    }
+  },
+  "pictureRangeGrade": {
+    "doubleRangeCorrectionApplied": false,
+    "inputEndFrameMeanRGB": 0.0,
+    "outputRange": "tv / bt709",
+    "correction": "not needed"
+  }
+}

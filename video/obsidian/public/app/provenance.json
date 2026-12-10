@@ -1,0 +1,80 @@
+{
+  "jesse-avatar": {
+    "source": "video/project-s-orbit/assets/screenshots/03_dashboard_profile.png",
+    "boxNative": [
+      108,
+      346,
+      318,
+      556
+    ],
+    "pixels": [
+      210,
+      210
+    ]
+  },
+  "id-front": {
+    "source": "video/project-s-orbit/assets/screenshots/05_id_card_front.png",
+    "boxNative": [
+      38,
+      818,
+      1042,
+      1452
+    ],
+    "pixels": [
+      1004,
+      634
+    ]
+  },
+  "id-back": {
+    "source": "video/project-s-orbit/assets/screenshots/06_id_card_back.png",
+    "boxNative": [
+      38,
+      818,
+      1042,
+      1452
+    ],
+    "pixels": [
+      1004,
+      634
+    ]
+  },
+  "export-horizontal": {
+    "source": "video/project-s-orbit/assets/screenshots/10b_timetable_export_modal.png",
+    "boxNative": [
+      88,
+      1028,
+      992,
+      1420
+    ],
+    "pixels": [
+      904,
+      392
+    ]
+  },
+  "timetable-screen": {
+    "source": "video/project-s-orbit/assets/screenshots/10_timetable_grid.png",
+    "boxNative": [
+      0,
+      68,
+      1080,
+      2350
+    ],
+    "pixels": [
+      1080,
+      2282
+    ]
+  },
+  "export-vertical": {
+    "source": "07_timetable_export.mp4 @ 8s",
+    "boxNative": [
+      88,
+      724,
+      992,
+      1724
+    ],
+    "pixels": [
+      904,
+      1000
+    ]
+  }
+}

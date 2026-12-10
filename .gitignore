@@ -14,3 +14,20 @@ claude.md
 # Documentation
 docs/
 
+# Generated motion-video dependencies and previews
+video/node_modules/
+video/preview/
+video/out/
+video/project-s-showcase/out/
+video/project-s-showcase/__pycache__/
+
+.venv/
+video/project-s-orbit/out/
+video/project-s-orbit/reference-study.jpg
+video/obsidian/out/
+video/obsidian/qa-frames/
+video/obsidian/qa-contact-sheet.png
+video/obsidian/.bundle/
+video/obsidian/public/audio/
+video/obsidian/**/__pycache__/
+video/obsidian/node_modules/

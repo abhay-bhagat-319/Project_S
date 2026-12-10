@@ -1,0 +1,13 @@
+{
+  "name": "project-s-obsidian",
+  "private": true,
+  "version": "1.0.0",
+  "description": "53-second vector UI launch film; dependencies are pinned in ../package-lock.json",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node scripts/test.mjs",
+    "qa": "node scripts/render.mjs qa",
+    "proxy": "node scripts/render.mjs proxy",
+    "render": "node scripts/render.mjs master"
+  }
+}
