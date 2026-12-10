@@ -2,7 +2,7 @@
 
 Captured on an Android `1080×2400` dark-mode build using synthetic Breaking Bad–themed demo data (zero real student PII).
 
-## Screen Recordings (1080×2400 · 30fps H.264 MP4)
+## Screen Recordings (1080×2400 · 60fps H.264 MP4)
 
 | Demo Clip | Description | Direct Link |
 |---|---|---|
