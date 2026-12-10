@@ -1,31 +1,353 @@
-<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#050506;overflow:hidden}canvas{display:block}#caption{position:absolute;left:7%;bottom:10%;color:#eee;font:400 40px Arial;letter-spacing:-1.5px}#eyebrow{font:12px Arial;letter-spacing:3px;color:#85858d;margin-bottom:14px}#sub{font:16px Arial;color:#8e8e98;letter-spacing:0;margin-top:16px}#end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:22px;color:white;font:48px Arial;letter-spacing:-2px;opacity:0}#end img{width:64px;height:64px}</style>
-<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
-<canvas id="c"></canvas><div id="caption"><div id="eyebrow">ATTENDANCE, WITH FORESIGHT</div>Know before you miss.<div id="sub">Explore your next class. Not your limits.</div></div><div id="end"><img src="assets/logo.svg">Project_S</div>
+<!doctype html><meta charset="utf-8" /><style>
+  @font-face {
+    font-family: Showcase;
+    src: url(../project-s-showcase/fonts/SpaceGrotesk.ttf);
+  }
+  html,
+  body {
+    margin: 0;
+    background: #050506;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+  }
+  #caption {
+    position: absolute;
+    left: 7%;
+    top: 31%;
+    color: #eee;
+    font:
+      400 46px Showcase,
+      Arial;
+    letter-spacing: -1.5px;
+  }
+  #eyebrow {
+    font:
+      14px Showcase,
+      Arial;
+    letter-spacing: 3px;
+    color: #85858d;
+    margin-bottom: 14px;
+  }
+  #sub {
+    font:
+      21px Showcase,
+      Arial;
+    color: #aaaab4;
+    letter-spacing: 0;
+    margin-top: 20px;
+    max-width: 520px;
+    line-height: 1.55;
+  }
+  #end {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    color: white;
+    font:
+      48px Showcase,
+      Arial;
+    letter-spacing: -2px;
+    opacity: 0;
+  }
+  #end img {
+    width: 64px;
+    height: 64px;
+  }
+</style>
+<script type="importmap">
+  {
+    "imports": {
+      "three": "../node_modules/three/build/three.module.js",
+      "three/addons/": "../node_modules/three/examples/jsm/"
+    }
+  }
+</script>
+<canvas id="c"></canvas>
+<div id="caption">
+  <div id="eyebrow">ATTENDANCE, WITH FORESIGHT</div>
+  Know before you miss.
+  <div id="sub">Explore your next class. Not your limits.</div>
+</div>
+<div
+  id="privacy"
+  style="
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #eee;
+    font:
+      52px Showcase,
+      Arial;
+    letter-spacing: -1.5px;
+    opacity: 0;
+    gap: 24px;
+  "
+>
+  <span>No Project_S backend.</span
+  ><span style="font-size: 28px; color: #aaa"
+    >Direct to IISERB. Cached on your device.</span
+  ><span style="font-size: 18px; color: #888; letter-spacing: 0"
+    >Fresh data needs a connection. Downloaded reports stay available
+    offline.</span
+  >
+</div>
+<div id="end"><img src="assets/logo.svg" />Project_S</div>
 <script type="module">
-import * as T from 'three';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-const r=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.setPixelRatio(1);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12;
-const scene=new T.Scene();scene.background=new T.Color('#050506');const cam=new T.PerspectiveCamera(35,1920/1080,.1,100);
-scene.add(new T.HemisphereLight(0xc3c9ea,0x09090d,2));function light(c,i,x,y,z){let l=new T.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)}light(0xe3e7ff,5,-6,8,5);light(0x7068b0,3,6,-2,2);
-const rig=new T.Group();scene.add(rig);
-const body=new T.Mesh(new RoundedBoxGeometry(3.4,7.52,.19,5,.24),new T.MeshStandardMaterial({color:0x24242c,metalness:.85,roughness:.22}));rig.add(body);
-const bezel=new T.Mesh(new RoundedBoxGeometry(3.31,7.43,.05,5,.22),new T.MeshStandardMaterial({color:0x060607,metalness:.3,roughness:.2}));bezel.position.z=.11;rig.add(bezel);
-const source=document.createElement('canvas');source.width=540;source.height=1200;const ctx=source.getContext('2d');const tex=new T.CanvasTexture(source);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
-// Rounded screen geometry with original portrait UVs.
-function rounded(w,h,rad){let s=new T.Shape();s.moveTo(-w/2+rad,-h/2);s.lineTo(w/2-rad,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+rad);s.lineTo(w/2,h/2-rad);s.quadraticCurveTo(w/2,h/2,w/2-rad,h/2);s.lineTo(-w/2+rad,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-rad);s.lineTo(-w/2,-h/2+rad);s.quadraticCurveTo(-w/2,-h/2,-w/2+rad,-h/2);let g=new T.ShapeGeometry(s,24),p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/w+.5,p.getY(i)/h+.5);return g}
-const screen=new T.Mesh(rounded(3.2,7.11,.18),new T.MeshBasicMaterial({map:tex}));screen.position.z=.147;rig.add(screen);
-// Extract the live card from the same frame: zero UI reconstruction.
-const cardCanvas=document.createElement('canvas');cardCanvas.width=486;cardCanvas.height=586;const cc=cardCanvas.getContext('2d'),ct=new T.CanvasTexture(cardCanvas);ct.colorSpace=T.SRGBColorSpace;ct.anisotropy=8;
-const card=new T.Mesh(rounded(2.88,3.47,.20),new T.MeshBasicMaterial({map:ct}));rig.add(card);
-const back=new T.Mesh(new RoundedBoxGeometry(2.90,3.49,.065,4,.20),new T.MeshStandardMaterial({color:0x34323e,metalness:.5,roughness:.4}));rig.add(back);
-const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};const mix=T.MathUtils.lerp;
-let cache=new Map();async function frame(n){if(cache.has(n))return cache.get(n);let im=new Image();im.src=`out/footage/${String(n).padStart(4,'0')}.jpg`;await im.decode();cache.set(n,im);return im}
-window.renderAt=async t=>{
-let f=Math.min(240,Math.max(1,Math.floor(Math.min(t,7.95)*30)+1)),im=await frame(f);ctx.drawImage(im,0,0,540,1200);tex.needsUpdate=true;cc.clearRect(0,0,486,586);cc.drawImage(im,27,243,486,586,0,0,486,586);ct.needsUpdate=true;
-let pull=ease((t-6)/3.5),lift=ease((t-2.4)/1.7)*(1-ease((t-7.3)/1.6));
-rig.rotation.set(mix(-.66+.10*ease(t/7),-.12,pull),mix(-.4+.12*ease(t/7),.28,pull),mix(-.38,-.08,pull));rig.position.set(mix(1.4,1.8,pull),mix(-.1,0,pull),0);
-cam.position.set(0,.4,mix(9+1.1*ease(t/7),15.8,pull));cam.lookAt(0,mix(.25,0,pull),0);
-card.position.set(.1*lift,.38,.15+lift*.85);back.position.copy(card.position);back.position.z-=.038;card.visible=back.visible=lift>.005;
-let fade=ease((t-.3)/1.2)*(1-ease((t-9.3)/.5));document.querySelector('#caption').style.opacity=fade;document.querySelector('#end').style.opacity=ease((t-10)/1);r.domElement.style.opacity=1-ease((t-9.5)/.8);r.render(scene,cam);
-};await window.renderAt(0);window.__READY=true;
+  import * as T from "three";
+  import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+  const r = new T.WebGLRenderer({
+    canvas: document.querySelector("canvas"),
+    antialias: true,
+    preserveDrawingBuffer: true,
+  });
+  r.setSize(1920, 1080);
+  r.setPixelRatio(1);
+  r.outputColorSpace = T.SRGBColorSpace;
+  r.toneMapping = T.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.12;
+  const scene = new T.Scene();
+  scene.background = new T.Color("#050506");
+  const cam = new T.PerspectiveCamera(35, 1920 / 1080, 0.1, 100);
+  scene.add(new T.HemisphereLight(0xc3c9ea, 0x09090d, 2));
+  function light(c, i, x, y, z) {
+    let l = new T.DirectionalLight(c, i);
+    l.position.set(x, y, z);
+    scene.add(l);
+  }
+  light(0xe3e7ff, 5, -6, 8, 5);
+  light(0x7068b0, 3, 6, -2, 2);
+  const rig = new T.Group();
+  scene.add(rig);
+  const body = new T.Mesh(
+    new RoundedBoxGeometry(3.4, 7.52, 0.19, 5, 0.24),
+    new T.MeshStandardMaterial({
+      color: 0x24242c,
+      metalness: 0.85,
+      roughness: 0.22,
+    }),
+  );
+  rig.add(body);
+  const bezel = new T.Mesh(
+    new RoundedBoxGeometry(3.31, 7.43, 0.05, 5, 0.22),
+    new T.MeshStandardMaterial({
+      color: 0x060607,
+      metalness: 0.3,
+      roughness: 0.2,
+    }),
+  );
+  bezel.position.z = 0.11;
+  rig.add(bezel);
+  const source = document.createElement("canvas");
+  source.width = 540;
+  source.height = 1200;
+  const ctx = source.getContext("2d");
+  const tex = new T.CanvasTexture(source);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 8;
+  // Rounded screen geometry with original portrait UVs.
+  function shape(w, h, rad) {
+    const s = new T.Shape();
+    s.moveTo(-w / 2 + rad, -h / 2);
+    s.lineTo(w / 2 - rad, -h / 2);
+    s.absarc(w / 2 - rad, -h / 2 + rad, rad, -Math.PI / 2, 0, false);
+    s.lineTo(w / 2, h / 2 - rad);
+    s.absarc(w / 2 - rad, h / 2 - rad, rad, 0, Math.PI / 2, false);
+    s.lineTo(-w / 2 + rad, h / 2);
+    s.absarc(-w / 2 + rad, h / 2 - rad, rad, Math.PI / 2, Math.PI, false);
+    s.lineTo(-w / 2, -h / 2 + rad);
+    s.absarc(-w / 2 + rad, -h / 2 + rad, rad, Math.PI, Math.PI * 1.5, false);
+    s.closePath();
+    return s;
+  }
+  function rounded(w, h, rad) {
+    let g = new T.ShapeGeometry(shape(w, h, rad), 32),
+      p = g.attributes.position,
+      uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++)
+      uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
+    return g;
+  }
+  const screen = new T.Mesh(
+    rounded(3.2, 7.11, 0.18),
+    new T.MeshBasicMaterial({ map: tex }),
+  );
+  screen.position.z = 0.147;
+  rig.add(screen);
+  // Use one silhouette for the live face and extruded backing. RoundedBoxGeometry
+  // clamps corner radius to half depth: inappropriate for a thin UI card.
+  const scale = 3.2 / 540,
+    cardW = 486 * scale,
+    cardH = 586 * scale,
+    radius = 36 * scale;
+  const cardCanvas = document.createElement("canvas");
+  cardCanvas.width = 486;
+  cardCanvas.height = 586;
+  const cc = cardCanvas.getContext("2d"),
+    ct = new T.CanvasTexture(cardCanvas);
+  ct.colorSpace = T.SRGBColorSpace;
+  ct.anisotropy = 8;
+  const card = new T.Mesh(
+    rounded(cardW, cardH, radius),
+    new T.MeshBasicMaterial({ map: ct, transparent: true, side: T.DoubleSide }),
+  );
+  rig.add(card);
+  const back = new T.Mesh(
+    new T.ExtrudeGeometry(shape(cardW, cardH, radius), {
+      depth: 0.025,
+      bevelEnabled: false,
+      curveSegments: 32,
+      steps: 1,
+    }),
+    new T.MeshStandardMaterial({
+      color: 0x24242a,
+      metalness: 0.2,
+      roughness: 0.7,
+    }),
+  );
+  rig.add(back);
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const ease = (x) => {
+    x = clamp(x);
+    return x * x * x * (x * (x * 6 - 15) + 10);
+  };
+  const out = (x) => 1 - Math.pow(1 - clamp(x), 4),
+    mix = T.MathUtils.lerp;
+  const shots = await (await fetch("shots.json")).json();
+  let total = 0;
+  for (const shot of shots) {
+    shot.at = total;
+    total += shot.duration;
+  }
+  window.DURATION = total;
+  let lastKey = "",
+    lastImage = null;
+  async function frame(shot, n) {
+    let key = `${shot.id}/${String(n).padStart(4, "0")}.jpg`;
+    if (lastKey === key) return lastImage;
+    let im = new Image();
+    im.src = `out/${key}`;
+    await im.decode();
+    lastKey = key;
+    lastImage = im;
+    return im;
+  }
+  const caption = document.querySelector("#caption"),
+    label = document.querySelector("#eyebrow"),
+    sub = document.querySelector("#sub");
+  // Keep the copy as a separate node so it is never regenerated from untrusted HTML.
+  const title = document.createElement("span");
+  caption.insertBefore(title, sub);
+  for (const n of [...caption.childNodes]) if (n.nodeType === 3) n.remove();
+  window.renderAt = async (t) => {
+    const shot =
+        shots.find((s) => t >= s.at && t < s.at + s.duration) || shots.at(-1),
+      u = t - shot.at,
+      ending = shot.id === "end";
+    label.textContent = shot.label;
+    title.textContent = shot.title;
+    sub.textContent = shot.sub;
+    const textIn = out((u - 0.2) / 0.55),
+      textOut = 1 - ease((u - shot.duration + 0.55) / 0.4);
+    caption.style.opacity = ending ? 0 : textIn * textOut;
+    caption.style.transform = `translateY(${(1 - textIn) * 14}px)`;
+    let endPhase = ending ? u : 0;
+    document.querySelector("#privacy").style.opacity = ending
+      ? out(u / 0.5) * (1 - ease((u - 2.5) / 0.55))
+      : 0;
+    document.querySelector("#end").style.opacity = ending
+      ? out((u - 3.1) / 0.6)
+      : 0;
+    document.querySelector("#end").style.flexDirection = "column";
+    document.querySelector("#end").style.gap = "24px";
+    let footer = document.querySelector("#footer");
+    if (!footer) {
+      footer = document.createElement("div");
+      footer.id = "footer";
+      footer.style =
+        "position:absolute;left:0;right:0;top:65%;text-align:center;font:18px Showcase,Arial;color:#999;letter-spacing:1px";
+      footer.textContent = "OPEN SOURCE · IISER BHOPAL";
+      document.body.appendChild(footer);
+    }
+    footer.style.opacity = ending ? out((u - 3.4) / 0.5) : 0;
+    r.domElement.style.opacity = ending ? 1 - out(u / 0.3) : out(u / 0.2);
+    if (ending) {
+      r.render(scene, cam);
+      return;
+    }
+    const im = await frame(
+      shot,
+      Math.min(Math.round(shot.duration * 30), Math.floor(u * 30) + 1),
+    );
+    ctx.clearRect(0, 0, 540, 1200);
+    ctx.drawImage(im, 0, 0, 540, 1200);
+    const attendance = shot.id === "attendance";
+    let lift = attendance
+      ? out((u - 1.0) / 0.8) * (1 - ease((u - 7.7) / 0.7))
+      : 0;
+    if (attendance) {
+      cc.clearRect(0, 0, 486, 586);
+      cc.save();
+      cc.beginPath();
+      cc.roundRect(0, 0, 486, 586, 36);
+      cc.clip();
+      cc.drawImage(im, 27, 243, 486, 586, 0, 0, 486, 586);
+      cc.restore();
+      ct.needsUpdate = true;
+      // Remove the duplicate only once the original pixels have left their seat.
+      if (lift > 0.001) {
+        ctx.save();
+        ctx.globalAlpha = clamp(lift * 5);
+        ctx.fillStyle = "#101011";
+        ctx.beginPath();
+        ctx.roundRect(27, 243, 486, 586, 36);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    tex.needsUpdate = true;
+    let enter = out(u / 1.1),
+      pull = ease((u - shot.duration + 2.1) / 1.5),
+      travel = ease(u / shot.duration);
+    const macro = ["attendance", "courses", "timetable", "buffer"].includes(
+      shot.id,
+    );
+    rig.rotation.set(
+      mix(-0.58, -0.18, enter) + 0.06 * travel,
+      mix(-0.32, 0.12, travel),
+      mix(-0.26, -0.09, enter),
+    );
+    if (macro) {
+      rig.rotation.x = mix(-0.48, -0.16, pull);
+      rig.rotation.z = mix(-0.24, -0.07, pull);
+    }
+    rig.position.set(mix(1.8, 2.0, travel), macro ? mix(-0.1, 0, pull) : 0, 0);
+    cam.position.set(
+      0,
+      0.3,
+      macro ? mix(10.8, 15.7, pull) : mix(16.8, 14.6, enter),
+    );
+    cam.lookAt(0, 0.15, 0);
+    // Gentle residual drift while the primary UI interaction plays. No bounce.
+    rig.rotation.y += 0.025 * Math.sin(u * 0.8);
+    card.position.set(
+      0.06 * lift,
+      7.11 / 2 - (243 + 586 / 2) * scale,
+      0.15 + lift * 0.62,
+    );
+    back.position.copy(card.position);
+    back.position.z -= 0.027;
+    card.visible = back.visible = lift > 0.001;
+    r.render(scene, cam);
+  };
+  await document.fonts.ready;
+  await window.renderAt(0);
+  window.__READY = true;
 </script>

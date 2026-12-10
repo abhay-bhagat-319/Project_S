@@ -1,27 +1,39 @@
-# Orbit direction — motion proof
+# Project_S — Orbit showcase
 
-A new 12-second silent 1080p30 direction test, not the complete showcase. Built from scratch using Three.js: rounded extruded phone geometry, perspective camera movement, directional metallic edge lighting and a live attendance-card texture raised from the screen. The extracted card and underlying screen use exactly the same source frame. No creator credits or names are included. The supplied Linear film was sampled at twelve timestamps to study framing, restrained black backgrounds and oblique UI compositions; the proof does not reproduce all its effects (notably depth of field).
+`project-s-orbit.mp4` is the full 91-second silent 1920×1080/30fps showcase in the approved near-black Three.js direction. It uses the supplied fictional-data recordings and logo. The earlier `motion-proof.mp4` remains as a reference, not the latest deliverable.
 
-Footage: the supplied `demo-recordings` branch, `04_attendance_history_whatif.mp4`, seconds 7.5–15.5. Other supplied recordings, screenshots and logo are preserved in `assets/` for the next production stage. All sample student records are fictional.
+## Latest revision
+
+- Matched rounded silhouettes on both face and backing of the lifted attendance card. An ExtrudeGeometry generated from the same circular-arc Shape replaces the thin RoundedBoxGeometry that caused sharp corners.
+- Matching alpha clipping for the source crop; lifted pixels removed from the underlying screen while raised.
+- Lift shortened from 1.7s to 0.8s with a fast-start, smooth-settle curve; bounded quintic camera transitions.
+- Copy moved to 31% viewport height, with larger, brighter supporting text and Space Grotesk typography.
+- Covers initial sign-in, subsequent biometric unlock, dashboard, digital ID, attendance simulation, optional admin buffer, courses/marks, timetable/export, schedules/reports, embedded portal, updates, local caching and open source.
+- No audio, creator name, handle or credits in the rendered film. Fictional student/instructor data remains visible.
+
+`DIRECTION.md` records the specific motion-design skills reviewed and the changes applied. `shots.json` contains the authored shot sequence; `prepare.py` writes it and decodes the selected source takes. `proof.html` preserves the original direction test.
 
 ## Rebuild
 
-From repository root, install dependencies with `npm ci --prefix video`. Requires ffmpeg and the Linux libraries for the serverless Chromium build. Extract `video/node_modules/@sparticuz/chromium/bin/al2023.tar.br` into `/tmp/al2023` if Chromium cannot find libnspr4.
+Run from the repository root. Requires Node 22+, Python 3 and ffmpeg with libx264.
 
 ```sh
-mkdir -p video/project-s-orbit/out/footage
-ffmpeg -ss 7.5 -i video/project-s-orbit/assets/recordings/04_attendance_history_whatif.mp4 -t 8 -vf fps=30,scale=540:1200 -q:v 2 video/project-s-orbit/out/footage/%04d.jpg
+npm ci --prefix video
+FFMPEG=ffmpeg python3 video/project-s-orbit/prepare.py
 FFMPEG=ffmpeg node video/project-s-orbit/render.mjs
 ```
 
-`--stills` writes review frames without rendering the complete MP4. Intermediate frames and the reference-study contact sheet are ignored, and the reference film is not redistributed.
+`node video/project-s-orbit/render.mjs --stills` renders review frames only. Intermediate footage and review frames live in ignored `out/`. The published MP4 is outside that directory so it persists.
 
-## Next-stage treatment, pending visual feedback
+On minimal Linux systems, Chromium requires the libraries in `video/node_modules/@sparticuz/chromium/bin/al2023.tar.br` decompressed and extracted under `/tmp/al2023`. The renderer sets `LD_LIBRARY_PATH=/tmp/al2023/lib`.
 
-- Open with biometric unlock and a moving camera reveal, not a feature-title slide.
-- Connect dashboard, digital ID and attendance with shared screen-space motion.
-- Carry the attendance What-If card out of the screen; explicitly label administrative buffer as an estimate.
-- Traverse courses, marks, timetable export and downloaded reports with matched pans and focus changes.
-- Close on direct IISERB connectivity, local caching, open source, and the app logo. No creator credits. No audio.
+## Accuracy
 
-Security language must remain qualified: initial login and fresh data require the institute's servers; Project_S has no app-operated backend. Biometric unlock does not replace initial portal authentication.
+Uses supplied source captures rather than claiming a fresh native Android build. The displayed update version is synthetic demo content, not a release announcement. Digital ID is a reference convenience, not a claim of official physical-ID equivalence. The administrative attendance buffer is an estimate, not guaranteed eligibility. Initial login and fresh data require institute servers; “no Project_S backend” does not mean no external servers. Cached data and downloaded reports, not all features, are available offline.
+
+## Verification performed
+
+- Prepared source coverage checked for every shot (first frame, last frame and expected frame count).
+- Full published MP4 decoded without errors: 91s, 2,730 frames, 1920×1080/30fps, no audio stream.
+- Reviewed rendered stills across authentication, digital ID, raised attendance card, buffer, syllabus, timetable export, reports, portal, update and end cards.
+- To rerun: `FFMPEG=ffmpeg python3 video/project-s-orbit/verify.py` after preparation and rendering.
