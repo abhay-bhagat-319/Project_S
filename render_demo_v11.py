@@ -1,5 +1,5 @@
 """
-Project_S — Linear-Style Cinema Demo Renderer (V11)
+Project_S — Linear-Style Cinema Demo Renderer (V12)
 ====================================================
 A faithful recreation of the reference/linear-orbit look, built from the
 Project_S 60fps Android screen recordings.
@@ -31,6 +31,11 @@ Env overrides:
 
 import os
 import shutil
+
+
+# V12: thinner focal band than V11 (guides the eye to the active element)
+SIGMAS = (1.2, 3.4, 7.5)
+FALLOFF = 0.84
 
 
 def _ffmpeg_exe():
@@ -78,11 +83,14 @@ REC_DIR = os.environ.get("PROJECT_S_REC_DIR", "recordings")
 FONT_SEMI = os.environ.get(
     "PROJECT_S_FONT",
     "work/fonts/package/600SemiBold/Inter_600SemiBold.ttf")
+FONT_REG = os.environ.get(
+    "PROJECT_S_FONT_REG",
+    "work/fonts/package/400Regular/Inter_400Regular.ttf")
 LOGO_PATH = os.environ.get("PROJECT_S_LOGO", "work/logo_512.png")
 OUT_DIR = os.environ.get("PROJECT_S_OUT_DIR", "output")
 PREV_DIR = os.path.join(OUT_DIR, "preview")
 OUT_MP4 = os.environ.get(
-    "PROJECT_S_OUT_MP4", os.path.join(OUT_DIR, "Project_S_Linear_Demo_v11.mp4"))
+    "PROJECT_S_OUT_MP4", os.path.join(OUT_DIR, "Project_S_Linear_Demo_v12.mp4"))
 
 os.makedirs(PREV_DIR, exist_ok=True)
 os.makedirs(os.path.dirname(OUT_MP4) or ".", exist_ok=True)
@@ -93,7 +101,10 @@ BLOOM_THR = 0.62
 BLOOM_A1, BLOOM_A2 = 0.11, 0.07
 CA_K = 0.0016               # radial chromatic aberration strength
 VIG_AMT = 0.34
-SAT = 1.05
+SAT = 1.02
+LUM_R, LUM_G, LUM_B = 0.2126, 0.7152, 0.0722   # Rec.709 luma
+BLOOM_AMT = 0.10             # V12: slightly softer glow than V11's 0.11
+CA_AMT = CA_K
 
 BG = (0.0, 0.0, 0.0)        # pure black stage
 
@@ -163,6 +174,21 @@ def speed_ramp(u, t0, t1, valleys):
     return t0 + float(np.interp(u, xs, cum)) * (t1 - t0)
 
 
+def map_src(sc, u):
+    """
+    Maps scene progress u in [0,1] -> source timestamp.
+    Scenes may define src_segs = [(u0, u1, s0, s1, valleys), ...]; a jump
+    between segment endpoints is an INTERNAL HARD CUT (e.g. mint checkmark
+    straight into the unlocked dashboard, syllabus straight to Marks).
+    """
+    segs = sc["src_segs"]
+    for i, (u0, u1, s0, s1, valleys) in enumerate(segs):
+        if u < u1 or i == len(segs) - 1:
+            lu = clamp((u - u0) / max(u1 - u0, 1e-6))
+            return speed_ramp(lu, s0, s1, valleys)
+    return segs[-1][3]
+
+
 # ----------------------------------------------------------------------------
 # CACHES: fonts, grain, lens maps
 # ----------------------------------------------------------------------------
@@ -174,6 +200,10 @@ def get_font(size, path=FONT_SEMI):
     if key not in _FONTS:
         _FONTS[key] = ImageFont.truetype(path, size)
     return _FONTS[key]
+
+
+def get_reg(size):
+    return get_font(size, FONT_REG)
 
 
 _GRAIN = None
@@ -188,7 +218,7 @@ def get_grain():
         mono = rng.normal(0, 1, (sh, sw)).astype(np.float32)
         mono = cv2.GaussianBlur(mono, (0, 0), 0.45) * 2.1
         chroma = [cv2.GaussianBlur(rng.normal(0, 1, (sh, sw)).astype(np.float32),
-                                   (0, 0), 0.6) * 0.7 for _ in range(2)]
+                                   (0, 0), 0.6) * 0.5 for _ in range(2)]
         _GRAIN = (mono, chroma[0], chroma[1])
     return _GRAIN
 
@@ -230,6 +260,8 @@ def get_ca_maps():
 class VideoClip:
     def __init__(self, filename):
         self.cap = cv2.VideoCapture(os.path.join(REC_DIR, filename))
+        if not self.cap.isOpened():
+            raise RuntimeError(f"cannot open recording: {filename}")
         self.fps = self.cap.get(cv2.CAP_PROP_FPS) or 60.0
         self.total = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
         self.last_idx = -1
@@ -554,7 +586,7 @@ def project_slab(canvas, screen_rgba, cam, opacity=1.0, z_modal=None,
                 return roll2d(project(pts, cx, cy, R), ax, ay, roll)
 
             # cast shadow (blurred at 1/4 res)
-            pts_sh = mquad(-z_elev + 2.0) + np.array([10.0, 22.0],
+            pts_sh = mquad(-z_elev + 2.0) + np.array([12.0, 28.0],
                                                      dtype=np.float32)
             M_sh = T @ cv2.getPerspectiveTransform(src_m, pts_sh)
             sh_a = cv2.warpPerspective(m_rgba[:, :, 3], M_sh, (bw, bh),
@@ -563,13 +595,13 @@ def project_slab(canvas, screen_rgba, cam, opacity=1.0, z_modal=None,
                                        borderValue=0).astype(np.float32) / 255.0
             sm = cv2.resize(sh_a, (max(1, bw // 4), max(1, bh // 4)),
                             interpolation=cv2.INTER_AREA)
-            sh_b = cv2.resize(cv2.GaussianBlur(sm, (0, 0), 6.0), (bw, bh),
+            sh_b = cv2.resize(cv2.GaussianBlur(sm, (0, 0), 8.0), (bw, bh),
                               interpolation=cv2.INTER_LINEAR)
-            sh_b = sh_b * 0.60 * m_a * opacity
+            sh_b = sh_b * 0.74 * m_a * opacity
             roi *= (1.0 - np.clip(sh_b, 0.0, 0.78))[:, :, None]
 
             # glass edge thickness
-            for ms in (16.0, 8.0):
+            for ms in (22.0, 11.0):
                 M_e = T @ cv2.getPerspectiveTransform(
                     src_me, mquad(-z_elev + ms))
                 w_e = cv2.warpPerspective(m_edge, M_e, (bw, bh),
@@ -602,65 +634,85 @@ def add_pool(canvas, ax, ay, rgb, amt, sx=560.0, sy=430.0):
 # ----------------------------------------------------------------------------
 # POST CHAIN: bloom -> CA -> vignette -> grade -> grain -> fade
 # ----------------------------------------------------------------------------
-def post_process(frame, fidx, fade=1.0, exposure=EXPOSURE, gamma=1.0):
-    img = frame.astype(np.float32)
+def post_lens(canvas, fidx, exposure=EXPOSURE, gamma=1.0, flat=False,
+              bloom_amt=BLOOM_AMT, ca_amt=CA_AMT):
+    """
+    Lens/grade stage (pre-grain):
+      bloom (sub-blur + separable half-res) -> chromatic aberration -> vignette
+      -> exposure -> LUMINANCE tonemap with chrominance reconstruction.
+    `flat=True` (endcard) skips bloom/CA and all tone shaping: pure display
+    values, razor-sharp white on pure #000000, no halo, no glow.
+    """
+    if flat:
+        return canvas * (1.0 / 255.0)   # normalize to display 0-1
 
-    # --- bloom (brightpass at 1/4 + 1/2 res) ---
-    lum = img @ np.array([0.114, 0.587, 0.299], dtype=np.float32)
-    thr = BLOOM_THR * 255.0
-    bp = img * np.clip((lum - thr) / (255.0 - thr), 0.0, 1.0)[:, :, None]
-    small = cv2.resize(bp, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
-    b1 = cv2.GaussianBlur(small, (0, 0), 4.0)
-    b1 = cv2.resize(b1, (W, H), interpolation=cv2.INTER_LINEAR) * BLOOM_A1
-    half = cv2.resize(bp, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
-    b2 = cv2.GaussianBlur(half, (0, 0), 2.5)
-    b2 = cv2.resize(b2, (W, H), interpolation=cv2.INTER_LINEAR) * BLOOM_A2
-    img += b1 + b2
+    if bloom_amt > 0.0:
+        mx = canvas.max()
+        thr = BLOOM_THR * 255.0
+        if mx > thr:
+            hp = np.maximum(canvas - thr, 0.0)
+            s0 = cv2.resize(hp, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
+            b0 = cv2.GaussianBlur(s0, (0, 0), 2.2)
+            b0 = cv2.resize(b0, (W, H), interpolation=cv2.INTER_LINEAR)
+            s1 = cv2.resize(hp, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
+            b1 = cv2.GaussianBlur(s1, (0, 0), 1.6)
+            b1 = cv2.resize(b1, (W, H), interpolation=cv2.INTER_LINEAR)
+            bright = np.clip((hp.max() / 255.0) * 0.6, 0.0, 1.0)
+            canvas = canvas + bloom_amt * (bright ** 1.6) * (0.55 * b0 + 0.45 * b1)
+            np.clip(canvas, 0, 255, out=canvas)
 
-    # --- chromatic aberration ---
-    maps = get_ca_maps()
-    img[:, :, 2] = cv2.remap(img[:, :, 2], maps[0][0], maps[0][1],
-                             cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    img[:, :, 0] = cv2.remap(img[:, :, 0], maps[2][0], maps[2][1],
-                             cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    if ca_amt > 0.0:
+        (rx, ry), (gx, gy), (bx, by) = get_ca_maps()
+        r = cv2.remap(canvas[..., 0:1], rx, ry, cv2.INTER_LINEAR)
+        g = cv2.remap(canvas[..., 1:2], gx, gy, cv2.INTER_LINEAR)
+        b = cv2.remap(canvas[..., 2:3], bx, by, cv2.INTER_LINEAR)
+        canvas = np.dstack([r, g, b])
 
-    # --- vignette ---
-    img *= get_vignette()
+    np.multiply(canvas, get_vignette(), out=canvas)
 
-    # --- filmic grade ---
-    img *= exposure
-    img = img / 255.0
-    # per-scene contrast gamma in scene-linear light: crush mids toward black,
-    # then let the filmic shoulder roll the highlights off (whites survive)
-    if gamma != 1.0:
-        img = np.clip(img, 0.0, None) ** gamma
-    # ACES-ish (Narkowicz) highlight rolloff
-    img = np.clip(img, 0.0, None)
-    img = (img * (2.51 * img + 0.03)) / (img * (2.43 * img + 0.59) + 0.14)
-    # saturation + cool shadow floor
-    lum2 = (img @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32))[:, :, None]
-    img = lum2 + (img - lum2) * SAT
-    shadow = np.clip(1.0 - lum2 * 6.0, 0.0, 1.0)
-    img += shadow * np.array([0.0018, 0.0010, 0.0045], dtype=np.float32)
-    img = np.clip(img, 0.0, 1.0) * 255.0
+    canvas *= (exposure / 255.0)
 
-    # --- film grain LAST (luma-weighted, kills dark banding) ---
-    mono, cr, cb = get_grain()
-    oy = (fidx * 37) % 256
-    ox = (fidx * 53) % 256
-    g_l = lum2[:, :, 0] if lum2.ndim == 3 else lum2
-    wgt = (1.0 - 0.62 * np.clip(g_l, 0.0, 1.0))[:, :, None]
-    noise = np.empty_like(img)
-    noise[:, :, 0] = mono[oy:oy + H, ox:ox + W]
-    noise[:, :, 1] = cr[oy:oy + H, ox:ox + W]
-    noise[:, :, 2] = cb[oy:oy + H, ox:ox + W]
-    img += noise * wgt          # tiles are pre-scaled to grain levels
+    # ---- luma tonemap, chrominance reconstructed by ratio ----
+    l = (canvas[..., 0] * LUM_R + canvas[..., 1] * LUM_G + canvas[..., 2] * LUM_B)
+    lg = np.power(np.maximum(l, 1e-7), gamma)
+    # ACES fit (Narkowicz) applied to luminance only
+    la = np.clip((lg * (2.51 * lg + 0.03)) / (lg * (2.43 * lg + 0.59) + 0.14),
+                 0.0, 1.0)
+    ratio = la / np.maximum(l, 1e-7)
+    canvas *= ratio[..., None]                     # hue & saturation preserved
+    np.clip(canvas, 0.0, 1.0, out=canvas)
+    if SAT != 1.0:
+        l2 = (canvas[..., 0] * LUM_R + canvas[..., 1] * LUM_G
+              + canvas[..., 2] * LUM_B)[..., None]
+        canvas = l2 + (canvas - l2) * SAT
+        np.clip(canvas, 0.0, 1.0, out=canvas)
+    return canvas
 
-    # --- editorial fade ---
+
+GRAIN_MONO = 1.0 / 255.0      # film grain: ~1.8/255 peak, matches V11 stock
+GRAIN_CHROMA = 0.0024
+
+
+def post_grain_fade(canvas, fidx, fade=1.0):
+    """Grain last (film) + fade to black. Luma-weighted like real stock
+    (texture lives in the shadows/mids, highlights stay clean), deterministic
+    per-frame offset so the grain crawls instead of sitting static."""
+    mono, c0, c1 = get_grain()
+    ox = (fidx * 73) % 256
+    oy = (fidx * 151) % 256
+    g = mono[oy:oy + H, ox:ox + W]
+    lum = (canvas[..., 0] * LUM_R + canvas[..., 1] * LUM_G
+           + canvas[..., 2] * LUM_B)
+    wgt = (1.0 - 0.62 * np.clip(lum, 0.0, 1.0))[:, :, None]
+    canvas += (g * GRAIN_MONO)[..., None] * wgt
+    ox2 = (fidx * 131 + 97) % 256
+    oy2 = (fidx * 197 + 41) % 256
+    canvas[..., 0] += c0[oy2:oy2 + H, ox2:ox2 + W] * GRAIN_CHROMA * wgt[..., 0]
+    canvas[..., 2] += c1[oy2:oy2 + H, ox2:ox2 + W] * GRAIN_CHROMA * wgt[..., 0]
+    np.clip(canvas, 0.0, 1.0, out=canvas)
     if fade < 1.0:
-        img *= fade
-
-    return np.clip(img, 0, 255).astype(np.uint8)
+        canvas *= fade
+    return canvas
 
 
 # ----------------------------------------------------------------------------
@@ -672,89 +724,155 @@ def post_process(frame, fidx, fade=1.0, exposure=EXPOSURE, gamma=1.0):
 #           sig blur sigmas, falloff defocus dimming, exp exposure mult,
 #           pool ambient glow amount, accent pool color (BGR)
 SCENES = [
-    dict(name="s01_macro", t0=0.0, t1=7.0, clip="02_biometric_unlock.mp4",
-         src=(0.4, 3.2), valleys=[(0.55, 0.24, 0.45)],
-         ax=(1330, 1295), ay=(545, 535), sc=(1.78, 1.52),
-         yaw=(-11, -7), pitch=(15.5, 12.0), roll=(-6.5, -5.0),
-         ty=(310, 480), focus=(560, 720), rack=None,
-         dof_k=135.0, sig=(1.5, 4.2, 9.5), falloff=0.70, exp=1.1, gam=1.9,
-         pool=0.048, accent=(120, 139, 255)),
-    dict(name="s02_biometric", t0=7.0, t1=15.5, clip="02_biometric_unlock.mp4",
-         src=(2.75, 7.4), valleys=[(0.36, 0.16, 0.62), (0.82, 0.18, 0.42)],
-         ax=(1355, 1315), ay=(550, 535), sc=(1.07, 0.96),
-         yaw=(-13, -8), pitch=(16, 11), roll=(-9, -6.5),
-         ty=(1530, 1395), focus=(1520, 1440), rack=(4.6, 6.2),
-         dof_k=255.0, sig=(1.1, 2.9, 6.2), falloff=0.86, exp=1.3, gam=1.35,
-         pool=0.090, accent=(120, 139, 255)),
-    dict(name="s03_id", t0=15.5, t1=23.5, clip="03_dashboard_digital_id.mp4",
-         src=(2.4, 7.6), valleys=[(0.24, 0.15, 0.62), (0.64, 0.16, 0.55)],
-         ax=(1385, 1330), ay=(545, 550), sc=(0.62, 0.70),
-         yaw=(-13, 7), pitch=(13, 10), roll=(8, 5),
-         ty=(960, 1060), focus=(985, 1035), rack=None,
-         dof_k=230.0, sig=(1.1, 2.9, 6.2), falloff=0.86, exp=0.9, gam=2.3,
-         pool=0.096, accent=(198, 159, 249)),
-    dict(name="s04_whatif", t0=23.5, t1=31.5,
-         clip="04_attendance_history_whatif.mp4",
-         src=(6.6, 14.2), valleys=[(0.46, 0.2, 0.55)],
-         ax=(1325, 1355), ay=(540, 545), sc=(1.0, 1.13),
-         yaw=(-9, -5), pitch=(16, 9), roll=(-9.5, -7),
-         ty=(800, 995), focus=(650, 1155), rack=(7.6, 11.2),
-         dof_k=215.0, sig=(1.1, 2.9, 6.2), falloff=0.86, exp=1.6, gam=1.35,
-         pool=0.090, accent=(120, 139, 255)),
-    dict(name="s05_buffer", t0=31.5, t1=39.0,
-         clip="05_attendance_admin_buffer.mp4",
-         src=(4.2, 8.6), valleys=[(0.44, 0.16, 0.66)],
-         ax=(1405, 1355), ay=(545, 540), sc=(1.13, 1.02),
-         yaw=(12, 5), pitch=(13, 11), roll=(8, 5.5),
-         ty=(565, 685), focus=(470, 690), rack=(5.2, 6.8),
-         dof_k=235.0, sig=(1.1, 2.9, 6.2), falloff=0.86, exp=1.4, gam=1.25,
-         pool=0.090, accent=(119, 204, 96)),
-    dict(name="s06_courses", t0=39.0, t1=47.5,
-         clip="06_courses_details_marks.mp4",
-         src=(3.6, 10.5), valleys=[(0.52, 0.16, 0.60)],
-         ax=(1365, 1325), ay=(550, 535), sc=(0.98, 1.07),
-         yaw=(-12, -4), pitch=(14, 10), roll=(-10, -7),
-         ty=(1105, 1545), focus=(1135, 1420), rack=(6.8, 9.5),
-         dof_k=245.0, sig=(1.1, 2.9, 6.2), falloff=0.86, exp=1.3, gam=1.2,
-         pool=0.096, accent=(198, 159, 249)),
-    dict(name="s07_tt4k", t0=47.5, t1=55.0, clip="07_timetable_export.mp4",
-         src=(5.4, 10.5), valleys=[(0.42, 0.18, 0.58)],
-         ax=(1305, 1345), ay=(545, 540), sc=(1.17, 1.02),
-         yaw=(9, 4), pitch=(15, 8), roll=(8.5, 4.5),
-         ty=(1015, 1055), focus=(1035, 1060), rack=None,
-         dof_k=255.0, sig=(1.1, 2.9, 6.2), falloff=0.86, exp=1.3, gam=1.3,
-         pool=0.090, accent=(120, 139, 255)),
-    dict(name="s08_ota", t0=55.0, t1=62.5, clip="09_portal_settings_update.mp4",
-         src=(12.2, 18.2), valleys=[(0.66, 0.18, 0.62)],
-         ax=(1375, 1335), ay=(545, 535), sc=(1.03, 1.17),
-         yaw=(-10, -5), pitch=(14, 10), roll=(-8.5, -6),
-         ty=(1475, 1640), focus=(1505, 1655), rack=(13.2, 16.4),
-         dof_k=215.0, sig=(1.1, 2.9, 6.2), falloff=0.85, exp=1.2, gam=1.3,
-         pool=0.102, accent=(100, 217, 76)),
-    dict(name="s09_endcard", t0=62.5, t1=71.0, clip=None),
+    # S1 — cold open macro push, splash; end src before the fade-out glitch.
+    dict(name="S1", label="Shiksha Portal", rec="01_initial_login.mp4", dur=3.2, accent=[120, 255, 214], exp=1.147, gam=1.25,
+         src_segs=[(0.0, 1.0, 0.40, 2.45, [(0.5, 0.30, 0.35)])],
+         cam=dict(ax=1330, ay=520, ty=1050, sc=1.65, yaw=-13.0, pitch=15.0, roll=-7.5),
+         cam_end=dict(ax=1300, ay=600, ty=1000, sc=1.42, yaw=-9.0, pitch=12.5, roll=-6.0),
+         focus=(828, 840), dof_k=230, pool=0.012,
+         copy=dict(problem="IISER BHOPAL",
+                   headline=["Project_S.", "Your entire student portal."],
+                   sub="Offline-first. Built in Flutter.",
+                   fy=560)),
+    # S2 — internal CUT: mint checkmark (3.6→4.65) → unlocked dashboard
+    # (5.6→7.2); the 4.7–5.5 black/glitch span is skipped entirely.
+    dict(name="S2", label="Unlock Student Portal", rec="02_biometric_unlock.mp4", dur=5.5, accent=[120, 139, 255], exp=0.708, gam=1.25,
+         src_segs=[(0.0, 0.40, 3.60, 4.65, [(0.7, 0.30, 0.40)]),
+                    (0.40, 1.0, 5.60, 7.20, [(0.35, 0.25, 0.50)])],
+         cam=dict(ax=1380, ay=640, ty=1500, sc=1.18, yaw=-14.0, pitch=16.0, roll=-9.0),
+         cam_end=dict(ax=1310, ay=700, ty=1100, sc=0.94, yaw=-8.0, pitch=11.0, roll=-6.5),
+         ty_segs=[(0.0, 0.40, 1500, 1500), (0.40, 1.0, 1100, 1100)],
+         focus=(0, 0), dof_k=270, pool=0.02,
+         rack=dict(w1=5.55, w2=6.70, fy0=1401, fy1=867),
+         copy=dict(problem="BIOMETRIC AUTH",
+                   headline=["Unlock your", "portal."],
+                   sub="A fingerprint. No queues, no waiting.",
+                   fy=560)),
+    # S3 — 3D ID card open caught (2.9–3.3), flip at ~4.6; ends before the
+    # edit drawer rises at 7.5. Opposing yaw swing vs S2.
+    dict(name="S3", label="3D ID Card", rec="03_dashboard_digital_id.mp4", dur=6.2, accent=[120, 139, 255], exp=0.237, gam=1.25,
+         src_segs=[(0.0, 1.0, 2.68, 7.30,
+                     [(0.08, 0.10, 0.55), (0.40, 0.13, 0.62),
+                      (0.75, 0.15, 0.40)])],
+         cam=dict(ax=1420, ay=540, ty=1100, sc=0.94, yaw=-15.0, pitch=13.0, roll=9.0),
+         cam_end=dict(ax=1340, ay=590, ty=1100, sc=1.06, yaw=10.0, pitch=10.0, roll=5.5),
+         focus=(1209, 1209), dof_k=320, pool=0.02,
+         copy=dict(problem="DIGITAL IDENTITY",
+                   headline=["3D identity.", "Tap to flip."],
+                   sub="Every credential, one tap away.",
+                   fy=560)),
+    # S4 — what-if sim: faster click rhythm, bigger pitch-down + push-in.
+    dict(name="S4", label="What-if Simulator", rec="04_attendance_history_whatif.mp4", dur=5.2, accent=[120, 139, 255], exp=0.944, gam=1.25,
+         src_segs=[(0.0, 1.0, 7.40, 13.20, [(0.5, 0.20, 0.60)])],
+         cam=dict(ax=1300, ay=560, ty=1100, sc=1.00, yaw=-8.0, pitch=16.0, roll=-10.0),
+         cam_end=dict(ax=1360, ay=650, ty=1050, sc=1.16, yaw=-4.0, pitch=8.5, roll=-7.5),
+         focus=(0, 0), dof_k=200, pool=0.02,
+         rack=dict(w1=8.6, w2=11.4, fy0=962, fy1=808),
+         copy=dict(problem="WHAT-IF SIMULATION",
+                   headline=["Simulate bunks", "risk-free."],
+                   sub="See your attendance future before it happens.",
+                   fy=560)),
+    # S5 — opposing yaw glide; ends at 7.1 while 100.0% still shows
+    # (toggle flips OFF at 7.2 in the recording).
+    dict(name="S5", label="Bunk Tracker", rec="05_attendance_admin_buffer.mp4", dur=5.2, accent=[255, 178, 92], exp=1.138, gam=1.25,
+         src_segs=[(0.0, 1.0, 4.30, 7.10,
+                     [(0.35, 0.18, 0.60), (0.62, 0.14, 0.50)])],
+         cam=dict(ax=1430, ay=520, ty=1250, sc=1.18, yaw=14.0, pitch=13.0, roll=9.0),
+         cam_end=dict(ax=1350, ay=620, ty=1250, sc=1.02, yaw=4.0, pitch=11.0, roll=6.0),
+         focus=(0, 0), dof_k=200, pool=0.02,
+         rack=dict(w1=5.20, w2=6.20, fy0=1100, fy1=1050),
+         copy=dict(problem="ATTENDANCE BUNK TRACKER",
+                   headline=["Never bunk", "blindly."],
+                   sub="Safe-zone alerts keep you on track.",
+                   fy=560)),
+    # S6 — internal CUT: static Syllabus (5.15→6.15) straight to the
+    # Evaluation & Marks modal rising (7.85→9.6); skips the dead scroll and
+    # the Slot Slot / Credits Cr bug badges. Crane + big yaw sweep.
+    dict(name="S6", label="Evaluation & Marks", rec="06_courses_details_marks.mp4", dur=5.8, accent=[120, 139, 255], exp=0.96, gam=1.25,
+         src_segs=[(0.0, 0.42, 5.15, 6.15, [(0.5, 0.30, 0.40)]),
+                    (0.42, 1.0, 7.85, 9.60, [(0.30, 0.20, 0.55)])],
+         cam=dict(ax=1370, ay=560, ty=1150, sc=0.96, yaw=-14.0, pitch=14.0, roll=-11.0),
+         cam_end=dict(ax=1320, ay=640, ty=1650, sc=1.05, yaw=-2.0, pitch=10.0, roll=-7.0),
+         ty_segs=[(0.0, 0.42, 1150, 1150), (0.42, 1.0, 1650, 1650)],
+         focus=(0, 0), dof_k=230, pool=0.02,
+         rack=dict(w1=7.9, w2=8.6, fy0=1224, fy1=1649),
+         z_modal=dict(box=(36, 976, 1044, 2110), elev=85, radius=30,
+                      start=7.8, dur=0.6, shadow=0.72, blur=30,
+                      slices=(20, 10)),
+         copy=dict(problem="RESULTS",
+                   headline=["Crisp scores,", "no clutter."],
+                   sub="Credits, SGPA and backlogs in one view.",
+                   fy=560)),
+    # S7 — real pull-back reveal: deep scale so the whole Export modal
+    # (header + buttons) stays inside frame; fixes the cropped preview.
+    dict(name="S7", label="Timetable Export", rec="07_timetable_export.mp4", dur=5.2, accent=[120, 139, 255], exp=1.101, gam=1.25,
+         src_segs=[(0.0, 1.0, 5.40, 10.50, [(0.42, 0.18, 0.58)])],
+         cam=dict(ax=1320, ay=540, ty=972, sc=1.26, yaw=11.0, pitch=15.0, roll=9.0),
+         cam_end=dict(ax=1360, ay=560, ty=972, sc=0.74, yaw=4.0, pitch=8.0, roll=4.5),
+         focus=(818, 818), dof_k=190, pool=0.02,
+         z_modal=dict(box=(36, 285, 1044, 1765), elev=78, radius=28,
+                      start=6.35, dur=0.55, shadow=0.70, blur=28,
+                      slices=(20, 10)),
+         copy=dict(problem="SCHEDULE",
+                   headline=["4K Timetable.", "Share-ready."],
+                   sub="Auto-applies the 3-class medical buffer.",
+                   fy=560)),
+    # S8 — finale: push-in, deeper valley on the Install reveal (src 15.6+).
+    dict(name="S8", label="Install", rec="09_portal_settings_update.mp4", dur=5.0, accent=[120, 255, 214], exp=0.823, gam=1.25,
+         src_segs=[(0.0, 1.0, 12.60, 17.30, [(0.55, 0.20, 0.60)])],
+         cam=dict(ax=1390, ay=620, ty=1500, sc=1.00, yaw=-11.0, pitch=14.0, roll=-9.0),
+         cam_end=dict(ax=1330, ay=700, ty=1500, sc=1.20, yaw=-5.0, pitch=10.0, roll=-6.5),
+         focus=(0, 0), dof_k=150, pool=0.02,
+         rack=dict(w1=14.5, w2=16.0, fy0=1307, fy1=1467),
+         z_modal=dict(box=(36, 1075, 1044, 2050), elev=88, radius=30,
+                      start=12.9, dur=0.5, shadow=0.72, blur=30,
+                      slices=(20, 10)),
+         copy=dict(problem="ONE-TAP INSTALL",
+                   headline=["From GitHub", "Releases."],
+                   sub="Background download. Instant install.",
+                   fy=560)),
+    # S9 — endcard: flat grade, crisp logo + wordmark on pure #000000.
+    dict(name="S9", label="Endcard", rec=None, dur=4.8, flat=True,
+         src_segs=[], cam=None, cam_end=None, focus=(0, 0), dof_k=1,
+         pool=0.0, accent=[0, 0, 0], exp=1.0, gam=1.0),
 ]
 
-TOTAL_DUR = SCENES[-1]["t1"]
+TOTAL_DUR = sum(s["dur"] for s in SCENES)
+_t = 0.0
+for _s in SCENES:
+    _s["t0"], _s["t1"] = _t, _t + _s["dur"]
+    _t = _s["t1"]
 
 
 def scene_cam(sc, t_local, t_global):
     dur = sc["t1"] - sc["t0"]
     u = clamp(t_local / dur)
     e = settle(u)
+    c0, c1 = sc["cam"], sc["cam_end"]
+    ty_segs = sc.get("ty_segs")
+    if ty_segs:
+        ty_v = None
+        for i, (u0, u1, t0, t1) in enumerate(ty_segs):
+            if u < u1 or i == len(ty_segs) - 1:
+                lu = clamp((u - u0) / max(u1 - u0, 1e-6))
+                ty_v = lerp(t0, t1, settle(lu))
+                break
+    else:
+        ty_v = lerp(c0.get("ty", 1080), c1.get("ty", 1080), e)
     cam = dict(
-        ax=lerp(sc["ax"][0], sc["ax"][1], e) +
-           ambient(t_global, 1, 7.0, 9.1),
-        ay=lerp(sc["ay"][0], sc["ay"][1], e) +
-           ambient(t_global, 2, 5.0, 7.3),
-        scale=lerp(sc["sc"][0], sc["sc"][1], e) *
+        ax=lerp(c0["ax"], c1["ax"], e) +
+           ambient(t_global, 1, 11.0, 9.1),
+        ay=lerp(c0["ay"], c1["ay"], e) +
+           ambient(t_global, 2, 8.0, 7.3),
+        scale=lerp(c0["sc"], c1["sc"], e) *
               (1.0 + 0.005 * math.sin(2 * math.pi * t_global / 8.3)),
-        yaw=lerp(sc["yaw"][0], sc["yaw"][1], e) +
-            ambient(t_global, 3, 0.35, 11.0),
-        pitch=lerp(sc["pitch"][0], sc["pitch"][1], e) +
-              ambient(t_global, 4, 0.25, 10.2),
-        roll=lerp(sc["roll"][0], sc["roll"][1], e) +
-             ambient(t_global, 5, 0.30, 12.4),
-        ty=lerp(sc["ty"][0], sc["ty"][1], e),
+        yaw=lerp(c0["yaw"], c1["yaw"], e) +
+            ambient(t_global, 3, 0.58, 11.0),
+        pitch=lerp(c0["pitch"], c1["pitch"], e) +
+              ambient(t_global, 4, 0.40, 10.2),
+        roll=lerp(c0["roll"], c1["roll"], e) +
+             ambient(t_global, 5, 0.52, 12.4),
+        ty=ty_v,
     )
     return cam, u
 
@@ -764,8 +882,11 @@ def scene_focus(sc, u, src_t):
     rack = sc.get("rack")
     if rack is None:
         return (540.0, lerp(fy0, fy1, settle(u)))
-    a, b = rack
-    p = ease_in_out_cubic((src_t - a) / (b - a))
+    if isinstance(rack, dict):
+        a, b, fy0, fy1 = rack["w1"], rack["w2"], rack["fy0"], rack["fy1"]
+    else:
+        a, b = rack
+    p = ease_in_out_cubic(clamp((src_t - a) / max(b - a, 1e-6)))
     return (540.0, lerp(fy0, fy1, p))
 
 
@@ -775,18 +896,94 @@ def scene_focus(sc, u, src_t):
 _LOGO = None
 
 
+def draw_left_copy(canvas, sc, t_local, dur):
+    """V12: copy restored in the void — accent-dot problem line, masked
+    slide-up headline reveal, quiet sub. Drawn AFTER the lens grade so the
+    type stays razor-sharp; grain still lands on top."""
+    cp = sc.get("copy")
+    if not cp:
+        return
+    fade = 1.0
+    if t_local > dur - 0.4:
+        fade = 1.0 - ease_in_out_cubic(clamp((t_local - (dur - 0.4)) / 0.4))
+    if fade <= 0.002:
+        return
+
+    layer = np.zeros((H, W, 4), dtype=np.uint8)
+    im = Image.fromarray(layer, "RGBA")
+    d = ImageDraw.Draw(im)
+    x = 104
+    y_center = cp.get("fy", 560)
+
+    # --- headline lines: masked slide-up entrance (rise 46 px) ---
+    lines = cp["headline"]
+    fs_h = 54
+    lh = 66
+    total_h = len(lines) * lh
+    y0 = y_center - total_h // 2 + 14
+    for li, line in enumerate(lines):
+        t0 = 0.25 + li * 0.10
+        p = clamp((t_local - t0) / 0.55)
+        if p <= 0.0:
+            continue
+        e = ease_out_quint(p)
+        dy = int((1.0 - e) * 46)
+        alpha = int(255 * fade * min(1.0, p * 1.6))
+        if alpha <= 0:
+            continue
+        tmp = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        td = ImageDraw.Draw(tmp)
+        ly = y0 + li * lh + dy
+        td.text((x, ly), line, font=get_font(fs_h),
+                fill=(246, 246, 250, alpha))
+        # masked reveal: only the line's band is kept as it rises
+        band = Image.new("L", (W, H), 0)
+        ImageDraw.Draw(band).rectangle(
+            [0, max(0, ly), W, y0 + li * lh + fs_h + 10], fill=255)
+        alpha_mask = Image.composite(tmp.split()[3],
+                                     Image.new("L", (W, H), 0), band)
+        tmp.putalpha(alpha_mask)
+        im = Image.alpha_composite(im, tmp)
+
+    d = ImageDraw.Draw(im)
+
+    # --- problem line: accent dot + tracked uppercase ---
+    p_in = clamp((t_local - 0.12) / 0.45)
+    if p_in > 0.0:
+        e = ease_out_quint(p_in)
+        a = int(235 * fade * min(1.0, p_in * 1.8))
+        yp = y0 - 54 + int((1.0 - e) * 12)
+        d.ellipse([x, yp + 6, x + 8, yp + 14], fill=(124, 138, 255, a))
+        cx = x + 22
+        for ch in cp["problem"]:
+            d.text((cx, yp), ch, font=get_font(15), fill=(176, 180, 198, a))
+            cx += 12.5 if ch != " " else 7.0
+
+    # --- sub line ---
+    s_in = clamp((t_local - 0.60) / 0.5)
+    if s_in > 0.0:
+        e = ease_out_quint(s_in)
+        a = int(210 * fade * min(1.0, s_in * 1.6))
+        ys = y0 + total_h + 20 + int((1.0 - e) * 14)
+        d.text((x, ys), cp["sub"], font=get_reg(20), fill=(150, 154, 172, a))
+
+    arr = np.asarray(im, dtype=np.float32)
+    al = arr[:, :, 3:4] / 255.0
+    canvas[:] = canvas * (1.0 - al) + (arr[:, :, :3] / 255.0) * al
+
+
 def draw_endcard(canvas, t_local, dur):
     global _LOGO
     if _LOGO is None:
         _LOGO = Image.open(LOGO_PATH).convert("RGBA")
 
-    a_in = ease_out_expo(t_local / 0.9)
-    a_out = 1.0 - ease_in_out_cubic((t_local - (dur - 1.9)) / 1.1)
+    a_in = ease_out_expo(t_local / 0.75)
+    a_out = 1.0 - ease_in_out_cubic((t_local - (dur - 1.4)) / 0.9)
     a = clamp(min(a_in, a_out))
     if a <= 0.003:
         return
 
-    sc = lerp(1.03, 1.0, ease_out_expo(t_local / 1.3))
+    sc = lerp(1.03, 1.0, ease_out_expo(t_local / 1.1))
     size = int(104 * sc)
     font = get_font(int(76 * sc))
     tmp = ImageDraw.Draw(Image.new("L", (1, 1)))
@@ -810,74 +1007,85 @@ def draw_endcard(canvas, t_local, dur):
 
     arr = np.array(ov, dtype=np.float32)
     al = arr[:, :, 3:4] / 255.0
-    canvas[:] = canvas * (1.0 - al) + arr[:, :, [2, 1, 0]] * al
+    canvas[:] = canvas * (1.0 - al) + (arr[:, :, [2, 1, 0]] / 255.0) * al
 
 
 # ----------------------------------------------------------------------------
 # FRAME RENDERING
 # ----------------------------------------------------------------------------
 def render_subframe(sc, t_local, t_global, get_clip):
-    """One sub-frame of the scene (camera + source time evaluated at t_local)."""
+    """One sub-frame of the scene (camera + source time at t_local).
+    Returns (canvas, exp, gam, flags) — grade/flags applied later in
+    render_frame so overlays (copy, endcard) can stay razor-sharp."""
     dur = sc["t1"] - sc["t0"]
     canvas = np.full((H, W, 3), BG, dtype=np.float32)
 
-    if sc["clip"] is None:                       # endcard — no camera
-        draw_endcard(canvas, t_local, dur)
-        return canvas, 1.8, 0.45   # lift so the lockup reads pure white
+    if sc.get("rec") is None:                    # endcard: pure black stage
+        return canvas, 1.0, 1.0, dict(flat=True)
 
     cam, u = scene_cam(sc, t_local, t_global)
-    src_t = speed_ramp(u, sc["src"][0], sc["src"][1], sc["valleys"])
-    crop = get_clip(sc["clip"]).get_cropped(src_t)
+    src_t = map_src(sc, u)
+    crop = get_clip(sc["rec"]).get_cropped(src_t)
     R = rot_matrix(cam["yaw"], cam["pitch"])
     focus = scene_focus(sc, u, src_t)
 
-    # elevated modals sync to the recording (content-driven)
+    # elevated modals: synced to in-recording content, then pulled in Z
     z_mod = None
     force = 0.0
-    if sc["name"] == "s06_courses":
-        pull = ease_in_out_cubic((src_t - 7.45) / 0.75)
+    zm = sc.get("z_modal")
+    if zm:
+        pull = ease_in_out_cubic((src_t - zm["start"]) / zm["dur"])
         if pull > 0.02:
-            force = 0.65 * pull
-            box = (36, 976, 1044, 2110)
-            z_mod = (prepare_modal(crop, box), box, 46.0 * pull, pull)
-    elif sc["name"] == "s07_tt4k":
-        pull = ease_in_out_cubic((src_t - 6.35) / 0.55)
-        if pull > 0.02:
-            force = 0.62 * pull
-            box = (36, 285, 1044, 1765)
-            z_mod = (prepare_modal(crop, box), box, 42.0 * pull, pull)
-    elif sc["name"] == "s08_ota":
-        force = 0.65
-        box = (36, 1075, 1044, 2050)
-        z_mod = (prepare_modal(crop, box), box, 44.0, 1.0)
+            force = (0.75 if sc["name"] == "S8" else 0.70) * pull
+            box = zm["box"]
+            z_mod = (prepare_modal(crop, box), box, zm["elev"] * pull, pull)
+            if zm.get("blur"):
+                pass
 
     screen = prepare_screen(crop, R, cam["scale"], focus,
-                            sc["dof_k"], sc["sig"], sc["falloff"],
+                            sc["dof_k"], SIGMAS, FALLOFF,
                             force_global=force)
 
     add_pool(canvas, cam["ax"], cam["ay"], sc["accent"], sc["pool"])
-    op = ease_out_quint(t_local / 0.55) if sc["name"] == "s01_macro" else 1.0
+    op = ease_out_quint(t_local / 0.55) if sc["name"] == "S1" else 1.0
     project_slab(canvas, screen, cam, opacity=op, z_modal=z_mod)
-    return canvas, sc["exp"], sc["gam"]
+    return canvas, sc["exp"], sc["gam"], dict(flat=False,
+                                              bloom=BLOOM_AMT, ca=CA_AMT)
 
 
 def render_frame(sc, fi, get_clip, sub):
     dur = sc["t1"] - sc["t0"]
     t_local = fi / FPS
     acc = np.zeros((H, W, 3), dtype=np.float32)
-    exp, gam = EXPOSURE, 1.0
+    exp, gam, flags = EXPOSURE, 1.0, dict(flat=False)
     for k in range(sub):
         off = ((k + 0.5) / sub - 0.5) * SHUTTER / FPS
         t_s = clamp(t_local + off, 0.0, max(dur - 1e-4, 0.0))
-        sub_canvas, exp, gam = render_subframe(sc, t_s, sc["t0"] + t_s, get_clip)
+        sub_canvas, exp, gam, flags = render_subframe(
+            sc, t_s, sc["t0"] + t_s, get_clip)
         acc += sub_canvas
     acc /= sub
 
-    # editorial fade-in on the opening shot
+    # editorial fade-in on the opening shot; endcard grain fades to a
+    # pure #000000 tail (kills the last film-grain speckle)
     fade = 1.0
-    if sc["name"] == "s01_macro":
-        fade = ease_out_cubic(t_local / 1.8)
-    return post_process(acc, fi, fade=fade, exposure=exp, gamma=gam)
+    if sc["name"] == "S1":
+        fade = ease_out_cubic(t_local / 1.3)
+    elif sc.get("rec") is None and t_local > dur - 0.45:
+        fade = 1.0 - ease_in_out_cubic((t_local - (dur - 0.45)) / 0.45)
+
+    # 1) lens + grade (bloom, CA, vignette, exposure, luma tonemap)
+    frame = post_lens(acc, fi, exposure=exp, gamma=gam,
+                      flat=flags.get("flat", False),
+                      bloom_amt=flags.get("bloom", 0.0),
+                      ca_amt=flags.get("ca", 0.0))
+    # 2) sharp overlays: left-column copy / endcard lockup
+    draw_left_copy(frame, sc, t_local, dur)
+    if sc.get("rec") is None:
+        draw_endcard(frame, t_local, dur)
+    # 3) grain last + fade
+    frame = post_grain_fade(frame, fi, fade=fade)
+    return (frame * 255.0 + 0.5).astype(np.uint8)
 
 
 # ----------------------------------------------------------------------------
@@ -885,7 +1093,7 @@ def render_frame(sc, fi, get_clip, sub):
 # ----------------------------------------------------------------------------
 def render_segment(sc):
     n_frames = int(round((sc["t1"] - sc["t0"]) * FPS))
-    out_path = os.path.join(OUT_DIR, f"v11_{sc['name']}.mp4")
+    out_path = os.path.join(OUT_DIR, f"v12_{sc['name']}.mp4")
     clips = {}
 
     def get_clip(fn):
@@ -920,20 +1128,20 @@ def render_segment(sc):
 
 
 PREVIEW_SAMPLES = [
-    ("s01_macro",   3.2, "01 macro open"),
-    ("s02_biometric", 5.6, "02 pull-back CPI"),
-    ("s03_id",      4.2, "03 id orbital"),
-    ("s04_whatif",  5.0, "04 what-if rack"),
-    ("s05_buffer",  3.4, "05 buffer +3"),
-    ("s06_courses", 6.6, "06 marks lift"),
-    ("s07_tt4k",    3.6, "07 export 4k"),
-    ("s08_ota",     5.2, "08 ota push-in"),
-    ("s09_endcard", 2.2, "09 endcard"),
+    ("S1", 2.0, "S1 splash macro"),
+    ("S2", 2.0, "S2 checkmark"),
+    ("S3", 3.5, "S3 id flip"),
+    ("S4", 2.8, "S4 what-if"),
+    ("S5", 3.0, "S5 100pct ON"),
+    ("S6", 4.6, "S6 marks modal"),
+    ("S7", 3.6, "S7 export pull"),
+    ("S8", 4.0, "S8 install"),
+    ("S9", 2.0, "S9 endcard"),
 ]
 
 
 def run_preview(sub=2):
-    print(f"V11 preview — Linear-look QA sheet (SUB={sub})...")
+    print(f"V12 preview — Linear-look QA sheet (SUB={sub})...")
     by_name = {s["name"]: s for s in SCENES}
     clips = {}
 
@@ -970,19 +1178,19 @@ def run_preview(sub=2):
         print(f"    {label:20s} {m:6.2f}  {s:9.1f}")
 
     sheet = np.vstack([np.hstack(tiles[r * 3:(r + 1) * 3]) for r in range(3)])
-    p = os.path.join(PREV_DIR, "v11_contact_sheet.jpg")
+    p = os.path.join(PREV_DIR, "v12_contact_sheet.jpg")
     cv2.imwrite(p, sheet, [cv2.IMWRITE_JPEG_QUALITY, 92])
     print("Saved:", p)
 
 
 def run_full():
     t0 = time.time()
-    print(f"V11 FULL RENDER — {TOTAL_DUR:.1f}s @ {FPS}fps, "
+    print(f"V12 FULL RENDER — {TOTAL_DUR:.1f}s @ {FPS}fps, "
           f"{len(SCENES)} scenes, SUB={SUB}, {WORKERS} workers")
     with ProcessPoolExecutor(max_workers=WORKERS) as ex:
         seg_paths = list(ex.map(render_segment, SCENES))
 
-    concat_txt = os.path.join(OUT_DIR, "v11_concat.txt")
+    concat_txt = os.path.join(OUT_DIR, "v12_concat.txt")
     with open(concat_txt, "w") as f:
         for p in seg_paths:
             f.write(f"file '{os.path.abspath(p)}'\n")
