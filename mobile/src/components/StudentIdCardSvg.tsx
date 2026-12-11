@@ -658,4 +658,4 @@ const StudentIdCardSvg = forwardRef<Svg, StudentIdCardSvgProps>(
 
 StudentIdCardSvg.displayName = 'StudentIdCardSvg';
 
-export default StudentIdCardSvg;
+export default React.memo(StudentIdCardSvg);

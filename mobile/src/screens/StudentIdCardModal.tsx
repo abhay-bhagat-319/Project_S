@@ -593,6 +593,8 @@ export default function StudentIdCardModal({
                   >
                     {/* Front Face (0deg -> 180deg) */}
                     <Animated.View
+                      renderToHardwareTextureAndroid={true}
+                      shouldRasterizeIOS={true}
                       style={[
                         styles.cardFace,
                         {
@@ -628,6 +630,8 @@ export default function StudentIdCardModal({
 
                     {/* Back Face (-180deg -> 0deg) */}
                     <Animated.View
+                      renderToHardwareTextureAndroid={true}
+                      shouldRasterizeIOS={true}
                       style={[
                         styles.cardFace,
                         styles.cardBackLayer,
