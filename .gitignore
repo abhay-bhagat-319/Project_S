@@ -14,3 +14,13 @@ claude.md
 # Documentation
 docs/
 
+
+# Demo renderer assets & outputs (large binaries stay out of git)
+.venv/
+work/
+recordings/
+reference/
+screenshots/
+output/
+artifacts/
+__pycache__/
