@@ -264,29 +264,56 @@ class VideoClip:
             raise RuntimeError(f"cannot open recording: {filename}")
         self.fps = self.cap.get(cv2.CAP_PROP_FPS) or 60.0
         self.total = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        self.last_idx = -1
-        self.last_frame = None
+        self.a_idx = None      # decoded pair for temporal blending
+        self.b_idx = None
+        self.f_a = None
+        self.f_b = None
 
     def get_cropped(self, sec):
-        idx = int(clamp(sec * self.fps, 0, max(0, self.total - 1)))
-        if idx == self.last_idx and self.last_frame is not None:
-            return self.last_frame
-        if idx < self.last_idx:
-            # backwards (rare: preview sampling) -> hard seek
-            self.cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
-        else:
-            # forward: decode the gap sequentially — far cheaper than set()
-            for _ in range(idx - self.last_idx - 1):
-                if not self.cap.read()[0]:
-                    break
-        ok, frame = self.cap.read()
-        if not ok or frame is None:
-            return self.last_frame if self.last_frame is not None else \
-                np.zeros((PH_H, PH_W, 3), dtype=np.uint8)
-        crop = frame[CROP_TOP:2400 - CROP_BOT, :]
-        self.last_idx = idx
-        self.last_frame = crop
-        return crop
+        """Temporal-blend pulldown: blends floor/ceil source frames by the
+        fractional position instead of nearest-frame snapping, so 60fps ->
+        24fps slow-motion (ID flip, what-if resize, progress bar) has no
+        micro-stutter. Returns float32 (0-255)."""
+        total = max(self.total, 2)
+        pos = clamp(sec * self.fps, 0.0, total - 1 - 1e-4)
+        i0 = int(math.floor(pos))
+        i1 = min(i0 + 1, total - 1)
+        w = pos - i0
+        if not (self.a_idx == i0 and self.b_idx == i1):
+            if self.a_idx is not None and i0 == self.b_idx and i1 == i0 + 1:
+                # slide forward one frame (the common full-render path)
+                self.a_idx, self.f_a = self.b_idx, self.f_b
+                ok, frame = self.cap.read()
+                if ok and frame is not None:
+                    self.b_idx = self.a_idx + 1
+                    self.f_b = frame[CROP_TOP:2400 - CROP_BOT, :].astype(np.float32)
+                else:
+                    self.b_idx, self.f_b = self.a_idx, self.f_a
+            else:
+                # backwards or jump -> hard seek to i0, decode the pair
+                self.cap.set(cv2.CAP_PROP_POS_FRAMES, i0)
+                ok, f0 = self.cap.read()
+                if not ok or f0 is None:
+                    z = np.zeros((PH_H, PH_W, 3), dtype=np.float32)
+                    self.a_idx = self.b_idx = i0
+                    self.f_a = self.f_b = z
+                else:
+                    self.a_idx = i0
+                    self.f_a = f0[CROP_TOP:2400 - CROP_BOT, :].astype(np.float32)
+                    if i1 > i0:
+                        ok1, f1 = self.cap.read()
+                        if ok1 and f1 is not None:
+                            self.b_idx = i1
+                            self.f_b = f1[CROP_TOP:2400 - CROP_BOT, :].astype(np.float32)
+                        else:
+                            self.b_idx, self.f_b = i0, self.f_a
+                    else:
+                        self.b_idx, self.f_b = i0, self.f_a
+        if w <= 1e-6 or self.a_idx == self.b_idx:
+            return self.f_a
+        if w >= 1.0 - 1e-6:
+            return self.f_b
+        return self.f_a * (1.0 - w) + self.f_b * w
 
     def close(self):
         self.cap.release()
@@ -727,21 +754,21 @@ SCENES = [
     # S1 — cold open macro push, splash; end src before the fade-out glitch.
     dict(name="S1", label="Shiksha Portal", rec="01_initial_login.mp4", dur=3.2, accent=[120, 255, 214], exp=1.147, gam=1.25,
          src_segs=[(0.0, 1.0, 0.40, 2.45, [(0.5, 0.30, 0.35)])],
-         cam=dict(ax=1330, ay=520, ty=1050, sc=1.65, yaw=-13.0, pitch=15.0, roll=-7.5),
-         cam_end=dict(ax=1300, ay=600, ty=1000, sc=1.42, yaw=-9.0, pitch=12.5, roll=-6.0),
+         cam=dict(ax=1450, ay=520, ty=1050, sc=1.65, yaw=-13.0, pitch=15.0, roll=-7.5),
+         cam_end=dict(ax=1420, ay=600, ty=1000, sc=1.42, yaw=-9.0, pitch=12.5, roll=-6.0),
          focus=(828, 840), dof_k=230, pool=0.012,
          copy=dict(problem="IISER BHOPAL",
                    headline=["Project_S.", "Your entire student portal."],
-                   sub="Offline-first. Built in Flutter.",
-                   fy=560)),
+                   sub="Offline-first. Expo / React Native.",
+                   fs=50, fy=560)),
     # S2 — internal CUT: mint checkmark (3.6→4.65) → unlocked dashboard
     # (5.6→7.2); the 4.7–5.5 black/glitch span is skipped entirely.
     dict(name="S2", label="Unlock Student Portal", rec="02_biometric_unlock.mp4", dur=5.5, accent=[120, 139, 255], exp=0.708, gam=1.25,
          src_segs=[(0.0, 0.40, 3.60, 4.65, [(0.7, 0.30, 0.40)]),
                     (0.40, 1.0, 5.60, 7.20, [(0.35, 0.25, 0.50)])],
          cam=dict(ax=1380, ay=640, ty=1500, sc=1.18, yaw=-14.0, pitch=16.0, roll=-9.0),
-         cam_end=dict(ax=1310, ay=700, ty=1100, sc=0.94, yaw=-8.0, pitch=11.0, roll=-6.5),
-         ty_segs=[(0.0, 0.40, 1500, 1500), (0.40, 1.0, 1100, 1100)],
+         cam_end=dict(ax=1310, ay=560, ty=1180, sc=0.94, yaw=-8.0, pitch=11.0, roll=-6.5),
+         ty_segs=[(0.0, 0.40, 1500, 1500), (0.40, 1.0, 1180, 1180)],
          focus=(0, 0), dof_k=270, pool=0.02,
          rack=dict(w1=5.55, w2=6.70, fy0=1401, fy1=867),
          copy=dict(problem="BIOMETRIC AUTH",
@@ -750,12 +777,12 @@ SCENES = [
                    fy=560)),
     # S3 — 3D ID card open caught (2.9–3.3), flip at ~4.6; ends before the
     # edit drawer rises at 7.5. Opposing yaw swing vs S2.
-    dict(name="S3", label="3D ID Card", rec="03_dashboard_digital_id.mp4", dur=6.2, accent=[120, 139, 255], exp=0.237, gam=1.25,
+    dict(name="S3", label="3D ID Card", rec="03_dashboard_digital_id.mp4", dur=6.2, accent=[120, 139, 255], exp=1.017, gam=1.25,
          src_segs=[(0.0, 1.0, 2.68, 7.30,
                      [(0.08, 0.10, 0.55), (0.40, 0.13, 0.62),
                       (0.75, 0.15, 0.40)])],
-         cam=dict(ax=1420, ay=540, ty=1100, sc=0.94, yaw=-15.0, pitch=13.0, roll=9.0),
-         cam_end=dict(ax=1340, ay=590, ty=1100, sc=1.06, yaw=10.0, pitch=10.0, roll=5.5),
+         cam=dict(ax=1420, ay=540, ty=1100, sc=0.76, yaw=-15.0, pitch=13.0, roll=9.0),
+         cam_end=dict(ax=1340, ay=590, ty=1100, sc=0.86, yaw=10.0, pitch=10.0, roll=5.5),
          focus=(1209, 1209), dof_k=320, pool=0.02,
          copy=dict(problem="DIGITAL IDENTITY",
                    headline=["3D identity.", "Tap to flip."],
@@ -775,10 +802,10 @@ SCENES = [
     # S5 — opposing yaw glide; ends at 7.1 while 100.0% still shows
     # (toggle flips OFF at 7.2 in the recording).
     dict(name="S5", label="Bunk Tracker", rec="05_attendance_admin_buffer.mp4", dur=5.2, accent=[255, 178, 92], exp=1.138, gam=1.25,
-         src_segs=[(0.0, 1.0, 4.30, 7.10,
+         src_segs=[(0.0, 1.0, 4.42, 7.10,
                      [(0.35, 0.18, 0.60), (0.62, 0.14, 0.50)])],
-         cam=dict(ax=1430, ay=520, ty=1250, sc=1.18, yaw=14.0, pitch=13.0, roll=9.0),
-         cam_end=dict(ax=1350, ay=620, ty=1250, sc=1.02, yaw=4.0, pitch=11.0, roll=6.0),
+         cam=dict(ax=1430, ay=520, ty=880, sc=1.18, yaw=14.0, pitch=13.0, roll=9.0),
+         cam_end=dict(ax=1350, ay=620, ty=880, sc=1.02, yaw=4.0, pitch=11.0, roll=6.0),
          focus=(0, 0), dof_k=200, pool=0.02,
          rack=dict(w1=5.20, w2=6.20, fy0=1100, fy1=1050),
          copy=dict(problem="ATTENDANCE BUNK TRACKER",
@@ -799,34 +826,48 @@ SCENES = [
          z_modal=dict(box=(36, 976, 1044, 2110), elev=85, radius=30,
                       start=7.8, dur=0.6, shadow=0.72, blur=30,
                       slices=(20, 10)),
-         copy=dict(problem="RESULTS",
-                   headline=["Crisp scores,", "no clutter."],
-                   sub="Credits, SGPA and backlogs in one view.",
+         copy=dict(problem="COURSE SYLLABUS",
+                   headline=["Syllabus &", "course details."],
+                   sub="Prescribed textbooks, all in one view.",
+                   fy=560),
+         copy_b=dict(problem="RESULTS",
+                     headline=["Crisp scores,", "no clutter."],
+                     sub="Credits, SGPA and backlogs in one view.",
+                     fy=560),
+         copy_switch=0.42),
+    # S6b — Reports list (Cumulative/Semester Grade Report, verified +
+    # PDF badges). Source stops at 12.5: the tap that opens the placeholder
+    # PDF viewer happens at 12.7-12.8 and is deliberately excluded.
+    dict(name="S6b", label="Grade Reports", rec="08_schedules_reports.mp4",
+         dur=3.8, accent=[120, 139, 255], exp=1.0, gam=1.25,
+         src_segs=[(0.0, 1.0, 10.7, 12.5, [(0.5, 0.30, 0.40)])],
+         cam=dict(ax=1400, ay=560, ty=880, sc=1.02, yaw=12.0, pitch=13.0, roll=8.0),
+         cam_end=dict(ax=1350, ay=610, ty=920, sc=1.10, yaw=4.0, pitch=10.0, roll=5.0),
+         focus=(430, 660), dof_k=200, pool=0.02,
+         copy=dict(problem="VERIFIED REPORTS",
+                   headline=["Grade reports,", "ready to share."],
+                   sub="Cumulative & semester, verified.",
                    fy=560)),
     # S7 — real pull-back reveal: deep scale so the whole Export modal
     # (header + buttons) stays inside frame; fixes the cropped preview.
     dict(name="S7", label="Timetable Export", rec="07_timetable_export.mp4", dur=5.2, accent=[120, 139, 255], exp=1.101, gam=1.25,
-         src_segs=[(0.0, 1.0, 5.40, 10.50, [(0.42, 0.18, 0.58)])],
-         cam=dict(ax=1320, ay=540, ty=972, sc=1.26, yaw=11.0, pitch=15.0, roll=9.0),
-         cam_end=dict(ax=1360, ay=560, ty=972, sc=0.74, yaw=4.0, pitch=8.0, roll=4.5),
+         src_segs=[(0.0, 1.0, 6.80, 10.50, [(0.42, 0.18, 0.58)])],
+         cam=dict(ax=1320, ay=540, ty=1000, sc=1.08, yaw=11.0, pitch=15.0, roll=9.0),
+         cam_end=dict(ax=1360, ay=560, ty=1000, sc=0.70, yaw=4.0, pitch=8.0, roll=4.5),
          focus=(818, 818), dof_k=190, pool=0.02,
          z_modal=dict(box=(36, 285, 1044, 1765), elev=78, radius=28,
-                      start=6.35, dur=0.55, shadow=0.70, blur=28,
+                      start=4.5, dur=0.5, shadow=0.70, blur=28,
                       slices=(20, 10)),
          copy=dict(problem="SCHEDULE",
                    headline=["4K Timetable.", "Share-ready."],
-                   sub="Auto-applies the 3-class medical buffer.",
+                   sub="Portrait or landscape. Share as PNG.",
                    fy=560)),
     # S8 — finale: push-in, deeper valley on the Install reveal (src 15.6+).
     dict(name="S8", label="Install", rec="09_portal_settings_update.mp4", dur=5.0, accent=[120, 255, 214], exp=0.823, gam=1.25,
          src_segs=[(0.0, 1.0, 12.60, 17.30, [(0.55, 0.20, 0.60)])],
-         cam=dict(ax=1390, ay=620, ty=1500, sc=1.00, yaw=-11.0, pitch=14.0, roll=-9.0),
-         cam_end=dict(ax=1330, ay=700, ty=1500, sc=1.20, yaw=-5.0, pitch=10.0, roll=-6.5),
-         focus=(0, 0), dof_k=150, pool=0.02,
-         rack=dict(w1=14.5, w2=16.0, fy0=1307, fy1=1467),
-         z_modal=dict(box=(36, 1075, 1044, 2050), elev=88, radius=30,
-                      start=12.9, dur=0.5, shadow=0.72, blur=30,
-                      slices=(20, 10)),
+         cam=dict(ax=1390, ay=620, ty=1560, sc=0.98, yaw=-11.0, pitch=14.0, roll=-9.0),
+         cam_end=dict(ax=1330, ay=700, ty=1560, sc=1.04, yaw=-5.0, pitch=10.0, roll=-6.5),
+         focus=(1562, 1562), dof_k=320, pool=0.02,
          copy=dict(problem="ONE-TAP INSTALL",
                    headline=["From GitHub", "Releases."],
                    sub="Background download. Instant install.",
@@ -903,6 +944,11 @@ def draw_left_copy(canvas, sc, t_local, dur):
     cp = sc.get("copy")
     if not cp:
         return
+    t_anim = t_local
+    sw = sc.get("copy_switch")
+    if sw is not None and t_local >= sw * dur:
+        cp = sc.get("copy_b") or cp
+        t_anim = t_local - sw * dur      # replay entrance at the hard cut
     fade = 1.0
     if t_local > dur - 0.4:
         fade = 1.0 - ease_in_out_cubic(clamp((t_local - (dur - 0.4)) / 0.4))
@@ -917,13 +963,13 @@ def draw_left_copy(canvas, sc, t_local, dur):
 
     # --- headline lines: masked slide-up entrance (rise 46 px) ---
     lines = cp["headline"]
-    fs_h = 54
-    lh = 66
+    fs_h = cp.get("fs", 54)
+    lh = fs_h + 12
     total_h = len(lines) * lh
     y0 = y_center - total_h // 2 + 14
     for li, line in enumerate(lines):
         t0 = 0.25 + li * 0.10
-        p = clamp((t_local - t0) / 0.55)
+        p = clamp((t_anim - t0) / 0.55)
         if p <= 0.0:
             continue
         e = ease_out_quint(p)
@@ -948,7 +994,7 @@ def draw_left_copy(canvas, sc, t_local, dur):
     d = ImageDraw.Draw(im)
 
     # --- problem line: accent dot + tracked uppercase ---
-    p_in = clamp((t_local - 0.12) / 0.45)
+    p_in = clamp((t_anim - 0.12) / 0.45)
     if p_in > 0.0:
         e = ease_out_quint(p_in)
         a = int(235 * fade * min(1.0, p_in * 1.8))
@@ -960,7 +1006,7 @@ def draw_left_copy(canvas, sc, t_local, dur):
             cx += 12.5 if ch != " " else 7.0
 
     # --- sub line ---
-    s_in = clamp((t_local - 0.60) / 0.5)
+    s_in = clamp((t_anim - 0.60) / 0.5)
     if s_in > 0.0:
         e = ease_out_quint(s_in)
         a = int(210 * fade * min(1.0, s_in * 1.6))
@@ -1004,6 +1050,17 @@ def draw_endcard(canvas, t_local, dur):
     d = ImageDraw.Draw(ov)
     d.text((x0 + size + gap - tb[0], y0 + (size - th) // 2 - tb[1]),
            "Project_S", font=font, fill=(250, 250, 252, int(255 * a)))
+    # V13: two clean lines below the lockup (flat grade, no glow)
+    tag = "No server, no data breach."
+    ft = get_font(26)
+    tb2 = d.textbbox((0, 0), tag, font=ft)
+    d.text(((W - (tb2[2] - tb2[0])) / 2 - tb2[0], y0 + size + 44),
+           tag, font=ft, fill=(233, 234, 241, int(255 * a)))
+    repo = "github.com/abhay-bhagat-319/Project_S"
+    fr_ = get_reg(19)
+    tb3 = d.textbbox((0, 0), repo, font=fr_)
+    d.text(((W - (tb3[2] - tb3[0])) / 2 - tb3[0], y0 + size + 92),
+           repo, font=fr_, fill=(150, 154, 172, int(242 * a)))
 
     arr = np.array(ov, dtype=np.float32)
     al = arr[:, :, 3:4] / 255.0
@@ -1134,6 +1191,7 @@ PREVIEW_SAMPLES = [
     ("S4", 2.8, "S4 what-if"),
     ("S5", 3.0, "S5 100pct ON"),
     ("S6", 4.6, "S6 marks modal"),
+    ("S6b", 2.0, "S6b reports"),
     ("S7", 3.6, "S7 export pull"),
     ("S8", 4.0, "S8 install"),
     ("S9", 2.0, "S9 endcard"),
