@@ -35,17 +35,17 @@
 
   <!-- Navigation -->
   <p>
-    <a href="https://github.com">Quick Install</a> · 
-    <a href="https://github.com">Features</a> · 
-    <a href="https://github.com">Why Project_S</a> · 
-    <a href="https://github.com">Comparison</a> · 
-    <a href="https://github.com">Privacy & Security</a> · 
-    <a href="https://github.com">Technical Deep Dive</a> · 
+    <a href="#quick-install-for-students">Quick Install</a> · 
+    <a href="#features">Features</a> · 
+    <a href="#why-i-built-this-problem--solution">Why Project_S</a> · 
+    <a href="#benefits-over-the-shiksha-portal">Comparison</a> · 
+    <a href="#your-privacy--security">Privacy &amp; Security</a> · 
+    <a href="#technical-deep-dive-for-developers">Technical Deep Dive</a> · 
     <a href="https://github.com/abhay-bhagat-319/Project_S/issues">Issues</a>
   </p>
 
   <!-- Code Snippet -->
-  <p><code>git clone https://github.com</code></p>
+  <p><code>git clone https://github.com/abhay-bhagat-319/Project_S.git</code></p>
 </div>
 
 <br />
@@ -63,20 +63,19 @@
 
 ## Features
 
-- **Instant Offline Dashboard**: Opens straight to your profile, roll number, passed/failed courses, and an interactive **CPI & SPI graph** across semesters—no waiting for pages to load.
-- **Smart 75% Attendance Calculator**: Shows your exact attendance percentage and date-wise Present/Absent history for every course, plus automatic class math:
-  - **Above 75%**: Tells you exactly how many upcoming classes you can safely skip.
-  - **Below 75%**: Tells you how many classes you must attend in a row to get back to 75%.
-- **Courses, Syllabi & 1-Tap SRS**: View your registered courses with slot and credit badges, tap **Course Info** to read the full syllabus and textbook list offline, or tap **SRS** to jump straight to your course feedback form.
-- **Offline Grade Reports**: Download your official Semester and Cumulative Grade Report PDFs once and open them anytime in your phone's PDF viewer.
-- **DOAA Schedules in One Place**: Access Academic Calendars, Class Timetables, Mid/End-Sem Exam Schedules, and Holiday lists inside the app, with automatic checks when DOAA uploads a revised PDF.
-- **Built-in Full Shiksha Portal**: Need a feature only on the website? Use the **Portal** tab with smooth desktop zoom and **automatic background login**—no more re-typing your password every time a session expires.
-- **1-Tap In-App Updates**: Notifies you when a new version is out, downloads it in the background, and lets you install with a single tap.
-
-## Upcoming Features
-
-- **Personal Weekly Timetable**: Automatic visual class schedule generated from your registered course slots (`A`, `B`, `C`, etc.).
-- **Quiz & Exam Marks Breakdown**: View individual quiz, mid-sem, and end-sem scores, weightages, and class averages for each course.
+- **Instant Offline Dashboard & CPI/SPI Graph**: Opens straight to your profile, roll number, passed/failed courses, and an interactive **CPI & SPI chart** across semesters—no waiting for pages to load.
+- **Digital Student ID Card**: Flippable front/back digital ID card (`StudentIdCardModal`) with a **Code128 barcode**, custom drawn signature pad, and one-tap card export/share.
+- **Smart 75% Attendance Calculator & What-If Simulator**:
+  - Shows exact attendance percentage and date-wise Present/Absent history for every course.
+  - Calculates how many classes you can safely skip (**above 75%**) or must attend in a row (**below 75%**), with a **True vs Admin Buffer** toggle.
+  - Includes an interactive **What-If Simulator** to preview how attending or missing upcoming classes shifts your percentage.
+- **Personal Weekly Timetable & Export**: Auto-builds your weekly class grid from Shiksha timetable/slots with customizable classes & breaks, color-coded cards, live attendance status badges per class, and portrait/landscape **image export**.
+- **Courses, Syllabi, Assessment Marks & 1-Tap SRS**: View registered courses with credits & slot badges, read full syllabi and textbooks offline, inspect **quiz, mid-sem, and end-sem marks**, or jump straight to **SRS** course feedback in one tap.
+- **Offline Grade Reports**: Download official Semester and Cumulative Grade Report PDFs once, validate integrity, and open anytime in your phone's PDF viewer.
+- **DOAA Academic Schedules**: Access Academic Calendars, Class Timetables, Mid/End-Sem Exam Schedules, and Holiday lists inside the app, with lightweight `HEAD` checks when DOAA uploads a revised PDF.
+- **Built-in Shiksha Portal & Biometric Lock**: Full desktop-viewport **Portal** tab with **silent background auto-login**, plus optional fingerprint/face unlock (`LockScreen`).
+- **Smart Background In-App Updates**: Wi-Fi prefetching, native Android `DownloadManager` background downloads with notification actions, SHA-256 verification against `SHA256SUMS.txt`, and 1-tap APK installation.
+- **Companion Laptop Extension**: Also available for desktop browsers via [IISERB Shiksha Portal Attendance Extension](https://github.com/abhay-bhagat-319/IISERB-shiksha-portal-attendance-extension).
 
 ## Why I Built This (Problem & Solution)
 
@@ -122,50 +121,27 @@ The sections below cover the internal architecture, networking design, server-lo
 ### System Architecture
 
 ```mermaid
-graph TD
-    subgraph UI["Presentation Layer (React Native 0.86 + Expo 57)"]
-        Nav["App.tsx (PagerView + Glassmorphic BlurView Nav)"]
-        Screens["Dashboard | Attendance | Courses | Schedules | Reports"]
-        Web["PortalWebviewScreen (1280px Desktop Viewport)"]
-        AuthUI["LockScreen (Biometrics) & LoginScreen"]
+graph LR
+    subgraph App["Mobile App (Expo 58 · React Native 0.88)"]
+        UI["Consent · Login / Lock · 5-Tab Pager<br/>(Dashboard · ID Card · Attendance · Courses · Timetable · Reports · Portal)"]
+        Sync["HttpPortalClient · HtmlParser<br/>SessionLifecycleManager"]
+        Storage["SecureStore (Keystore) · AsyncStorage<br/>FileSystem (PDFs & Updates)"]
+        Updates["UpdateService (Native Downloader)<br/>LifetimePingService (SHA-256 + PoW)"]
     end
 
-    subgraph Services["Core Domain & Sync Layer"]
-        SLM["SessionLifecycleManager (Auth & Dual-Phase Purge)"]
-        HPC["HttpPortalClient (8-Slot Semaphore + Re-Auth Mutex)"]
-        HP["HtmlParser (Regex & DOM Entity Sanitizer)"]
-        CS["CacheService (24h Cooldown & Scoped Storage)"]
-        RS["ReportsService (%PDF Validator + WebView Fallback)"]
-        ADS["AcademicDocsService (ETag / Last-Modified HEAD Check)"]
-        US["UpdateService (ARM64 Asset Selector + Resumable Download)"]
+    subgraph Remote["Direct Endpoints"]
+        Shiksha["Shiksha Portal<br/>(shiksha.iiserb.ac.in)"]
+        DOAA["DOAA PDFs<br/>(acad.iiserb.ac.in)"]
+        GH["GitHub Releases<br/>(APK & SHA256SUMS)"]
+        CF["Cloudflare Worker + D1<br/>(1-Time Anonymized Count)"]
     end
 
-    subgraph Native["On-Device Persistence & Native Android Layer"]
-        SS["SecureStore (Android Keystore Encryption)"]
-        AS["AsyncStorage (JSON Models & Sync Timestamps)"]
-        FS["Expo FileSystem (reports_docs/ & academic_docs/ & updates/)"]
-        SSL["IiserbOkHttpClientFactory (*.iiserb.ac.in Scoped TLS)"]
-    end
-
-    subgraph Remote["External Endpoints (Direct Device-to-Server)"]
-        Shiksha["Shiksha Portal (shiksha.iiserb.ac.in)"]
-        DOAA["DOAA Servers (acad.iiserb.ac.in / www.iiserb.ac.in)"]
-        GH["GitHub API (api.github.com)"]
-    end
-
-    Nav --> Screens & Web & AuthUI
-    AuthUI --> SLM
-    Screens --> HPC & RS & ADS
-    SLM --> HPC & SS
-    HPC --> HP & CS
-    RS --> HPC
-    RS -.->|"Fallback Base64 Bridge"| Web
-    CS --> AS
-    RS & ADS & US --> FS
-    HPC & ADS & US --> SSL
-    SSL -->|"Authenticated Intranet HTTP"| Shiksha
-    SSL -->|"HTTP HEAD & PDF Streams"| DOAA
-    SSL -->|"Standard CA TLS"| GH
+    UI --> Sync & Storage & Updates
+    Sync --> Storage
+    Sync -->|"Scoped TLS (iiserb.ac.in)"| Shiksha
+    Sync -->|"HTTP HEAD / PDF Stream"| DOAA
+    Updates -->|"HTTPS + SHA-256 Verify"| GH
+    Updates -.->|"1-Time Signed Hash (Opt-in)"| CF
 ```
 
 #### Key Engineering Highlights
@@ -236,9 +212,9 @@ cd android
 Project_S is built by students, for students. Contributions, bug reports, and UI improvements are always welcome!
 
 ### Open Roadmap & Good First Issues
-- **Timetable Slot Grid**: Build the interactive weekly timetable screen mapping registered course slots (`A`, `B`, `C`, etc.) to lecture timings.
-- **Course Assessment Marks UI**: Connect `CourseMarksModal.tsx` to `/secure/studentCourseMarks` to display quiz, mid-sem, and end-sem component scores and class averages.
-- **Parser Resilience**: Expand `HttpPortalClient.ts` and `htmlParser.ts` test coverage for edge-case department syllabus formats.
+- **Parser Resilience**: Expand `HttpPortalClient.ts` and `htmlParser.ts` test coverage for edge-case department syllabus, timetable, and marks formats.
+- **UI & Accessibility Polish**: Improve small-screen spacing, dark-theme contrast, and TalkBack labels across modals and charts.
+- **Documentation & Guides**: Add campus VPN setup tips, screenshots, and troubleshooting notes for new students.
 
 ### Contribution Workflow
 1. Fork the [Project\_S repository](https://github.com/abhay-bhagat-319) and create a branch (`git checkout -b feat/your-feature`).
