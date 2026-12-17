@@ -8,6 +8,7 @@ import { SecureStorageService } from '../services/SecureStorageService';
 import { CacheService } from '../services/CacheService';
 import { SessionLifecycleManager } from '../services/SessionLifecycleManager';
 import { UpdateService, UpdateInfo } from '../services/UpdateService';
+import { LifetimePingService } from '../services/LifetimePingService';
 import { AppConfig } from '../constants/Config';
 import CreditsModal from './CreditsModal';
 import DownloadV2Icon from '../components/icons/DownloadV2Icon';
@@ -411,6 +412,26 @@ export default function SettingsScreen({
             <Text style={styles.settingDescription}>Meet the maintainers and open-source contributors</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={Theme.colors.textSecondary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.settingItem, styles.borderTop]}
+          onPress={() => {
+            const target =
+              LifetimePingService.getServerBaseUrl() || `${AppConfig.REPO_WEB_URL}/tree/main/server`;
+            Linking.openURL(target).catch(() => {});
+          }}
+          activeOpacity={0.7}
+        >
+          <View style={styles.settingTextContainer}>
+            <Text style={styles.settingLabel}>Lifetime Ping Transparency</Text>
+            <Text style={styles.settingDescription}>
+              {LifetimePingService.getServerBaseUrl()
+                ? 'Visit the ping server to see how the one-time count is handled'
+                : 'Inspect the open-source one-time ping server implementation'}
+            </Text>
+          </View>
+          <Ionicons name="open-outline" size={18} color={Theme.colors.textSecondary} />
         </TouchableOpacity>
       </View>
 

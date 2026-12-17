@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator, Alert, StatusBar, Platform, BackHandler, ToastAndroid } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator, Alert, StatusBar, Platform, BackHandler, ToastAndroid, AppState as RNAppState } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +20,7 @@ import { HttpPortalClient } from './src/services/HttpPortalClient';
 
 import LockScreen from './src/screens/LockScreen';
 import LoginScreen from './src/screens/LoginScreen';
+import FirstLaunchConsentScreen from './src/screens/FirstLaunchConsentScreen';
 import DashboardScreen from './src/screens/DashboardScreen';
 import CoursesScreen, { Course } from './src/screens/CoursesScreen';
 import AttendanceScreen from './src/screens/AttendanceScreen';
@@ -32,6 +33,7 @@ import UpdateModal from './src/screens/UpdateModal';
 import BackgroundDownloadPill from './src/components/BackgroundDownloadPill';
 import { UpdateService, UpdateInfo } from './src/services/UpdateService';
 import { NotificationService } from './src/services/NotificationService';
+import { LifetimePingService } from './src/services/LifetimePingService';
 import InteractiveTabIcon from './src/components/InteractiveTabIcon';
 import SyncProgressIndicator from './src/components/SyncProgressIndicator';
 
@@ -41,7 +43,7 @@ const coursesLottie = require('./assets/lottie/book_courses.json');
 const portalLottie = require('./assets/lottie/globe.json');
 const settingsLottie = require('./assets/lottie/settings.json');
 
-type AppState = 'INITIALIZING' | 'NEEDS_LOGIN' | 'LOCKED' | 'LOGGED_IN';
+type AppState = 'INITIALIZING' | 'NEEDS_CONSENT' | 'NEEDS_LOGIN' | 'LOCKED' | 'LOGGED_IN';
 type TabName = 'Profile' | 'Attendance' | 'Courses' | 'Portal' | 'Settings';
 
 const TABS: TabName[] = ['Profile', 'Attendance', 'Courses', 'Portal', 'Settings'];
@@ -370,8 +372,16 @@ function AppContent() {
 
     checkAppUpdates();
 
+    // Retry deferred lifetime ping on foreground resume (no-op unless acknowledged and not yet sent)
+    const appStateSub = RNAppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        LifetimePingService.flushPendingPing().catch(() => { });
+      }
+    });
+
     return () => {
       unsubscribeNotification();
+      appStateSub.remove();
     };
   }, []);
 
@@ -419,7 +429,7 @@ function AppContent() {
     }
   }, [updateInfo?.apkSha256]);
 
-  const bootstrapApp = async () => {
+  const resolveAuthAndEnterApp = async () => {
     try {
       const creds = await SecureStorageService.getCredentials();
       setCredentials(creds);
@@ -438,6 +448,31 @@ function AppContent() {
       console.log('Bootstrap failed:', e);
       setAppState('NEEDS_LOGIN');
     }
+  };
+
+  const bootstrapApp = async () => {
+    try {
+      const acknowledged = await LifetimePingService.hasAcknowledged();
+      if (!acknowledged) {
+        setAppState('NEEDS_CONSENT');
+        return;
+      }
+
+      LifetimePingService.flushPendingPing().catch(() => { });
+      await resolveAuthAndEnterApp();
+    } catch (e) {
+      console.log('Consent check failed:', e);
+      setAppState('NEEDS_CONSENT');
+    }
+  };
+
+  const handleConsentAccepted = async () => {
+    await LifetimePingService.acknowledgeConsent();
+    await resolveAuthAndEnterApp();
+    // Run PoW + network ping strictly after the UI transitions to avoid any button/frame stall
+    setTimeout(() => {
+      LifetimePingService.flushPendingPing().catch(() => { });
+    }, 50);
   };
 
   const loadCacheAndLogin = async () => {
@@ -710,6 +745,8 @@ function AppContent() {
           <ActivityIndicator size="large" color={Theme.colors.primary} />
           <Text style={styles.initializingText}>Loading Shiksha Wrapper...</Text>
         </View>
+      ) : appState === 'NEEDS_CONSENT' ? (
+        <FirstLaunchConsentScreen onAccepted={handleConsentAccepted} />
       ) : appState === 'LOCKED' ? (
         <LockScreen onUnlock={handleUnlockSuccess} onResetToLogin={handleLogoutSuccess} />
       ) : appState === 'NEEDS_LOGIN' ? (

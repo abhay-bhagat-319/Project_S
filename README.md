@@ -10,8 +10,18 @@
   <!-- Badges -->
   <p>
     <a href="https://github.com/abhay-bhagat-319/Project_S/releases/latest"><img src="https://img.shields.io/badge/Android-ARM64%20%7C%20Universal-6366f1?style=flat" alt="Android Platform" /></a>
-    <a href="https://github.com/abhay-bhagat-319/Project_S"><img src="https://img.shields.io/badge/%E2%96%B2%20Backend-Zero%20(100%25%20Local)-111827?style=flat" alt="Zero Backend" /></a>
+    <a href="https://project-s-ping.wangyachibhaji.workers.dev/"><img src="https://project-s-ping.wangyachibhaji.workers.dev/badge.svg" alt="Lifetime Users" /></a>
+    <a href="https://github.com/abhay-bhagat-319/Project_S"><img src="https://img.shields.io/badge/%E2%96%B2%20Backend-Local%20Data%20Only-111827?style=flat" alt="Local Data Only" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-d29922?style=flat" alt="License: MIT" /></a>
+  </p>
+
+  <br />
+
+  <!-- Live Lifetime User Count Graph (auto-updates periodically via Cloudflare Worker SVG) -->
+  <p>
+    <a href="https://project-s-ping.wangyachibhaji.workers.dev/">
+      <img src="https://project-s-ping.wangyachibhaji.workers.dev/chart.svg" alt="Project_S Lifetime Users Graph" width="680" />
+    </a>
   </p>
 
   <br />
@@ -99,7 +109,7 @@
 
 You log in with your IISERB LDAP credentials, so **Project_S** is built to make sure nobody—including the app developers—can ever see your data:
 
-- **No Backend Server**: Project_S has **zero servers, zero databases, and zero analytics**. Your phone talks directly to IISER Bhopal's official servers (`shiksha.iiserb.ac.in` and `iiserb.ac.in`), just like a web browser.
+- **No Student Data Backend**: Project_S has **zero analytics SDKs and zero student data servers**. Your phone talks directly to IISER Bhopal's official servers (`shiksha.iiserb.ac.in` and `iiserb.ac.in`). On first launch after explicit consent, official builds send only one anonymized one-way SHA-256 lifetime install ping to [the open-source counter](https://project-s-ping.wangyachibhaji.workers.dev/) (or compile from source to disable even that).
 - **Hardware-Encrypted Password**: Your login details never leave your phone. They are encrypted inside Android's hardware **Keystore** (the same secure chip banking apps use).
 - **Fingerprint / Face Lock**: Turn on Biometric Lock in Settings so only you can open your dashboard.
 - **Zero Creepy Permissions**: The app **never** asks for your contacts, camera, photos, microphone, or location. It only uses internet access, update notifications, and Android's package installer for in-app updates.

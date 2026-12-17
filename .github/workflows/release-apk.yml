@@ -108,6 +108,8 @@ jobs:
         working-directory: ./mobile/android
         env:
           CLEAN_VER: ${{ steps.get_version.outputs.clean_ver }}
+          EXPO_PUBLIC_PING_SERVER_URL: ${{ secrets.PING_SERVER_URL }}
+          EXPO_PUBLIC_PING_HMAC_SECRET: ${{ secrets.PING_HMAC_SECRET }}
         run: |
           mkdir -p ../dist_apks
 

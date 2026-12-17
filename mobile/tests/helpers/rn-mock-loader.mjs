@@ -9,6 +9,7 @@ export async function resolve(specifier, context, nextResolve) {
       'expo-intent-launcher',
       '@react-native-async-storage/async-storage',
       'expo-notifications',
+      'expo-secure-store',
     ].includes(specifier)
   ) {
     return {
@@ -68,6 +69,14 @@ export async function load(url, context, nextLoad) {
     'expo-application': `
       export const nativeApplicationVersion = '1.3.5';
       export const applicationId = 'com.iiserb.project_s';
+      export const getAndroidId = () => globalThis.__MOCK_ANDROID_ID__ ?? 'dd96dec43fb81c97';
+    `,
+    'expo-secure-store': `
+      const mem = (globalThis.__MOCK_SECURE_STORE__ ||= new Map());
+      export const getItemAsync = async (k) => mem.get(k) ?? null;
+      export const setItemAsync = async (k, v) => { mem.set(k, v); };
+      export const deleteItemAsync = async (k) => { mem.delete(k); };
+      export default { getItemAsync, setItemAsync, deleteItemAsync };
     `,
     'expo-file-system': `
       export class File {
