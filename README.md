@@ -114,6 +114,16 @@ You log in with your IISERB LDAP credentials, so **Project_S** is built to make 
 - **Zero Creepy Permissions**: The app **never** asks for your contacts, camera, photos, microphone, or location. It only uses internet access, update notifications, and Android's package installer for in-app updates.
 - **100% Open Source**: Every line of code is public in this repository and compiled transparently on GitHub Actions.
 
+### How to Verify It Yourself
+
+Wondering how Project_S works without a student-data backend? You don't have to take anyone's word for it—you can verify it directly on your phone:
+
+1. **The "Smart Browser" Design**: Project_S works just like Chrome on your phone—it logs straight into `shiksha.iiserb.ac.in`, parses the HTML pages right on your device's CPU ([`HttpPortalClient.ts`](mobile/src/services/HttpPortalClient.ts), [`htmlParser.ts`](mobile/src/utils/htmlParser.ts)), and stores everything locally.
+2. **Campus Wi-Fi / VPN Test**: Turn off Campus Wi-Fi and IISERB VPN, switch to mobile data, and try logging in or syncing—it cannot reach `shiksha.iiserb.ac.in`, proving **your phone itself** connects directly to the intranet portal.
+3. **Airplane Mode Test**: Once synced, turn on Airplane Mode. Your dashboard, CPI/SPI chart, attendance math, timetable, syllabi, and grade PDFs still load instantaneously—proving the data lives on your phone.
+4. **Packet Inspection (PCAPdroid)**: Run a no-root Android packet monitor like **PCAPdroid** while logging in and syncing. You will see requests **only** to `shiksha.iiserb.ac.in`, `acad.iiserb.ac.in` / `www.iiserb.ac.in` (DOAA PDFs), `api.github.com` / `github.com` (update checks), and the single one-time anonymized `POST` to [the open-source counter](https://project-s-ping.wangyachibhaji.workers.dev/) right after tapping **OK, I understand** (and never again after).
+5. **Reproducible Builds & Source Compilation**: Release APKs are built publicly on [GitHub Actions](.github/workflows/release-apk.yml) with published `SHA256SUMS.txt` checksums—or you can compile your own APK straight from source (which doesn't even send the one-time ping).
+
 ## Technical Deep Dive (For Developers)
 
 The sections below cover the internal architecture, networking design, server-load optimizations, and local build setup for developers and contributors.
