@@ -71,7 +71,7 @@ These changes are in the source code now, but not yet in the APK on the Releases
 - [x] Correct offline message for DOAA schedules
 - [x] Automated tests for portal sync and DOAA checks
 - [x] Test on a phone over campus Wi-Fi
-- [ ] Test the DOAA offline message on a phone
+- [x] Test the DOAA offline message on a phone
 - [ ] Test login, sync and the Portal tab over the IISERB VPN
 - [ ] Set up a dedicated release signing key and test updating from the current version
 - [ ] Publish the next release
