@@ -48,7 +48,7 @@ export const DEFAULT_ACADEMIC_DOCS: AcademicDoc[] = [
     title: 'Class Time Table 2026-27',
     category: 'TIMETABLE',
     description: 'Semester-wise class schedules, lecture slots & room allocations',
-    url: 'http://acad.iiserb.ac.in/pdf_docs/schedule/class_time_table.pdf',
+    url: 'https://acad.iiserb.ac.in/pdf_docs/schedule/class_time_table.pdf',
     fileName: 'class_time_table.pdf',
     isCached: false,
   },
@@ -57,7 +57,7 @@ export const DEFAULT_ACADEMIC_DOCS: AcademicDoc[] = [
     title: 'Mid Semester Exam Schedule',
     category: 'EXAM',
     description: 'Mid-term examination schedule, slot distribution & rooms',
-    url: 'http://acad.iiserb.ac.in/pdf/Mid_Sem_Schedule.pdf',
+    url: 'https://acad.iiserb.ac.in/pdf/Mid_Sem_Schedule.pdf',
     fileName: 'Mid_Sem_Schedule.pdf',
     isCached: false,
   },
@@ -66,7 +66,7 @@ export const DEFAULT_ACADEMIC_DOCS: AcademicDoc[] = [
     title: 'End Semester Exam Schedule',
     category: 'EXAM',
     description: 'End-term final examination schedule and venues',
-    url: 'http://acad.iiserb.ac.in/pdf/End_Semester_Examination_Schedule.pdf',
+    url: 'https://acad.iiserb.ac.in/pdf/End_Semester_Examination_Schedule.pdf',
     fileName: 'End_Semester_Examination_Schedule.pdf',
     isCached: false,
   },
@@ -166,48 +166,41 @@ export class AcademicDocsService {
   public static async revalidateAllSchedules(): Promise<{
     docs: AcademicDoc[];
     updatedCount: number;
+    failedCount: number;
   }> {
     const currentDocs = await this.getAcademicDocs();
     const updatedMetadataMap: Record<string, Partial<AcademicDoc>> = {};
     let updatedCount = 0;
+    let failedCount = 0;
     const nowIso = new Date().toISOString();
 
     await Promise.all(
       currentDocs.map(async (doc) => {
-        try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 6000);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        // A failed check keeps the previous metadata, including when it was last really checked
+        const markFailed = () => {
+          failedCount++;
+          updatedMetadataMap[doc.id] = {
+            etag: doc.etag,
+            lastModified: doc.lastModified,
+            fileSizeBytes: doc.fileSizeBytes,
+            lastCheckedAt: doc.lastCheckedAt,
+          };
+        };
 
+        try {
           const headers: Record<string, string> = {
             'User-Agent': 'Mozilla/5.0 (Project_S Academic App)',
           };
           if (doc.etag) headers['If-None-Match'] = doc.etag;
           if (doc.lastModified) headers['If-Modified-Since'] = doc.lastModified;
 
-          let checkUrl = doc.url;
-          if (checkUrl.startsWith('https://acad.iiserb.ac.in')) {
-            checkUrl = checkUrl.replace('https://acad.iiserb.ac.in', 'http://acad.iiserb.ac.in');
-          }
-
-          let response: Response;
-          try {
-            response = await fetch(checkUrl, {
-              method: 'HEAD',
-              headers,
-              signal: controller.signal,
-            });
-          } catch (fetchErr) {
-            if (checkUrl.startsWith('https://')) {
-              response = await fetch(checkUrl.replace('https://', 'http://'), {
-                method: 'HEAD',
-                headers,
-                signal: controller.signal,
-              });
-            } else {
-              throw fetchErr;
-            }
-          }
-          clearTimeout(timeoutId);
+          const response = await fetch(doc.url, {
+            method: 'HEAD',
+            headers,
+            signal: controller.signal,
+          });
 
           if (response.status === 304) {
             // Not modified
@@ -241,28 +234,20 @@ export class AcademicDocsService {
               lastCheckedAt: nowIso,
             };
           } else {
-            updatedMetadataMap[doc.id] = {
-              etag: doc.etag,
-              lastModified: doc.lastModified,
-              fileSizeBytes: doc.fileSizeBytes,
-              lastCheckedAt: nowIso,
-            };
+            markFailed();
           }
         } catch (err) {
           console.log(`Revalidation error for ${doc.id}:`, err);
-          updatedMetadataMap[doc.id] = {
-            etag: doc.etag,
-            lastModified: doc.lastModified,
-            fileSizeBytes: doc.fileSizeBytes,
-            lastCheckedAt: nowIso,
-          };
+          markFailed();
+        } finally {
+          clearTimeout(timeoutId);
         }
       })
     );
 
     await AsyncStorage.setItem(STORAGE_KEY_METADATA, JSON.stringify(updatedMetadataMap));
     const refreshedDocs = await this.getAcademicDocs();
-    return { docs: refreshedDocs, updatedCount };
+    return { docs: refreshedDocs, updatedCount, failedCount };
   }
 
   /**
@@ -287,39 +272,10 @@ export class AcademicDocsService {
 
     await FileSystem.deleteAsync(tempPath, { idempotent: true });
 
-    let downloadUrl = doc.url;
-    if (downloadUrl.startsWith('https://acad.iiserb.ac.in')) {
-      downloadUrl = downloadUrl.replace('https://acad.iiserb.ac.in', 'http://acad.iiserb.ac.in');
-    }
-
-    const startDownload = async (targetUrl: string) => {
-      const downloadResumable = FileSystem.createDownloadResumable(
-        targetUrl,
-        tempPath,
-        {},
-        (progressEvent) => {
-          const total = progressEvent.totalBytesExpectedToWrite || 1;
-          const progress = progressEvent.totalBytesWritten / total;
-          if (onProgress) {
-            onProgress(Math.min(1, Math.max(0, progress)));
-          }
-        }
-      );
-      return await downloadResumable.downloadAsync();
-    };
-
-    let result;
-    try {
-      result = await startDownload(downloadUrl);
-    } catch (downloadErr) {
-      if (downloadUrl.startsWith('https://')) {
-        const fallbackUrl = downloadUrl.replace('https://', 'http://');
-        console.warn(`Download failed for ${downloadUrl}, retrying HTTP fallback: ${fallbackUrl}`);
-        result = await startDownload(fallbackUrl);
-      } else {
-        throw downloadErr;
-      }
-    }
+    const result = await FileSystem.createDownloadResumable(doc.url, tempPath, {}, (progressEvent) => {
+      const total = progressEvent.totalBytesExpectedToWrite || 1;
+      onProgress?.(Math.min(1, Math.max(0, progressEvent.totalBytesWritten / total)));
+    }).downloadAsync();
 
     if (!result || !result.uri || (typeof result.status === 'number' && (result.status < 200 || result.status >= 300))) {
       await FileSystem.deleteAsync(tempPath, { idempotent: true });

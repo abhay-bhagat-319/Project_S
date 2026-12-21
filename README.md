@@ -35,6 +35,7 @@
 
   <!-- Navigation -->
   <p>
+    <a href="#whats-new-coming-in-the-next-release">What's New</a> · 
     <a href="#quick-install-for-students">Quick Install</a> · 
     <a href="#features">Features</a> · 
     <a href="#why-i-built-this-problem--solution">Why Project_S</a> · 
@@ -52,6 +53,28 @@
 
 
 **Project_S** is a free, open-source Android app built for **IISER Bhopal** students. It turns the web-only [Shiksha Portal](shiksha.iiserb.ac.in) and DOAA schedule pages into a clean mobile app—so you can check your attendance, CPI/SPI, course syllabi, grade reports, and exam schedules in seconds, **even without internet**.
+
+## What's New (Coming in the Next Release)
+
+These changes are in the source code now, but not yet in the APK on the Releases page.
+
+- **Faster Attendance Sync**: Attendance is fetched alongside the rest of your data, and each section appears as soon as it is ready.
+- **More Reliable Refresh**: If one course fails to load, its saved numbers are kept. Expired sessions reconnect with a single login.
+- **Stricter Connection Security**: Every connection to IISERB servers now goes through Android's full certificate checks, and in-app requests use HTTPS only.
+- **Honest DOAA Update Checks**: Refreshing schedules while offline now says it could not check, instead of "Up to Date".
+- **Cleaner Logout**: Logging out stops any sync in progress, so old data cannot be saved again afterwards.
+
+### Progress Checklist
+
+- [x] Faster attendance sync
+- [x] Stricter certificate checks and HTTPS-only requests
+- [x] Correct offline message for DOAA schedules
+- [x] Automated tests for portal sync and DOAA checks
+- [x] Test on a phone over campus Wi-Fi
+- [ ] Test the DOAA offline message on a phone
+- [ ] Test login, sync and the Portal tab over the IISERB VPN
+- [ ] Set up a dedicated release signing key and test updating from the current version
+- [ ] Publish the next release
 
 ## Quick Install (For Students)
 
@@ -165,9 +188,9 @@ graph LR
 3. **Dual-Strategy PDF Downloader (`ReportsService.ts`)**:
    - **Primary Path**: Streams PDFs over authenticated HTTP (`FileSystem.downloadAsync`) in ~250 ms and validates the `%PDF` magic byte header so HTML login redirects are never cached as corrupt files.
    - **Fallback Path**: If an intranet route rejects native cookie forwarding, delegates the fetch to `PortalWebviewScreen` via an injected `FileReader` Base64 bridge (`JVBER` header check).
-4. **Domain-Scoped Institutional TLS (`plugins/withIiserbSsl.js`)**:
-   - Injects `network_security_config.xml` and registers `IiserbOkHttpClientFactory.kt` in `MainApplication.kt` during `expo prebuild`.
-   - Scopes custom `X509ExtendedTrustManager` certificate verification strictly to `*.iiserb.ac.in` hosts while enforcing standard system Certificate Authority checks for all external traffic (`api.github.com`).
+4. **Strict Institutional TLS (`plugins/withIiserbSsl.js`)**:
+   - Bundles the public Sectigo intermediate certificate that some `iiserb.ac.in` servers omit and trusts it for `*.iiserb.ac.in` through `network_security_config.xml`.
+   - Keeps Android's standard certificate and hostname checks for every request and the Portal WebView, and blocks plain HTTP.
 5. **Hardware-Accelerated UI (`App.tsx`)**:
    - Keeps all 5 tabs mounted inside a native `PagerView` (`offscreenPageLimit={4}`) to eliminate tab-switch re-renders, paired with a `dimezisBlurView` glassmorphic navigation bar and runtime-recolored Lottie JSON trees (`lottieColor.ts`).
 
@@ -201,7 +224,7 @@ During peak periods (exam weeks, grade releases, course registration), hundreds 
 git clone https://github.com/abhay-bhagat-319/Project_S.git
 cd Project_S/mobile
 
-# 2. Install dependencies (automatically runs patch-package for react-native-webview)
+# 2. Install dependencies
 npm ci
 
 # 3. Run on a connected Android device or emulator

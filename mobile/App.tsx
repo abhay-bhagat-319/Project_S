@@ -572,18 +572,19 @@ function AppContent() {
       } else if (scope === 'REPORTS') {
         await ReportsService.syncReports();
       } else if (scope === 'ALL') {
-        const result = await HttpPortalClient.syncAll({
+        // Show each section the moment it arrives instead of waiting for the slowest one
+        await HttpPortalClient.syncAll({
           forceRefreshDetails: isUserInitiated,
+          handlers: {
+            onAttendance: setAttendanceData,
+            onProfile: setProfileData,
+            onCourses: (freshCourses, freshDetails) => {
+              setCourses(freshCourses);
+              setCourseDetails((prev) => ({ ...prev, ...freshDetails }));
+            },
+            onTimetable: setTimetableData,
+          },
         });
-        setProfileData(result.profile);
-        setCourses(result.courses);
-        if (result.courseDetails) {
-          setCourseDetails((prev) => ({ ...prev, ...result.courseDetails }));
-        }
-        setAttendanceData(result.attendance);
-        if (result.timetable) {
-          setTimetableData(result.timetable);
-        }
       }
     } catch (httpErr: any) {
       console.warn(`[startSync] Direct HTTP sync for scope [${scope}] failed:`, httpErr);

@@ -42,7 +42,6 @@ const ABI_SPLITS_BLOCK = `
 const PROGUARD_RULES = `
 ${PROGUARD_MARKER}
 -keep class com.iiserb.project_s.IiserbOkHttpClientFactory { *; }
--keep class com.iiserb.project_s.IiserbTrustManager { *; }
 -keep class com.iiserb.project_s.IiserbOkHttpClientFactory$* { *; }
 -keep class com.reactnativecommunity.webview.** { *; }
 -keep class com.airbnb.lottie.** { *; }
@@ -65,7 +64,7 @@ function upsertGradleProperty(props, key, value) {
  * 1. Sets android:allowBackup="false" in AndroidManifest.xml
  * 2. Enables R8 minification & resource shrinking in release builds (without restricting debug ABIs)
  * 3. Configures opt-in ABI splits targeting arm64-v8a (-PenableAbiSplits=true)
- * 4. Adds ProGuard/R8 keep rules for custom OkHttp SSL factory and native bridges
+ * 4. Adds ProGuard/R8 keep rules for custom OkHttp client factory and native bridges
  */
 const withAndroidReleaseHardening = (config) => {
   // 1. Disable Android Auto Backup / adb backup

@@ -178,6 +178,8 @@ export interface AttendanceItem {
   // Calculations
   xMiss?: number;
   yAttend?: number;
+  /** Portal request argument, kept so the next sync can fetch attendance without waiting for My Courses */
+  attendanceArg?: string;
   srsStatus?: CourseSRSStatus;
 }
 

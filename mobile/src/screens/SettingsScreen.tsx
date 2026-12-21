@@ -7,6 +7,7 @@ import { Theme } from '../Theme';
 import { SecureStorageService } from '../services/SecureStorageService';
 import { CacheService } from '../services/CacheService';
 import { SessionLifecycleManager } from '../services/SessionLifecycleManager';
+import { HttpPortalClient } from '../services/HttpPortalClient';
 import { UpdateService, UpdateInfo } from '../services/UpdateService';
 import { LifetimePingService } from '../services/LifetimePingService';
 import { AppConfig } from '../constants/Config';
@@ -199,6 +200,8 @@ export default function SettingsScreen({
           text: 'Log Out',
           style: 'destructive',
           onPress: async () => {
+            // Stop running syncs first so they cannot write this student's data back after the wipe
+            HttpPortalClient.cancelActiveSyncs();
             await SecureStorageService.clearCredentials();
             await CacheService.clearCache();
             // Fire session purge asynchronously

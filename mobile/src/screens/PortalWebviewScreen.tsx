@@ -27,14 +27,14 @@ const DESKTOP_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
 
 /**
- * Validates that a URL is an HTTPS or HTTP URL belonging to *.iiserb.ac.in or a relative path
+ * Validates that a URL is an HTTPS URL belonging to *.iiserb.ac.in or a relative path
  */
 function isAllowedIiserbUrl(rawUrl: string | null | undefined): boolean {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
   if (rawUrl.startsWith('/') || rawUrl.startsWith('./')) return true;
   try {
     const parsed = new URL(rawUrl);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    if (parsed.protocol !== 'https:') return false;
     const host = parsed.hostname.toLowerCase();
     return host === 'iiserb.ac.in' || host.endsWith('.iiserb.ac.in');
   } catch {
@@ -50,10 +50,7 @@ function isShikshaOrigin(rawUrl: string | null | undefined): boolean {
   if (rawUrl.startsWith('/') || rawUrl.startsWith('./')) return true;
   try {
     const parsed = new URL(rawUrl);
-    return (
-      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-      parsed.hostname.toLowerCase() === 'shiksha.iiserb.ac.in'
-    );
+    return parsed.protocol === 'https:' && parsed.hostname.toLowerCase() === 'shiksha.iiserb.ac.in';
   } catch {
     return false;
   }
@@ -403,7 +400,7 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
           sharedCookiesEnabled={true}
           thirdPartyCookiesEnabled={false}
           allowFileAccess={false}
-          originWhitelist={['https://*.iiserb.ac.in', 'https://iiserb.ac.in', 'http://*.iiserb.ac.in', 'http://iiserb.ac.in']}
+          originWhitelist={['https://*.iiserb.ac.in', 'https://iiserb.ac.in']}
           onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
           scalesPageToFit={true}
           setBuiltInZoomControls={true}

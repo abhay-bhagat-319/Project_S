@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { X509Certificate } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -163,13 +164,25 @@ test('Android config plugins generate valid, idempotent Kotlin, Manifest, Gradle
     assert.equal(buildGradle.includes('def computeSemanticVersionCode'), false);
 
     const proguardTxt = fs.readFileSync(path.join(androidApp, 'proguard-rules.pro'), 'utf8');
-    assert.match(proguardTxt, /-keep class com\.iiserb\.project_s\.IiserbTrustManager \{ \*; \}/);
     assert.match(proguardTxt, /-keep class com\.iiserb\.project_s\.UpdatePackageReplacedReceiver \{ \*; \}/);
 
     const sslKt = fs.readFileSync(path.join(pkgDir, 'IiserbOkHttpClientFactory.kt'), 'utf8');
-    assert.match(sslKt, /class IiserbTrustManager/);
-    assert.match(sslKt, /defaultExtended\.checkServerTrusted\(chain, authType, socket\)/);
-    assert.match(sslKt, /defaultExtensions\.checkServerTrusted\(chain, authType, host\)/);
+    assert.match(sslKt, /maxRequestsPerHost = 8/);
+    assert.doesNotMatch(sslKt, /TrustManager|hostnameVerifier|sslSocketFactory/, 'TLS checks must stay at platform defaults');
+
+    const resDir = path.join(mainDir, 'res');
+    const releaseNsc = fs.readFileSync(path.join(resDir, 'xml', 'network_security_config.xml'), 'utf8');
+    assert.doesNotMatch(releaseNsc, /cleartextTrafficPermitted="true"/);
+    assert.match(releaseNsc, /@raw\/sectigo_dv_r36/);
+
+    const intermediate = new X509Certificate(
+      fs.readFileSync(path.join(resDir, 'raw', 'sectigo_dv_r36.crt'))
+    );
+    assert.equal(intermediate.ca, true);
+    assert.equal(
+      intermediate.fingerprint256.replaceAll(':', ''),
+      '8C54C334B66BA4E426772AF4A3F9136C19A1AEC729FDB28C535C07A5A4EF22E0'
+    );
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

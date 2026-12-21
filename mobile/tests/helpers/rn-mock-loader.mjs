@@ -1,3 +1,7 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+
 export async function resolve(specifier, context, nextResolve) {
   if (
     [
@@ -26,6 +30,13 @@ export async function resolve(specifier, context, nextResolve) {
 }
 
 export async function load(url, context, nextLoad) {
+  if (url.startsWith('file:') && url.endsWith('.ts')) {
+    // Node only strips types; TypeScript also drops type-only imports not marked with "type"
+    const { outputText } = ts.transpileModule(await readFile(fileURLToPath(url), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    });
+    return { format: 'module', shortCircuit: true, source: outputText };
+  }
   if (!url.startsWith('mock-rn:')) {
     return nextLoad(url, context);
   }

@@ -29,6 +29,16 @@ export interface HttpRequestOptions {
   skipSessionCheck?: boolean;
   skipQueue?: boolean;
   isRetry?: boolean;
+  /** Higher values leave the request queue first (default 0). */
+  priority?: number;
+}
+
+/** Callbacks fired by syncAll() as soon as each section is parsed and cached. */
+export interface SyncAllHandlers {
+  onProfile?: (profile: ProfileData) => void;
+  onCourses?: (courses: Course[], courseDetails: Record<string, CourseDetail>) => void;
+  onAttendance?: (attendance: AttendanceData) => void;
+  onTimetable?: (timetable: TimetableData) => void;
 }
 
 export interface HttpResponse<T = any> {
@@ -87,23 +97,38 @@ export class HttpPortalClient {
   private static activeSessionCookie: string | null = null;
   private static activeRequests = 0;
   private static readonly MAX_CONCURRENT_REQUESTS = 8;
-  private static readonly requestQueue: Array<() => void> = [];
+  private static readonly PRIORITY_ATTENDANCE = 10;
+  private static readonly requestQueue: Array<{ priority: number; start: () => void }> = [];
   private static reauthPromise: Promise<boolean> | null = null;
+  /** Bumped on every successful login, so late "expired" replies can tell they used an old session. */
+  private static sessionGeneration = 0;
+  /** Bumped on logout, so in-flight syncs cannot write the previous student's data back. */
+  private static syncEpoch = 0;
+  private static attendanceInFlight: Promise<AttendanceData> | null = null;
 
   /**
    * Acquires a concurrency slot to prevent PHP session file lock contention
    */
-  private static async acquireRequestSlot(): Promise<void> {
+  private static async acquireRequestSlot(priority = 0): Promise<void> {
     if (this.activeRequests < this.MAX_CONCURRENT_REQUESTS) {
       this.activeRequests++;
       return;
     }
 
     return new Promise<void>((resolve) => {
-      this.requestQueue.push(() => {
-        this.activeRequests++;
-        resolve();
-      });
+      const entry = {
+        priority,
+        start: () => {
+          this.activeRequests++;
+          resolve();
+        },
+      };
+      const insertAt = this.requestQueue.findIndex((queued) => queued.priority < priority);
+      if (insertAt === -1) {
+        this.requestQueue.push(entry);
+      } else {
+        this.requestQueue.splice(insertAt, 0, entry);
+      }
     });
   }
 
@@ -113,8 +138,7 @@ export class HttpPortalClient {
   private static releaseRequestSlot(): void {
     this.activeRequests = Math.max(0, this.activeRequests - 1);
     if (this.requestQueue.length > 0 && this.activeRequests < this.MAX_CONCURRENT_REQUESTS) {
-      const next = this.requestQueue.shift();
-      if (next) next();
+      this.requestQueue.shift()?.start();
     }
   }
 
@@ -124,9 +148,31 @@ export class HttpPortalClient {
   public static resetQueue(): void {
     this.activeRequests = 0;
     while (this.requestQueue.length > 0) {
-      const next = this.requestQueue.shift();
-      if (next) next();
+      this.requestQueue.shift()?.start();
     }
+  }
+
+  /**
+   * Abandons every in-flight sync. Call before wiping credentials and caches on logout.
+   */
+  public static cancelActiveSyncs(): void {
+    this.syncEpoch++;
+    this.attendanceInFlight = null;
+  }
+
+  private static assertSyncCurrent(epoch: number): void {
+    if (epoch !== this.syncEpoch) {
+      throw new PortalHttpError('Sync cancelled because the student logged out.', 'UNKNOWN');
+    }
+  }
+
+  /**
+   * Renews an expired session, unless another request already did so after this one was sent.
+   * Shiksha allows one session per student, so a redundant login would evict the fresh session.
+   */
+  private static async renewSession(seenGeneration: number): Promise<boolean> {
+    if (seenGeneration !== this.sessionGeneration) return true;
+    return this.recoverSession();
   }
 
   /**
@@ -147,7 +193,10 @@ export class HttpPortalClient {
           return false;
         }
 
-        const loginResult = await this.login(creds.username, creds.password, 15000);
+        // The caller retries its own request next, which verifies the session without an extra page load.
+        const loginResult = await this.login(creds.username, creds.password, 15000, {
+          confirmSession: false,
+        });
         if (loginResult.success) {
           console.log('[HttpPortalClient] Transparent session recovery succeeded! New session established.');
           return true;
@@ -277,12 +326,19 @@ export class HttpPortalClient {
     options: HttpRequestOptions = {}
   ): Promise<HttpResponse<T>> {
     const shouldThrottle = !options.skipQueue;
+    const epoch = this.syncEpoch;
     if (shouldThrottle) {
-      await this.acquireRequestSlot();
+      await this.acquireRequestSlot(options.priority);
     }
 
     try {
-      return await this.executeRequest<T>(path, options);
+      if (options.skipSessionCheck) {
+        return await this.executeRequest<T>(path, options);
+      }
+      this.assertSyncCurrent(epoch);
+      const response = await this.executeRequest<T>(path, options);
+      this.assertSyncCurrent(epoch);
+      return response;
     } finally {
       if (shouldThrottle) {
         this.releaseRequestSlot();
@@ -297,6 +353,12 @@ export class HttpPortalClient {
     path: string,
     options: HttpRequestOptions = {}
   ): Promise<HttpResponse<T>> {
+    // A login is already running: wait for it instead of sending a request that is bound to expire
+    if (!options.skipSessionCheck && this.reauthPromise) {
+      await this.reauthPromise;
+    }
+    const sessionGeneration = this.sessionGeneration;
+
     const fullUrl = this.resolveUrl(path);
     const isTrustedShiksha = this.isStrictShikshaOrigin(fullUrl);
     const timeout = options.timeoutMs ?? this.DEFAULT_TIMEOUT_MS;
@@ -368,7 +430,7 @@ export class HttpPortalClient {
       if (!options.skipSessionCheck && isSessionExpired) {
         if (!options.isRetry) {
           console.warn(`[HttpPortalClient] Session expired on ${path}. Initiating silent auto-recovery...`);
-          const recovered = await this.recoverSession();
+          const recovered = await this.renewSession(sessionGeneration);
           if (recovered) {
             console.log(`[HttpPortalClient] Silent session recovery succeeded! Retrying request to ${path}...`);
             return await this.executeRequest<T>(path, {
@@ -486,7 +548,8 @@ export class HttpPortalClient {
   public static async login(
     username: string,
     password: string,
-    timeoutMs = 15000
+    timeoutMs = 15000,
+    options: { confirmSession?: boolean } = {}
   ): Promise<{
     success: boolean;
     code?: PortalErrorCode | 'AUTH_FAILED';
@@ -522,13 +585,9 @@ export class HttpPortalClient {
         }
       );
 
-      // Diagnostic: log what the server actually returned so we can debug auth failures
+      // Never log response bodies or cookies here: console output reaches logcat in release builds.
       const responseUrlLower = response.url.toLowerCase();
       const rawTextLower = response.rawText.toLowerCase();
-      const htmlSnippet = response.rawText.substring(0, 500);
-      console.log(`[HttpPortalClient] Login response → status=${response.status}, url=${response.url}`);
-      console.log(`[HttpPortalClient] Login response HTML (first 500 chars): ${htmlSnippet}`);
-      console.log(`[HttpPortalClient] Active cookie after login: ${this.activeSessionCookie}`);
 
       // 1. Check for explicit FAILURE indicators first (these are definitive)
       const hasExplicitError =
@@ -556,7 +615,6 @@ export class HttpPortalClient {
         /id=["']status["'][^>]*value=["']([^"']+)["']|value=["']([^"']+)["'][^>]*id=["']status["']/i
       );
       const hiddenStatusValue = (statusFieldMatch?.[1] || statusFieldMatch?.[2] || '').toLowerCase().trim();
-      console.log(`[HttpPortalClient] Hidden status field value: "${hiddenStatusValue}"`);
 
       // 3. Check for positive SUCCESS signals
       const urlIndicatesSecure = responseUrlLower.includes('/secure');
@@ -565,14 +623,19 @@ export class HttpPortalClient {
         response.rawText.includes('/secure/studentMyCourses') ||
         response.rawText.includes('/secure/studentReports');
       const hiddenStatusOk = hiddenStatusValue === 'ok';
-      const hasSessionCookie = !!this.activeSessionCookie;
 
       const isSuccess =
         urlIndicatesSecure ||
         bodyReferencesSecure ||
         hiddenStatusOk;
 
-      console.log(`[HttpPortalClient] Login verdict → urlSecure=${urlIndicatesSecure}, bodySecure=${bodyReferencesSecure}, hiddenOk=${hiddenStatusOk}, hasCookie=${hasSessionCookie}, isSuccess=${isSuccess}`);
+      if (isSuccess && options.confirmSession === false) {
+        this.sessionGeneration++;
+        return {
+          success: true,
+          sessionCookie: this.activeSessionCookie || undefined,
+        };
+      }
 
       if (isSuccess) {
         // The server authenticated us but uses a JS redirect instead of HTTP 302.
@@ -595,15 +658,14 @@ export class HttpPortalClient {
             confirmUrlLower.includes('/secure') ||
             confirmResponse.rawText.includes('/secure/studenthome')
           ) {
-            console.log('[HttpPortalClient] Session confirmed! Cookie:', this.activeSessionCookie);
+            this.sessionGeneration++;
             return {
               success: true,
               sessionCookie: this.activeSessionCookie || undefined,
             };
           } else {
             // Session confirmation failed — server didn't actually create a session
-            console.warn('[HttpPortalClient] Session confirmation failed. Confirm URL:', confirmResponse.url);
-            console.warn('[HttpPortalClient] Confirm HTML snippet:', confirmResponse.rawText.substring(0, 300));
+            console.warn('[HttpPortalClient] Session confirmation failed.');
             return {
               success: false,
               code: 'AUTH_FAILED',
@@ -613,6 +675,7 @@ export class HttpPortalClient {
         } catch (confirmErr: any) {
           console.warn('[HttpPortalClient] Session confirmation request failed:', confirmErr.message);
           // Even if confirmation fails, the auth itself succeeded
+          this.sessionGeneration++;
           return {
             success: true,
             sessionCookie: this.activeSessionCookie || undefined,
@@ -731,6 +794,7 @@ export class HttpPortalClient {
     const fullUrl = this.resolveUrl(fileUrl);
     const isTrustedShiksha = this.isStrictShikshaOrigin(fullUrl);
     const sessionCookie = this.activeSessionCookie;
+    const sessionGeneration = this.sessionGeneration;
 
     const headers: Record<string, string> = {
       'User-Agent': this.BROWSER_USER_AGENT,
@@ -751,7 +815,7 @@ export class HttpPortalClient {
       (downloadRes.status === 401 || downloadRes.status === 403 || downloadRes.status === 302)
     ) {
       console.warn('[HttpPortalClient] PDF download unauthorized. Attempting silent session recovery...');
-      const recovered = await this.recoverSession();
+      const recovered = await this.renewSession(sessionGeneration);
       if (recovered) {
         if (this.activeSessionCookie) {
           headers['Cookie'] = this.activeSessionCookie;
@@ -935,7 +999,7 @@ export class HttpPortalClient {
     }>('/secure/studentMyCourseAttendance', {
       courseId: arg,
       roll: roll.trim(),
-    }, { timeoutMs: 10000 });
+    }, { timeoutMs: 10000, priority: this.PRIORITY_ATTENDANCE });
 
     const resJson = response.data;
     if (resJson && resJson.status === 'ok') {
@@ -970,92 +1034,158 @@ export class HttpPortalClient {
         if (parsed && parsed.roll) return String(parsed.roll);
       } catch {}
     }
-    const rollMatch = html.match(/["']roll["']\s*:\s*["']?(\w+)["']?/i);
+    // The raw page HTML-encodes this JSON inside ng-init (&#34;roll&#34;:24401)
+    const rollMatch = html.match(
+      /(?:["']|&quot;|&#34;)roll(?:["']|&quot;|&#34;)\s*:\s*(?:["']|&quot;|&#34;)?(\w+)/i
+    );
     return rollMatch ? rollMatch[1] : undefined;
   }
 
   /**
-   * Fetches and caches attendance for an already-parsed registered courses list
+   * Fetches one course without rejecting, so requests started early never surface as unhandled errors
    */
-  private static async fetchAttendanceForCourses(
-    courses: ReturnType<typeof HttpPortalClient.parseRegisteredCoursesFromHtml>,
+  private static async tryCourseAttendance(
+    attendanceArg: string,
     roll: string
+  ): Promise<
+    | { result: Awaited<ReturnType<typeof HttpPortalClient.getCourseAttendance>> }
+    | { error: unknown }
+  > {
+    try {
+      return { result: await this.getCourseAttendance(attendanceArg, roll) };
+    } catch (error) {
+      return { error };
+    }
+  }
+
+  /**
+   * Fetches and caches attendance for every registered course.
+   *
+   * Courses known from the last sync are requested right away, in parallel with the My Courses page,
+   * instead of waiting for that page. Once it arrives it stays authoritative: courses it does not list
+   * are dropped, new ones are fetched, and a different roll number discards the early results.
+   *
+   * A course that fails to load keeps its last cached numbers rather than being reset to zero.
+   */
+  private static async loadAttendance(
+    myCoursesPromise: Promise<HttpResponse<string>>,
+    cachedRoll: string | undefined,
+    resolveMissingRoll?: () => Promise<string>
   ): Promise<AttendanceData> {
-    if (!courses || courses.length === 0) {
-      const emptyData: AttendanceData = {
-        items: [],
-        timestamp: new Date().toISOString(),
-      };
-      await CacheService.cacheAttendanceData(emptyData);
-      return emptyData;
+    const epoch = this.syncEpoch;
+    // Mark handled now; the rejection is still observed by the await below
+    myCoursesPromise.catch(() => {});
+
+    const cachedItems = new Map<string, AttendanceItem>();
+    try {
+      const cached = await CacheService.getCachedAttendanceData();
+      for (const item of cached?.items ?? []) {
+        cachedItems.set(item.courseCode, item);
+      }
+    } catch {
+      // An unreadable cache only costs the head start
     }
 
+    const early = new Map<string, ReturnType<typeof HttpPortalClient.tryCourseAttendance>>();
+    if (cachedRoll) {
+      for (const { attendanceArg } of cachedItems.values()) {
+        if (attendanceArg && !early.has(attendanceArg)) {
+          early.set(attendanceArg, this.tryCourseAttendance(attendanceArg, cachedRoll));
+        }
+      }
+    }
+
+    const html = (await myCoursesPromise).rawText;
+    const courses = this.parseRegisteredCoursesFromHtml(html);
+    if (courses.length === 0 && cachedItems.size > 0 && !html.includes('studentMyCourse')) {
+      throw new PortalHttpError('Shiksha returned an unexpected My Courses page.', 'SERVER_ERROR');
+    }
+
+    const roll =
+      this.extractRollFromMyCoursesHtml(html) ||
+      cachedRoll ||
+      (courses.length > 0 && resolveMissingRoll ? await resolveMissingRoll() : '');
+
+    const failures: unknown[] = [];
     const items: AttendanceItem[] = await Promise.all(
       courses.map(async (course) => {
-        try {
-          const attRes = await this.getCourseAttendance(course.attendanceArg, roll || '');
-          const total = attRes.totalClasses;
-          const present = attRes.presentClasses;
-          const absent = Math.max(0, total - present);
-          const percentage = total > 0 ? (present / total) * 100 : 100;
+        const outcome = await ((roll === cachedRoll && early.get(course.attendanceArg)) ||
+          this.tryCourseAttendance(course.attendanceArg, roll));
 
-          return {
-            courseCode: course.courseCode,
-            courseTitle: course.courseTitle,
-            instructor: course.instructor,
-            present,
-            absent,
-            totalClasses: total,
-            percentage,
-            records: attRes.data,
-            srsStatus: course.srsStatus,
-          };
-        } catch (e) {
-          console.warn(`[HttpPortalClient] Error fetching attendance for ${course.courseCode}:`, e);
-          return {
-            courseCode: course.courseCode,
-            courseTitle: course.courseTitle,
-            instructor: course.instructor,
-            present: 0,
-            absent: 0,
-            totalClasses: 0,
-            percentage: 0,
-            records: [],
-            srsStatus: course.srsStatus,
-          };
+        const courseInfo = {
+          courseCode: course.courseCode,
+          courseTitle: course.courseTitle,
+          instructor: course.instructor,
+          attendanceArg: course.attendanceArg,
+          srsStatus: course.srsStatus,
+        };
+
+        if ('error' in outcome) {
+          console.warn(`[HttpPortalClient] Error fetching attendance for ${course.courseCode}:`, outcome.error);
+          failures.push(outcome.error);
         }
+
+        const cached = cachedItems.get(course.courseCode);
+        const loaded = 'result' in outcome ? outcome.result : null;
+        if (loaded?.status !== 'ok' && cached && cached.totalClasses > 0) {
+          return { ...cached, ...courseInfo };
+        }
+
+        const total = loaded?.totalClasses ?? 0;
+        const present = loaded?.presentClasses ?? 0;
+        return {
+          ...courseInfo,
+          present,
+          absent: Math.max(0, total - present),
+          totalClasses: total,
+          percentage: total > 0 ? (present / total) * 100 : loaded ? 100 : 0,
+          records: loaded?.data ?? [],
+        };
       })
     );
+
+    // Nothing loaded at all: report the failure and leave the cache and its timestamp untouched
+    if (courses.length > 0 && failures.length === courses.length) {
+      throw failures[0];
+    }
 
     const data: AttendanceData = {
       items,
       timestamp: new Date().toISOString(),
     };
 
+    this.assertSyncCurrent(epoch);
     await CacheService.cacheAttendanceData(data);
     return data;
+  }
+
+  /**
+   * Joins an attendance sync that is already running instead of sending the same requests twice
+   */
+  private static shareAttendanceSync(start: () => Promise<AttendanceData>): Promise<AttendanceData> {
+    if (this.attendanceInFlight) return this.attendanceInFlight;
+    const running = start().finally(() => {
+      if (this.attendanceInFlight === running) this.attendanceInFlight = null;
+    });
+    this.attendanceInFlight = running;
+    return running;
+  }
+
+  private static getMyCoursesPage(): Promise<HttpResponse<string>> {
+    return this.get<string>('/secure/studentMyCourses', { priority: this.PRIORITY_ATTENDANCE });
   }
 
   /**
    * Directly synchronizes all course attendance records over HTTP in parallel
    */
   public static async syncAttendance(rollNumber?: string): Promise<AttendanceData> {
-    let roll = rollNumber;
-    const [cachedProfile, myCoursesRes] = await Promise.all([
-      roll ? Promise.resolve(null) : CacheService.getCachedProfileData(),
-      this.get<string>('/secure/studentMyCourses'),
-    ]);
-    if (!roll && cachedProfile?.roll) {
-      roll = cachedProfile.roll;
-    }
-
-    const html = myCoursesRes.rawText;
-    if (!roll) {
-      roll = this.extractRollFromMyCoursesHtml(html);
-    }
-
-    const courses = this.parseRegisteredCoursesFromHtml(html);
-    return this.fetchAttendanceForCourses(courses, roll || '');
+    return this.shareAttendanceSync(async () => {
+      const myCoursesPromise = this.getMyCoursesPage();
+      myCoursesPromise.catch(() => {});
+      const roll =
+        rollNumber || (await CacheService.getCachedProfileData().catch(() => null))?.roll;
+      return this.loadAttendance(myCoursesPromise, roll);
+    });
   }
 
   /**
@@ -1150,12 +1280,13 @@ export class HttpPortalClient {
           credentials: 'include',
         });
 
+      const sessionGeneration = this.sessionGeneration;
       let res = await fetchPhoto();
       const redirectedToLogin =
         res.url && res.url.toLowerCase().includes('/login');
 
       if (res.status === 401 || res.status === 403 || redirectedToLogin) {
-        const recovered = await this.recoverSession();
+        const recovered = await this.renewSession(sessionGeneration);
         if (recovered && this.activeSessionCookie) {
           headers['Cookie'] = this.activeSessionCookie;
           res = await fetchPhoto();
@@ -1362,7 +1493,9 @@ export class HttpPortalClient {
   public static async syncProfile(
     options: { skipCacheReports?: boolean } = {}
   ): Promise<ProfileData> {
+    const epoch = this.syncEpoch;
     const profile = await this.getProfile(options);
+    this.assertSyncCurrent(epoch);
     await CacheService.cacheProfileData(profile);
     return profile;
   }
@@ -1585,7 +1718,9 @@ export class HttpPortalClient {
     courses: Course[];
     courseDetails: Record<string, CourseDetail>;
   }> {
+    const epoch = this.syncEpoch;
     const result = await this.getCourses(options);
+    this.assertSyncCurrent(epoch);
     await CacheService.cacheCoursesData(result.courses);
     if (result.courseDetails && Object.keys(result.courseDetails).length > 0) {
       await CacheService.cacheCourseDetails(result.courseDetails);
@@ -1791,9 +1926,12 @@ export class HttpPortalClient {
   /**
    * Performs a parallelized complete portal sync of Profile, Courses, Attendance, Timetable, and Reports.
    * Fetches /secure/studentMyCourses once and overlaps all independent requests without a sequential waterfall.
+   *
+   * Handlers receive each section as soon as it is ready, so attendance never waits for slower pages.
+   * If a required section fails, the others still finish before the first error is thrown.
    */
   public static async syncAll(
-    options: { forceRefreshDetails?: boolean } = {}
+    options: { forceRefreshDetails?: boolean; handlers?: SyncAllHandlers } = {}
   ): Promise<{
     profile: ProfileData;
     courses: Course[];
@@ -1802,9 +1940,25 @@ export class HttpPortalClient {
     reports: ReportItem[];
     timetable?: TimetableData;
   }> {
-    const cachedProfilePromise = CacheService.getCachedProfileData();
-    const profilePromise = this.syncProfile({ skipCacheReports: true });
-    const myCoursesPromise = this.get<string>('/secure/studentMyCourses');
+    const { handlers } = options;
+    const epoch = this.syncEpoch;
+
+    // Attendance first: it claims its request slots before the slower pages below
+    const myCoursesPromise = this.getMyCoursesPage();
+    myCoursesPromise.catch(() => {});
+    const cachedRoll = (await CacheService.getCachedProfileData().catch(() => null))?.roll;
+    let profilePromise: Promise<ProfileData>;
+    const attendancePromise = this.shareAttendanceSync(() =>
+      this.loadAttendance(myCoursesPromise, cachedRoll, async () => (await profilePromise).roll)
+    ).then((attendance) => {
+      handlers?.onAttendance?.(attendance);
+      return attendance;
+    });
+
+    profilePromise = this.syncProfile({ skipCacheReports: true }).then((profile) => {
+      handlers?.onProfile?.(profile);
+      return profile;
+    });
 
     const reportsPromise: Promise<ReportItem[]> = (async () => {
       try {
@@ -1821,47 +1975,39 @@ export class HttpPortalClient {
 
     const timetablePromise: Promise<TimetableData | undefined> = (async () => {
       try {
-        return await this.syncTimetable();
+        const freshTimetable = await this.syncTimetable();
+        handlers?.onTimetable?.(freshTimetable);
+        return freshTimetable;
       } catch (e) {
         console.warn('[HttpPortalClient] Error syncing timetable in syncAll:', e);
         return (await CacheService.getCachedTimetableData()) || undefined;
       }
     })();
 
-    const myCoursesRes = await myCoursesPromise;
-    const myCoursesHtml = myCoursesRes.rawText;
-    const rawCourses = this.parseRegisteredCoursesFromHtml(myCoursesHtml);
-
     const coursesResultPromise = (async () => {
+      const rawCourses = this.parseRegisteredCoursesFromHtml((await myCoursesPromise).rawText);
       const result = await this.resolveCoursesAndDetails(rawCourses, options);
+      this.assertSyncCurrent(epoch);
       await CacheService.cacheCoursesData(result.courses);
       if (result.courseDetails && Object.keys(result.courseDetails).length > 0) {
         await CacheService.cacheCourseDetails(result.courseDetails);
       }
+      handlers?.onCourses?.(result.courses, result.courseDetails);
       return result;
     })();
 
-    const attendancePromise = (async () => {
-      const cachedProfile = await cachedProfilePromise;
-      let roll =
-        this.extractRollFromMyCoursesHtml(myCoursesHtml) ||
-        cachedProfile?.roll ||
-        '';
-      if (!roll) {
-        const freshProfile = await profilePromise;
-        roll = freshProfile.roll;
-      }
-      return this.fetchAttendanceForCourses(rawCourses, roll);
-    })();
-
-    const [profile, coursesResult, attendance, reports, timetable] = await Promise.all([
+    const sections = [
       profilePromise,
       coursesResultPromise,
       attendancePromise,
       reportsPromise,
       timetablePromise,
-    ]);
+    ] as const;
+    // Let every section finish (and publish) before reporting a failure
+    await Promise.allSettled(sections);
+    const [profile, coursesResult, attendance, reports, timetable] = await Promise.all(sections);
 
+    this.assertSyncCurrent(epoch);
     await CacheService.setLastSyncTime(Date.now());
 
     return {

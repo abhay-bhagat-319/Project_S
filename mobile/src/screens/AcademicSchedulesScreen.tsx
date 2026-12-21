@@ -60,13 +60,24 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
     if (isRevalidating) return;
     setIsRevalidating(true);
     try {
-      const { docs: refreshed, updatedCount } = await AcademicDocsService.revalidateAllSchedules();
+      const { docs: refreshed, updatedCount, failedCount } = await AcademicDocsService.revalidateAllSchedules();
       setDocs(refreshed);
       if (showToast) {
-        if (updatedCount > 0) {
+        if (failedCount > 0 && failedCount === refreshed.length) {
+          Alert.alert(
+            'Could Not Check',
+            'Could not reach the DOAA server to check for updates. Your downloaded copies are still available.'
+          );
+        } else if (failedCount > 0) {
+          Alert.alert(
+            'Partly Checked',
+            `${failedCount} of ${refreshed.length} documents could not be checked.` +
+              (updatedCount > 0 ? ` ${updatedCount} updated document(s) will download when you open them.` : '')
+          );
+        } else if (updatedCount > 0) {
           Alert.alert(
             'Schedules Updated 📅',
-            `${updatedCount} schedule document(s) have been updated on the DOAA server and refreshed locally.`
+            `${updatedCount} schedule document(s) have been updated on the DOAA server. The latest version will download when you open it.`
           );
         } else {
           Alert.alert(
