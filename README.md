@@ -35,7 +35,7 @@
 
   <!-- Navigation -->
   <p>
-    <a href="#whats-new-coming-in-the-next-release">What's New</a> · 
+    <a href="#whats-new-in-139">What's New</a> · 
     <a href="#quick-install-for-students">Quick Install</a> · 
     <a href="#features">Features</a> · 
     <a href="#why-i-built-this-problem--solution">Why Project_S</a> · 
@@ -54,9 +54,7 @@
 
 **Project_S** is a free, open-source Android app built for **IISER Bhopal** students. It turns the web-only [Shiksha Portal](shiksha.iiserb.ac.in) and DOAA schedule pages into a clean mobile app—so you can check your attendance, CPI/SPI, course syllabi, grade reports, and exam schedules in seconds, **even without internet**.
 
-## What's New (Coming in the Next Release)
-
-These changes are in the source code now, but not yet in the APK on the Releases page.
+## What's New in 1.3.9
 
 - **Faster Attendance Sync**: Attendance is fetched alongside the rest of your data, and each section appears as soon as it is ready.
 - **More Reliable Refresh**: If one course fails to load, its saved numbers are kept. Expired sessions reconnect with a single login.
@@ -72,11 +70,11 @@ These changes are in the source code now, but not yet in the APK on the Releases
 - [x] Automated tests for portal sync and DOAA checks
 - [x] Test on a phone over campus Wi-Fi
 - [x] Test the DOAA offline message on a phone
-- [ ] Test login, sync and the Portal tab over the IISERB VPN
-- [ ] Set up a dedicated release signing key and test updating from the current version
-- [ ] Publish the next release
+- [x] Test over the IISERB VPN
 
 ## Quick Install (For Students)
+
+> **Only install Project_S from [this GitHub page](https://github.com/abhay-bhagat-319/Project_S/releases/latest) or the in-app updater.** Do not install APK files forwarded in chats or groups.
 
 1. **Download the APK** from [GitHub Releases](https://github.com/abhay-bhagat-319/Project_S/releases):
    - **Recommended (99% of phones)**: `Project_S-v*-arm64-v8a.apk` (~20 MB)
