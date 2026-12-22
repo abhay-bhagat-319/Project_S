@@ -62,15 +62,6 @@
 - **Honest DOAA Update Checks**: Refreshing schedules while offline now says it could not check, instead of "Up to Date".
 - **Cleaner Logout**: Logging out stops any sync in progress, so old data cannot be saved again afterwards.
 
-### Progress Checklist
-
-- [x] Faster attendance sync
-- [x] Stricter certificate checks and HTTPS-only requests
-- [x] Correct offline message for DOAA schedules
-- [x] Automated tests for portal sync and DOAA checks
-- [x] Test on a phone over campus Wi-Fi
-- [x] Test the DOAA offline message on a phone
-- [x] Test over the IISERB VPN
 
 ## Quick Install (For Students)
 
