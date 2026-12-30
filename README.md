@@ -35,7 +35,7 @@
 
   <!-- Navigation -->
   <p>
-    <a href="#whats-new-in-139">What's New</a> · 
+    <a href="#whats-new-in-140">What's New</a> · 
     <a href="#quick-install-for-students">Quick Install</a> · 
     <a href="#features">Features</a> · 
     <a href="#why-i-built-this-problem--solution">Why Project_S</a> · 
@@ -54,13 +54,12 @@
 
 **Project_S** is a free, open-source Android app built for **IISER Bhopal** students. It turns the web-only [Shiksha Portal](shiksha.iiserb.ac.in) and DOAA schedule pages into a clean mobile app—so you can check your attendance, CPI/SPI, course syllabi, grade reports, and exam schedules in seconds, **even without internet**.
 
-## What's New in 1.3.9
+## What's New in 1.4.0
 
-- **Faster Attendance Sync**: Attendance is fetched alongside the rest of your data, and each section appears as soon as it is ready.
-- **More Reliable Refresh**: If one course fails to load, its saved numbers are kept. Expired sessions reconnect with a single login.
-- **Stricter Connection Security**: Every connection to IISERB servers now goes through Android's full certificate checks, and in-app requests use HTTPS only.
-- **Honest DOAA Update Checks**: Refreshing schedules while offline now says it could not check, instead of "Up to Date".
-- **Cleaner Logout**: Logging out stops any sync in progress, so old data cannot be saved again afterwards.
+- **Live Free Rooms Explorer**: Check which classrooms are free or occupied right now (or at any day/hour/building) directly from the Timetable or Academic Schedules screens, with merged multi-hour availability blocks and offline caching.
+- **All Classes Finder**: Search and filter the live DOAA course timetable by department, course level, lecture/lab type, day, and batch/cohort.
+- **Interactive DOAA Timetable Sync & Viewer**: Automatically discovers the latest active HTML class timetable from DOAA's schedule page, decodes student timetables by roll number, and opens the interactive schedule offline inside the app.
+- **Cleaner Timetable Export & Controls**: Stacked timetable export cards prevent venue and course code overlap, and the undo, edit, and share controls now sit cleanly without pill backgrounds.
 
 
 ## Quick Install (For Students)
