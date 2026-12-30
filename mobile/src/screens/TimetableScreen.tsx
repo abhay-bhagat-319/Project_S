@@ -40,8 +40,10 @@ import {
   AttendanceBufferMode,
   calculateAttendance,
 } from '../utils/AttendanceCalc';
+import FreeRoomsModal from './FreeRoomsModal';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAY_FULL_NAMES = [
@@ -134,7 +136,7 @@ export default function TimetableScreen({
     todayIndex <= 4 ? todayIndex : 0
   );
   const [editMode, setEditMode] = useState(false);
-  const [pressedAction, setPressedAction] = useState<'reset' | 'edit' | 'export' | 'add' | null>(null);
+  const [pressedAction, setPressedAction] = useState<'reset' | 'edit' | 'export' | 'rooms' | 'add' | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [nowMinutes, setNowMinutes] = useState(getCurrentMinutes);
 
@@ -143,6 +145,7 @@ export default function TimetableScreen({
   const [exportOrientation, setExportOrientation] = useState<ExportOrientation>('horizontal');
   const [exportBusy, setExportBusy] = useState<'save' | 'share' | null>(null);
   const exportSvgRef = useRef<Svg | null>(null);
+  const [freeRoomsVisible, setFreeRoomsVisible] = useState(false);
 
   // Add / Edit Modal state
   const [editorVisible, setEditorVisible] = useState(false);
@@ -599,7 +602,7 @@ export default function TimetableScreen({
       {/* Centered Header */}
       <View style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          style={[styles.backButton, styles.headerLeftBtn]}
           onPress={onBack}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
@@ -607,85 +610,95 @@ export default function TimetableScreen({
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Timetable</Text>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            Timetable
+          </Text>
           {!!timetableData?.semester && (
-            <Text style={styles.headerSubtitle}>{timetableData.semester} Semester</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>
+              {timetableData.semester} Semester
+            </Text>
           )}
         </View>
-
-        <View style={styles.headerSpacer} />
       </View>
 
       {/* Action Buttons Row Below Heading */}
       <View style={styles.actionsRow}>
         <TouchableOpacity
-          style={[styles.actionPill, pressedAction === 'reset' && styles.actionPillActive]}
-          onPress={handleReset}
-          onPressIn={() => setPressedAction('reset')}
+          style={[styles.actionPill, pressedAction === 'rooms' && styles.actionPillActive]}
+          onPress={() => setFreeRoomsVisible(true)}
+          onPressIn={() => setPressedAction('rooms')}
           onPressOut={() => setPressedAction(null)}
           activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Check free rooms"
         >
           <Ionicons
-            name="arrow-undo-outline"
+            name="business-outline"
             size={15}
-            color={pressedAction === 'reset' ? Theme.colors.textDark : Theme.colors.textSecondary}
+            color={pressedAction === 'rooms' ? Theme.colors.textDark : Theme.colors.textSecondary}
           />
           <Text
             style={[
               styles.actionPillText,
-              pressedAction === 'reset' && styles.actionPillTextActive,
+              pressedAction === 'rooms' && styles.actionPillTextActive,
             ]}
           >
-            Reset
+            Rooms
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[
-            styles.actionPill,
-            (editMode || pressedAction === 'edit') && styles.actionPillActive,
-          ]}
-          onPress={() => setEditMode((prev) => !prev)}
-          onPressIn={() => setPressedAction('edit')}
-          onPressOut={() => setPressedAction(null)}
-          activeOpacity={0.85}
-        >
-          <Ionicons
-            name={editMode ? 'checkmark' : 'create-outline'}
-            size={15}
-            color={editMode || pressedAction === 'edit' ? Theme.colors.textDark : Theme.colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.actionPillText,
-              (editMode || pressedAction === 'edit') && styles.actionPillTextActive,
-            ]}
+        <View style={styles.circleActionsGroup}>
+          <TouchableOpacity
+            style={[styles.circleActionBtn, pressedAction === 'reset' && styles.actionPillActive]}
+            onPress={handleReset}
+            onPressIn={() => setPressedAction('reset')}
+            onPressOut={() => setPressedAction(null)}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Reset timetable"
           >
-            {editMode ? 'Done' : 'Edit'}
-          </Text>
-        </TouchableOpacity>
+            <Ionicons
+              name="arrow-undo-outline"
+              size={17}
+              color={pressedAction === 'reset' ? Theme.colors.textDark : Theme.colors.textSecondary}
+            />
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.actionPill, pressedAction === 'export' && styles.actionPillActive]}
-          onPress={handleExport}
-          onPressIn={() => setPressedAction('export')}
-          onPressOut={() => setPressedAction(null)}
-          activeOpacity={0.85}
-        >
-          <Ionicons
-            name="share-outline"
-            size={15}
-            color={pressedAction === 'export' ? Theme.colors.textDark : Theme.colors.textSecondary}
-          />
-          <Text
+          <TouchableOpacity
             style={[
-              styles.actionPillText,
-              pressedAction === 'export' && styles.actionPillTextActive,
+              styles.circleActionBtn,
+              (editMode || pressedAction === 'edit') && styles.actionPillActive,
             ]}
+            onPress={() => setEditMode((prev) => !prev)}
+            onPressIn={() => setPressedAction('edit')}
+            onPressOut={() => setPressedAction(null)}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={editMode ? 'Done editing' : 'Edit timetable'}
           >
-            Export
-          </Text>
-        </TouchableOpacity>
+            <Ionicons
+              name={editMode ? 'checkmark' : 'create-outline'}
+              size={17}
+              color={editMode || pressedAction === 'edit' ? Theme.colors.textDark : Theme.colors.textSecondary}
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.circleActionBtn, pressedAction === 'export' && styles.actionPillActive]}
+            onPress={handleExport}
+            onPressIn={() => setPressedAction('export')}
+            onPressOut={() => setPressedAction(null)}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Share timetable"
+          >
+            <Ionicons
+              name="share-social-outline"
+              size={17}
+              color={pressedAction === 'export' ? Theme.colors.textDark : Theme.colors.textSecondary}
+            />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Week Day Strip */}
@@ -712,7 +725,9 @@ export default function TimetableScreen({
                   isToday
                     ? { backgroundColor: isSelected ? Theme.colors.textDark : Theme.colors.primary }
                     : hasClasses
-                    ? { backgroundColor: isSelected ? 'rgba(18,19,24,0.35)' : 'rgba(255,255,255,0.22)' }
+                    ? {
+                        backgroundColor: isSelected ? 'rgba(18,19,24,0.35)' : 'rgba(255,255,255,0.22)',
+                      }
                     : { backgroundColor: 'transparent' },
                 ]}
               />
@@ -880,7 +895,12 @@ export default function TimetableScreen({
                     <View
                       style={[
                         styles.nodeUpcoming,
-                        { borderColor: entry.type === 'break' ? 'rgba(251, 191, 36, 0.5)' : accent },
+                        {
+                          borderColor:
+                            entry.type === 'break'
+                              ? 'rgba(251, 191, 36, 0.5)'
+                              : accent,
+                        },
                       ]}
                     />
                   )}
@@ -911,7 +931,7 @@ export default function TimetableScreen({
                         <Ionicons
                           name="restaurant-outline"
                           size={15}
-                          color="#FBBF24"
+                          color={'#FBBF24'}
                           style={{ marginRight: 8 }}
                         />
                         <Text style={styles.breakTitle} numberOfLines={1} ellipsizeMode="tail">
@@ -954,7 +974,12 @@ export default function TimetableScreen({
 
                       <View style={styles.cardBody}>
                         <View style={styles.cardTopRow}>
-                          <View style={[styles.codeBadge, { backgroundColor: `${accent}22` }]}>
+                          <View
+                            style={[
+                              styles.codeBadge,
+                              { backgroundColor: `${accent}22` },
+                            ]}
+                          >
                             <Text style={[styles.codeBadgeText, { color: accent }]}>
                               {entry.courseCode}
                             </Text>
@@ -1501,6 +1526,11 @@ export default function TimetableScreen({
           </View>
         </Modal>
       )}
+
+      <FreeRoomsModal
+        visible={freeRoomsVisible}
+        onClose={() => setFreeRoomsVisible(false)}
+      />
     </View>
   );
 }
@@ -1511,12 +1541,19 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   header: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 10,
+    minHeight: 58,
+  },
+  headerLeftBtn: {
+    position: 'absolute',
+    left: 16,
+    zIndex: 2,
   },
   backButton: {
     width: 38,
@@ -1529,6 +1566,7 @@ const styles = StyleSheet.create({
   headerCenter: {
     flex: 1,
     alignItems: 'center',
+    paddingHorizontal: 56,
   },
   headerSpacer: {
     width: 38,
@@ -1548,17 +1586,33 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: Theme.spacing.padding,
     gap: 8,
     marginBottom: 12,
   },
+  circleActionsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  circleActionBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Theme.colors.surface,
+    borderWidth: 1,
+    borderColor: Theme.colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   actionPill: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 8,
+    gap: 6,
+    height: 38,
+    paddingHorizontal: 16,
     borderRadius: Theme.radii.pill,
     backgroundColor: Theme.colors.surface,
     borderWidth: 1,
@@ -1891,6 +1945,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Theme.colors.border,
     marginTop: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
   },
   emptyTitle: {
     fontSize: 16,
@@ -2044,7 +2103,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     borderWidth: 1,
     borderColor: Theme.colors.border,
   },
