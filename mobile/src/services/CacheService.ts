@@ -511,6 +511,8 @@ export const CacheService = {
       KEY_STUDENT_ID_PREFS,
       'shiksha_attendance_target',
       'project_s_academic_docs_metadata_v1',
+      'project_s_room_availability_v1',
+      'project_s_course_catalog_v1',
     ];
     try {
       const allKeys = await AsyncStorage.getAllKeys();

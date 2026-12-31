@@ -32,8 +32,8 @@ const OUTER_PAD_BOTTOM = 8;
 // Horizontal constants
 const H_TIME_AXIS_H = 28;
 const H_DAY_COL_W = 54;
-const H_SINGLE_LANE_H = 78;
-const H_MULTI_LANE_H = 70;
+const H_SINGLE_LANE_H = 102;
+const H_MULTI_LANE_H = 92;
 const H_LANE_GAP = 5;
 const H_ROW_PAD_Y = 5;
 const H_ROW_GAP = 4;
@@ -41,7 +41,7 @@ const H_ROW_GAP = 4;
 // Vertical constants
 const V_DAY_HEADER_H = 34;
 const V_TIME_COL_W = 60;
-const V_HOUR_H = 114;
+const V_HOUR_H = 132;
 
 interface TimetableExportSvgProps {
   entries: TimetableEntry[];
@@ -72,11 +72,17 @@ function formatAxisHour(hour24: number): string {
   return h < 12 ? `${h} AM` : `${h - 12} PM`;
 }
 
+const BOLD_WIDTH_FACTOR = 1.08;
+const ROOM_PILL_PAD_X = 6;
+const TITLE_BOTTOM_GAP = 5;
+const CODE_TO_ROOM_MIN_GAP = 4;
+
 /**
  * Estimates proportional Roboto pixel width so course names fill available
  * card width cleanly without premature wrapping or right-edge overflow.
+ * Adds a safety margin for bold (fontWeight 800) text on Android react-native-svg.
  */
-function estimateTextWidthPx(text: string, fontSize: number): number {
+function estimateTextWidthPx(text: string, fontSize: number, bold = false): number {
   let units = 0;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -92,14 +98,22 @@ function estimateTextWidthPx(text: string, fontSize: number): number {
       units += 0.51;
     }
   }
-  return units * fontSize;
+  return units * fontSize * (bold ? BOLD_WIDTH_FACTOR : 1);
 }
 
-function truncateByWidth(text: string, maxWidthPx: number, fontSize: number): string {
+function truncateByWidth(
+  text: string,
+  maxWidthPx: number,
+  fontSize: number,
+  bold = false
+): string {
   if (maxWidthPx <= fontSize) return '';
-  if (estimateTextWidthPx(text, fontSize) <= maxWidthPx) return text;
+  if (estimateTextWidthPx(text, fontSize, bold) <= maxWidthPx) return text;
   let end = text.length;
-  while (end > 1 && estimateTextWidthPx(`${text.slice(0, end).trimEnd()}…`, fontSize) > maxWidthPx) {
+  while (
+    end > 1 &&
+    estimateTextWidthPx(`${text.slice(0, end).trimEnd()}…`, fontSize, bold) > maxWidthPx
+  ) {
     end--;
   }
   return `${text.slice(0, end).trimEnd()}…`;
@@ -368,42 +382,47 @@ function renderEntryBlock(
 
   const accent = normalizeHex6(entry.color, DEFAULT_TIMETABLE_PALETTE[0]);
   const padX = tallRoomy && !compact ? 11 : 9;
-  const innerW = Math.max(34, w - padX * 2);
+  const padTop = compact ? 7 : tallRoomy ? 10 : 8;
+  const padBottom = compact ? 6 : tallRoomy ? 9 : 7;
+  const innerW = Math.max(0, w - padX * 2);
   const room = entry.room?.trim() || '';
 
-  const row1CenterY = y + (compact ? 16 : tallRoomy ? 20 : 17);
-  const codeFontSize = compact ? 14.5 : tallRoomy ? 17 : 16.5;
-  const roomFontSize = compact ? 12.5 : tallRoomy ? 14.5 : 14;
-
-  const roomTextMeasured = room ? estimateTextWidthPx(room, roomFontSize) : 0;
-  const roomBadgeW = room
-    ? Math.min(72, Math.max(30, Math.round(roomTextMeasured + 13)))
-    : 0;
-  const showInlineRoom = Boolean(room) && w >= 86;
-
-  const codeAvailW = showInlineRoom
-    ? Math.max(26, innerW - roomBadgeW - 4)
-    : innerW;
+  // Row 1: Full-width Course Code (zero horizontal collision with room venue)
+  const codeFontSize = compact ? 14 : tallRoomy ? 16.5 : 16;
   const codeText = truncateByWidth(
     entry.courseCode || (entry.type === 'custom' ? 'CUSTOM' : 'CLASS'),
-    codeAvailW,
-    codeFontSize
+    innerW,
+    codeFontSize,
+    true
   );
+  const codeBaselineY = y + padTop + codeFontSize * 0.85;
 
-  // Align Course Code and Lecture Hall around the same cap-height visual centerline
-  const codeBaselineY = row1CenterY + codeFontSize * 0.35;
+  // Row 3 (bottom): Full-width compact dark pill for lecture hall / venue
+  const roomFontSize = compact ? 11.5 : tallRoomy ? 13 : 12.5;
   const roomPillH = compact ? 19 : tallRoomy ? 22 : 21;
-  const roomPillY = row1CenterY - roomPillH / 2;
-  const roomBaselineY = row1CenterY + roomFontSize * 0.35;
+  const roomPillY = y + h - padBottom - roomPillH;
+  const minRoomPillTop = codeBaselineY + codeFontSize * 0.35 + CODE_TO_ROOM_MIN_GAP;
+  const showBottomRoom = Boolean(room) && roomPillY >= minRoomPillTop;
+  const roomTextMeasured = room ? estimateTextWidthPx(room, roomFontSize, true) : 0;
+  const roomBadgeW = showBottomRoom
+    ? Math.min(innerW, Math.max(30, Math.ceil(roomTextMeasured + ROOM_PILL_PAD_X * 2 + 4)))
+    : 0;
+  const roomBaselineY = roomPillY + roomPillH / 2 + roomFontSize * 0.35;
 
-  const titleFontSize = compact ? 14 : tallRoomy ? 16.5 : 15.5;
-  const lineStep = compact ? 16.5 : tallRoomy ? 21 : 18.5;
-  const titleTopY = row1CenterY + (compact ? 24 : tallRoomy ? 32 : 28);
+  // Row 2: Course Title fitting cleanly between Row 1 and Row 3
+  const titleFontSize = compact ? 13 : tallRoomy ? 15.5 : 14.5;
+  const lineStep = compact ? 15.5 : tallRoomy ? 19.5 : 17.5;
+  const titleTopBaselineY = codeBaselineY + (compact ? 18 : tallRoomy ? 23 : 20);
+  const titleBottomLimit = showBottomRoom ? roomPillY - TITLE_BOTTOM_GAP : y + h - padBottom;
+  const titleDescender = titleFontSize * 0.22;
+  const line1Fits = titleTopBaselineY + titleDescender <= titleBottomLimit;
+  const line2Fits = titleTopBaselineY + lineStep + titleDescender <= titleBottomLimit;
+  const maxTitleLines = line2Fits ? 2 : line1Fits ? 1 : 0;
   const titleLines = wrapSvgText(
     entry.courseTitle || entry.courseCode,
     innerW,
     titleFontSize,
-    2
+    maxTitleLines
   );
 
   return (
@@ -432,10 +451,23 @@ function renderEntryBlock(
         {codeText}
       </SvgText>
 
-      {showInlineRoom && (
+      {titleLines.map((line, lIdx) => (
+        <SvgText
+          key={`${entry.id}-t-${lIdx}`}
+          x={x + padX}
+          y={titleTopBaselineY + lIdx * lineStep}
+          fill="#FFFFFF"
+          fontSize={titleFontSize}
+          fontWeight="600"
+        >
+          {line}
+        </SvgText>
+      ))}
+
+      {showBottomRoom && (
         <G>
           <Rect
-            x={x + w - padX - roomBadgeW}
+            x={x + padX}
             y={roomPillY}
             width={roomBadgeW}
             height={roomPillH}
@@ -447,30 +479,17 @@ function renderEntryBlock(
             strokeWidth={0.9}
           />
           <SvgText
-            x={x + w - padX - roomBadgeW / 2}
+            x={x + padX + roomBadgeW / 2}
             y={roomBaselineY}
             fill="#FFFFFF"
             fontSize={roomFontSize}
             fontWeight="800"
             textAnchor="middle"
           >
-            {truncateByWidth(room, roomBadgeW - 8, roomFontSize)}
+            {truncateByWidth(room, Math.max(0, roomBadgeW - ROOM_PILL_PAD_X * 2), roomFontSize, true)}
           </SvgText>
         </G>
       )}
-
-      {titleLines.map((line, lIdx) => (
-        <SvgText
-          key={`${entry.id}-t-${lIdx}`}
-          x={x + padX}
-          y={titleTopY + lIdx * lineStep}
-          fill="#FFFFFF"
-          fontSize={titleFontSize}
-          fontWeight="600"
-        >
-          {line}
-        </SvgText>
-      ))}
     </G>
   );
 }
@@ -478,7 +497,7 @@ function renderEntryBlock(
 /**
  * Compact, high-DPI SVG timetable card supporting both horizontal (landscape)
  * and vertical (portrait) layouts on a solid obsidian canvas with alternating day bands,
- * aligned code/room headers, 2-line course titles, and a Project_S mortarboard watermark.
+ * stacked code/title/bottom room pill cards, and a Project_S mortarboard watermark.
  */
 const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
   ({ entries, orientation = 'horizontal', width, height }, ref) => {

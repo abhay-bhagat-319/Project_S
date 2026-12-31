@@ -751,7 +751,10 @@ function AppContent() {
                     courses={courses}
                     onTimetableChange={setTimetableData}
                     onRefresh={async () => {
-                      const fresh = await HttpPortalClient.syncTimetable();
+                      const fresh = await HttpPortalClient.syncTimetable({
+                        rollNumber: profileData?.roll,
+                        forceRefresh: true,
+                      });
                       setTimetableData(fresh);
                       return fresh;
                     }}

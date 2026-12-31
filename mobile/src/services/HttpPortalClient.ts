@@ -18,6 +18,7 @@ import {
   buildDefaultLunchEntries,
 } from './CacheService';
 import { HtmlParser } from '../utils/htmlParser';
+import { DoaaTimetableService } from './DoaaTimetableService';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
@@ -1871,10 +1872,53 @@ export class HttpPortalClient {
   }
 
   /**
-   * Fetches and syncs the student's class timetable from /secure/studentClassTimeTable.
+   * Fetches and syncs the student's class timetable.
+   * Prefers the DOAA interactive HTML timetable (exact classes, lab batches & rooms decoded by roll number)
+   * and falls back to Shiksha /secure/studentClassTimeTable if unavailable or roll number is missing.
    * Preserves custom user edits within the same semester; resets automatically on a new semester.
    */
-  public static async syncTimetable(): Promise<TimetableData> {
+  public static async syncTimetable(options: {
+    rollNumber?: string;
+    forceRefresh?: boolean;
+  } = {}): Promise<TimetableData> {
+    const epoch = this.syncEpoch;
+    const cached = await CacheService.getCachedTimetableData();
+    const resolvedRoll =
+      options.rollNumber ||
+      (await CacheService.getCachedProfileData().catch(() => null))?.roll ||
+      '';
+
+    if (resolvedRoll) {
+      const doaaResult = await DoaaTimetableService.tryBuildTimetableForRoll(resolvedRoll, {
+        forceRefresh: options.forceRefresh,
+        shouldPersist: () => this.syncEpoch === epoch,
+      });
+      if (doaaResult) {
+        this.assertSyncCurrent(epoch);
+        const isNewSemester =
+          !!cached &&
+          doaaResult.semester !== '' &&
+          cached.semester !== '' &&
+          cached.semester !== doaaResult.semester;
+        const shouldPreserveCustomEdits =
+          !!cached && cached.hasCustomEdits && !isNewSemester;
+
+        const timetableData: TimetableData = {
+          semester: doaaResult.semester || cached?.semester || '',
+          fetchedAt: new Date().toISOString(),
+          baselineSignature: doaaResult.baselineSignature,
+          baselineEntries: doaaResult.baselineEntries,
+          entries: shouldPreserveCustomEdits ? cached.entries : doaaResult.baselineEntries,
+          unslottedCourses: [],
+          hasCustomEdits: shouldPreserveCustomEdits,
+        };
+
+        await CacheService.cacheTimetableData(timetableData);
+        return timetableData;
+      }
+    }
+
+    this.assertSyncCurrent(epoch);
     const response = await this.get<string>('/secure/studentClassTimeTable');
     const html = response.rawText;
 
@@ -1899,7 +1943,6 @@ export class HttpPortalClient {
       unslotted: unslottedCourses.map((u) => u.courseCode).sort(),
     });
 
-    const cached = await CacheService.getCachedTimetableData();
     const isNewSemester =
       !!cached &&
       semester !== '' &&
@@ -1919,6 +1962,7 @@ export class HttpPortalClient {
       hasCustomEdits: shouldPreserveCustomEdits,
     };
 
+    this.assertSyncCurrent(epoch);
     await CacheService.cacheTimetableData(timetableData);
     return timetableData;
   }
@@ -1975,10 +2019,18 @@ export class HttpPortalClient {
 
     const timetablePromise: Promise<TimetableData | undefined> = (async () => {
       try {
-        const freshTimetable = await this.syncTimetable();
+        const rollForTimetable =
+          cachedRoll || (await profilePromise.catch(() => null))?.roll || '';
+        this.assertSyncCurrent(epoch);
+        const freshTimetable = await this.syncTimetable({
+          rollNumber: rollForTimetable || undefined,
+          forceRefresh: options.forceRefreshDetails,
+        });
+        this.assertSyncCurrent(epoch);
         handlers?.onTimetable?.(freshTimetable);
         return freshTimetable;
       } catch (e) {
+        if (this.syncEpoch !== epoch) return undefined;
         console.warn('[HttpPortalClient] Error syncing timetable in syncAll:', e);
         return (await CacheService.getCachedTimetableData()) || undefined;
       }

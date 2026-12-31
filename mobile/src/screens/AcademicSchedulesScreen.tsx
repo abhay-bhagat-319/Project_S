@@ -8,9 +8,11 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
-  Platform,
+  Modal,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Theme } from '../Theme';
 import {
@@ -19,6 +21,7 @@ import {
   DocCategory,
 } from '../services/AcademicDocsService';
 import { TimetableIcon } from '../components/icons/TimetableIcon';
+import FreeRoomsModal from './FreeRoomsModal';
 
 interface AcademicSchedulesScreenProps {
   onBack: () => void;
@@ -42,6 +45,9 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
   const [isRevalidating, setIsRevalidating] = useState(false);
   const [activeOpeningId, setActiveOpeningId] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<number>(0);
+  const [freeRoomsVisible, setFreeRoomsVisible] = useState(false);
+  const [explorerTab, setExplorerTab] = useState<'classes' | 'rooms'>('classes');
+  const [htmlViewer, setHtmlViewer] = useState<{ title: string; html: string; url: string } | null>(null);
 
   const loadDocs = useCallback(async () => {
     try {
@@ -108,16 +114,23 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
     setDownloadProgress(0);
 
     try {
-      await AcademicDocsService.openDoc(item.id, (fraction) => {
-        setDownloadProgress(fraction);
-      });
+      if (item.format === 'html') {
+        const { html, url } = await AcademicDocsService.loadHtmlDocContent(item.id, (fraction) => {
+          setDownloadProgress(fraction);
+        });
+        setHtmlViewer({ title: item.title, html, url });
+      } else {
+        await AcademicDocsService.openDoc(item.id, (fraction) => {
+          setDownloadProgress(fraction);
+        });
+      }
       // Refresh local cache indicators
       await loadDocs();
     } catch (err: any) {
       console.warn('Error opening document:', err);
       Alert.alert(
         'Could Not Open Document',
-        err?.message || 'Failed to download or open the PDF. Please check your internet connection and try again.'
+        err?.message || 'Failed to download or open the document. Please check your internet connection and try again.'
       );
     } finally {
       setActiveOpeningId(null);
@@ -188,9 +201,13 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
               {item.title}
             </Text>
             <Text style={styles.cardMetaText}>
-              {item.isCached
-                ? `PDF • ${item.fileSizeFormatted || 'Cached'}`
-                : 'PDF Document'}
+              {item.format === 'html'
+                ? item.isCached
+                  ? `Interactive HTML • ${item.fileSizeFormatted || 'Cached'}`
+                  : 'Interactive HTML Schedule'
+                : item.isCached
+                  ? `PDF • ${item.fileSizeFormatted || 'Cached'}`
+                  : 'PDF Document'}
             </Text>
           </View>
 
@@ -214,6 +231,39 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
             )}
           </View>
         </View>
+
+        {item.category === 'TIMETABLE' && item.format === 'html' && (
+          <View style={styles.timetableActionsRow}>
+            <TouchableOpacity
+              style={styles.findClassesInlinePill}
+              onPress={(e) => {
+                e.stopPropagation();
+                setExplorerTab('classes');
+                setFreeRoomsVisible(true);
+              }}
+              activeOpacity={0.75}
+            >
+              <Ionicons name="search-outline" size={13} color={Theme.colors.lavender} />
+              <Text style={styles.findClassesInlineText} numberOfLines={1}>
+                Find Classes
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.freeRoomsInlinePill}
+              onPress={(e) => {
+                e.stopPropagation();
+                setExplorerTab('rooms');
+                setFreeRoomsVisible(true);
+              }}
+              activeOpacity={0.75}
+            >
+              <Ionicons name="business-outline" size={13} color={Theme.colors.mint} />
+              <Text style={styles.freeRoomsInlineText} numberOfLines={1}>
+                Free Rooms
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </TouchableOpacity>
     );
   };
@@ -316,6 +366,57 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
             <Text style={styles.emptyText}>No documents found for this category.</Text>
           </View>
         }
+      />
+
+      {/* Offline Interactive HTML Timetable Viewer */}
+      <Modal
+        visible={!!htmlViewer}
+        animationType="slide"
+        onRequestClose={() => setHtmlViewer(null)}
+        statusBarTranslucent={false}
+      >
+        <View style={[styles.htmlModalContainer, { paddingTop: insets.top }]}>
+          <View style={styles.headerBar}>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => setHtmlViewer(null)}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            >
+              <Ionicons name="close" size={24} color={Theme.colors.textPrimary} />
+            </TouchableOpacity>
+            <Text style={styles.htmlModalTitle} numberOfLines={1}>
+              {htmlViewer?.title || 'Class Timetable'}
+            </Text>
+            <TouchableOpacity
+              style={styles.refreshHeaderBtn}
+              onPress={() => {
+                if (htmlViewer?.url) {
+                  Linking.openURL(htmlViewer.url).catch(() => {});
+                }
+              }}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            >
+              <Ionicons name="open-outline" size={20} color={Theme.colors.primary} />
+            </TouchableOpacity>
+          </View>
+          {htmlViewer && (
+            <WebView
+              originWhitelist={['*']}
+              source={{ html: htmlViewer.html, baseUrl: 'https://www.iiserb.ac.in/' }}
+              javaScriptEnabled={true}
+              domStorageEnabled={true}
+              scalesPageToFit={true}
+              style={{ flex: 1, backgroundColor: '#ffffff' }}
+            />
+          )}
+        </View>
+      </Modal>
+
+      {/* Find Classes & Free Rooms Modal */}
+      <FreeRoomsModal
+        visible={freeRoomsVisible}
+        initialTab={explorerTab}
+        onClose={() => setFreeRoomsVisible(false)}
       />
     </View>
   );
@@ -460,7 +561,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -473,5 +574,57 @@ const styles = StyleSheet.create({
   emptyText: {
     color: Theme.colors.textSecondary,
     fontSize: 14,
+  },
+  timetableActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'nowrap',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+  },
+  findClassesInlinePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: Theme.radii.pill,
+    backgroundColor: 'rgba(139, 120, 255, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(139, 120, 255, 0.4)',
+  },
+  findClassesInlineText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Theme.colors.lavender,
+  },
+  freeRoomsInlinePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: Theme.radii.pill,
+    backgroundColor: 'rgba(96, 204, 119, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(96, 204, 119, 0.35)',
+  },
+  freeRoomsInlineText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Theme.colors.mint,
+  },
+  htmlModalContainer: {
+    flex: 1,
+    backgroundColor: Theme.colors.background,
+  },
+  htmlModalTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '700',
+    color: Theme.colors.textPrimary,
+    paddingHorizontal: 8,
   },
 });
