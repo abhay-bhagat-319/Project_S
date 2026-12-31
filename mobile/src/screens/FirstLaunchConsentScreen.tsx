@@ -12,7 +12,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { AppConfig } from '../constants/Config';
 import { MortarboardLogo } from '../components/MortarboardLogo';
 import { LifetimePingService } from '../services/LifetimePingService';
@@ -22,6 +23,8 @@ interface FirstLaunchConsentScreenProps {
 }
 
 export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchConsentScreenProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [checked, setChecked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -65,10 +68,10 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
         {/* Top Brand Mark */}
         <View style={styles.header}>
           <View style={styles.logoBadge}>
-            <MortarboardLogo size={60} color={Theme.colors.primary} />
+            <MortarboardLogo size={60} color={theme.colors.primary} />
           </View>
           <View style={styles.eyebrowPill}>
-            <Ionicons name="mail-outline" size={13} color={Theme.colors.lavender} />
+            <Ionicons name="mail-outline" size={13} color={theme.colors.lavender} />
             <Text style={styles.eyebrowText}>BEFORE YOU BEGIN</Text>
           </View>
           <Text style={styles.title}>A Quick, Honest Note</Text>
@@ -94,7 +97,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
           <View style={styles.bulletsContainer}>
             <View style={styles.bulletRow}>
               <View style={styles.bulletIconWrap}>
-                <Ionicons name="finger-print-outline" size={16} color={Theme.colors.primary} />
+                <Ionicons name="finger-print-outline" size={16} color={theme.colors.primary} />
               </View>
               <Text style={styles.bulletText}>
                 <Text style={styles.emphasis}>True once-in-a-lifetime count:</Text> The app sends only a
@@ -105,7 +108,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
 
             <View style={styles.bulletRow}>
               <View style={styles.bulletIconWrap}>
-                <Ionicons name="phone-portrait-outline" size={16} color={Theme.colors.mint} />
+                <Ionicons name="phone-portrait-outline" size={16} color={theme.colors.mint} />
               </View>
               <Text style={styles.bulletText}>
                 <Text style={styles.emphasis}>100% private local storage:</Text> Your LDAP login,
@@ -116,7 +119,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
 
             <View style={styles.bulletRow}>
               <View style={styles.bulletIconWrap}>
-                <Ionicons name="code-slash-outline" size={16} color={Theme.colors.pink} />
+                <Ionicons name="code-slash-outline" size={16} color={theme.colors.pink} />
               </View>
               <Text style={styles.bulletText}>
                 <Text style={styles.emphasis}>Prefer zero pings at all?</Text> If you are
@@ -134,7 +137,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
 
             <View style={styles.bulletRow}>
               <View style={styles.bulletIconWrap}>
-                <Ionicons name="layers-outline" size={16} color={Theme.colors.lavender} />
+                <Ionicons name="layers-outline" size={16} color={theme.colors.lavender} />
               </View>
               <Text style={styles.bulletText}>
                 <Text style={styles.emphasis}>Everything built in:</Text> Offline dashboard with
@@ -147,7 +150,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
 
             <View style={styles.bulletRow}>
               <View style={styles.bulletIconWrap}>
-                <Ionicons name="heart" size={16} color={Theme.colors.heart} />
+                <Ionicons name="heart" size={16} color={theme.colors.heart} />
               </View>
               <Text style={styles.bulletText}>
                 <Text style={styles.emphasis}>How to take it further:</Text>{' '}
@@ -197,7 +200,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
                   onPress={() => openExternalUrl(serverBaseUrl)}
                   activeOpacity={0.75}
                 >
-                  <Ionicons name="globe-outline" size={14} color={Theme.colors.lavender} />
+                  <Ionicons name="globe-outline" size={14} color={theme.colors.lavender} />
                   <Text style={styles.inspectChipText}>Visit Server</Text>
                 </TouchableOpacity>
               )}
@@ -206,7 +209,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
                 onPress={() => openExternalUrl(serverSourceUrl)}
                 activeOpacity={0.75}
               >
-                <Ionicons name="logo-github" size={14} color={Theme.colors.lavender} />
+                <Ionicons name="logo-github" size={14} color={theme.colors.lavender} />
                 <Text style={styles.inspectChipText}>Server Code</Text>
               </TouchableOpacity>
             </View>
@@ -222,7 +225,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
           accessibilityState={{ checked }}
         >
           <View style={[styles.checkboxBox, checked && styles.checkboxBoxChecked]}>
-            {checked && <Ionicons name="checkmark" size={16} color={Theme.colors.textPrimary} />}
+            {checked && <Ionicons name="checkmark" size={16} color={theme.colors.onPrimary} />}
           </View>
           <Text style={styles.checkboxText}>
             I understand that tapping &ldquo;OK, I understand&rdquo; sends one anonymized ping solely
@@ -247,7 +250,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
           accessibilityState={{ disabled: !checked || submitting }}
         >
           {submitting ? (
-            <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
+            <ActivityIndicator size="small" color={theme.colors.onPrimary} />
           ) : (
             <>
               <Text
@@ -261,7 +264,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
               <Ionicons
                 name="arrow-forward"
                 size={18}
-                color={checked ? Theme.colors.textPrimary : Theme.colors.textSecondary}
+                color={checked ? theme.colors.onPrimary : theme.colors.textSecondary}
                 style={{ marginLeft: 8 }}
               />
             </>
@@ -276,7 +279,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -472,7 +475,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
   },
   confirmBtnText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 16,
     fontWeight: 'bold',
   },

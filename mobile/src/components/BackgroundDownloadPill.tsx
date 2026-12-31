@@ -8,7 +8,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { UpdateService } from '../services/UpdateService';
 
 interface BackgroundDownloadPillProps {
@@ -21,6 +22,8 @@ export default React.memo(function BackgroundDownloadPill({
   onPressInstall,
 }: BackgroundDownloadPillProps) {
   const insets = useSafeAreaInsets();
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [downloadState, setDownloadState] = useState<{
     isDownloading: boolean;
     progress: number;
@@ -98,7 +101,7 @@ export default React.memo(function BackgroundDownloadPill({
   };
 
   const percent = Math.round(progress * 100);
-  const bottomPos = Math.max(16, insets.bottom + Theme.layout.navBarBaseBottom) + Theme.layout.navBarHeight + 12;
+  const bottomPos = Math.max(16, insets.bottom + theme.layout.navBarBaseBottom) + theme.layout.navBarHeight + 12;
 
   return (
     <View style={[styles.pillWrapper, { bottom: bottomPos }]} pointerEvents="box-none">
@@ -112,9 +115,9 @@ export default React.memo(function BackgroundDownloadPill({
       >
         <View style={styles.iconWrapper}>
           {isComplete ? (
-            <Ionicons name="checkmark-circle" size={18} color={Theme.colors.textPrimary} />
+            <Ionicons name="checkmark-circle" size={18} color={theme.colors.onPrimary} />
           ) : (
-            <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
+            <ActivityIndicator size="small" color={theme.colors.onPrimary} />
           )}
         </View>
 
@@ -141,7 +144,7 @@ export default React.memo(function BackgroundDownloadPill({
             onPress={handleDismiss}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="close" size={16} color={withAlpha(Theme.colors.textPrimary, 0.7)} />
+            <Ionicons name="close" size={16} color={withAlpha(theme.colors.onPrimary, 0.7)} />
           </TouchableOpacity>
         )}
       </TouchableOpacity>
@@ -149,7 +152,7 @@ export default React.memo(function BackgroundDownloadPill({
   );
 });
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   pillWrapper: {
     position: 'absolute',
     left: 16,
@@ -184,7 +187,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: Theme.radii.xl,
-    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.2),
+    backgroundColor: withAlpha(Theme.colors.onPrimary, 0.2),
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
@@ -193,12 +196,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   titleText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 13,
     fontWeight: '700',
   },
   subtitleText: {
-    color: withAlpha(Theme.colors.textPrimary, 0.8),
+    color: withAlpha(Theme.colors.onPrimary, 0.8),
     fontSize: 11,
     marginTop: 1,
   },
@@ -210,7 +213,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   percentText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 12,
     fontWeight: '700',
   },

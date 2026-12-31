@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { UserCircle, Info, ChartBar, ThumbsUp, BookOpen } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, Theme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { CourseDetail, CourseSRSStatus, Course } from '../services/CacheService';
 import { getCourseDetailFor } from '../utils/courseCatalog';
 import CourseDetailModal from './CourseDetailModal';
@@ -31,6 +32,8 @@ export default function CoursesScreen({
   refreshing = false,
   onRefreshMarks,
 }: CoursesScreenProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [selectedDetail, setSelectedDetail] = useState<CourseDetail | null>(null);
   const [marksModalCourse, setMarksModalCourse] = useState<Course | null>(null);
@@ -91,7 +94,7 @@ export default function CoursesScreen({
               {/* Title & Instructor */}
               <Text style={styles.courseTitle}>{item.courseTitle}</Text>
               <View style={styles.instructorRow}>
-                <UserCircle weight="duotone" size={15} color={withAlpha(Theme.colors.textPrimary, 0.65)} />
+                <UserCircle weight="duotone" size={15} color={withAlpha(theme.colors.textPrimary, 0.65)} />
                 <Text style={styles.instructorText} numberOfLines={1}>
                   {item.instructor || 'Instructor Not Assigned'}
                 </Text>
@@ -104,7 +107,7 @@ export default function CoursesScreen({
                   onPress={() => handleOpenInfo(item)}
                   activeOpacity={0.75}
                 >
-                  <Info weight="duotone" size={15} color={Theme.colors.textPrimary} />
+                  <Info weight="duotone" size={15} color={theme.colors.textPrimary} />
                   <Text style={styles.actionButtonText} numberOfLines={1}>Course Info</Text>
                 </TouchableOpacity>
 
@@ -113,7 +116,7 @@ export default function CoursesScreen({
                   onPress={() => handleOpenMarks(item)}
                   activeOpacity={0.75}
                 >
-                  <ChartBar weight="duotone" size={15} color={Theme.colors.textPrimary} />
+                  <ChartBar weight="duotone" size={15} color={theme.colors.textPrimary} />
                   <Text style={styles.actionButtonText} numberOfLines={1}>Marks</Text>
                 </TouchableOpacity>
 
@@ -128,7 +131,7 @@ export default function CoursesScreen({
                   disabled={!onOpenSrs}
                   activeOpacity={0.75}
                 >
-                  <ThumbsUp weight="duotone" size={15} color={Theme.colors.textPrimary} />
+                  <ThumbsUp weight="duotone" size={15} color={theme.colors.textPrimary} />
                   <Text style={styles.actionButtonText} numberOfLines={1}>SRS</Text>
                 </TouchableOpacity>
               </View>
@@ -137,7 +140,7 @@ export default function CoursesScreen({
         }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <BookOpen weight="duotone" size={48} color={Theme.colors.textSecondary} />
+            <BookOpen weight="duotone" size={48} color={theme.colors.textSecondary} />
             <Text style={styles.emptyText}>No registered courses cached.</Text>
             <Text style={styles.emptySubtext}>
               Swipe down on the Attendance screen to sync your portal data.
@@ -146,16 +149,16 @@ export default function CoursesScreen({
         }
         contentContainerStyle={[
           styles.listContent, 
-          { paddingBottom: Theme.layout.baseScrollBottomPadding + insets.bottom }
+          { paddingBottom: theme.layout.baseScrollBottomPadding + insets.bottom }
         ]}
         refreshControl={
           onRefresh ? (
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={Theme.colors.primary}
-              colors={[Theme.colors.primary]}
-              progressBackgroundColor={Theme.colors.surface}
+              tintColor={theme.colors.primary}
+              colors={[theme.colors.primary]}
+              progressBackgroundColor={theme.colors.surface}
             />
           ) : undefined
         }
@@ -180,7 +183,7 @@ export default function CoursesScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -198,9 +201,9 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
     shadowRadius: 8,
-    elevation: 4,
+    elevation: Theme.isDark ? 4 : 2,
   },
   cardHeader: {
     flexDirection: 'row',

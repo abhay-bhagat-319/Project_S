@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { SessionLifecycleManager } from '../services/SessionLifecycleManager';
 
 interface LoginScreenProps {
@@ -10,6 +11,8 @@ interface LoginScreenProps {
 }
 
 export default function LoginScreen({ onSuccess }: LoginScreenProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -58,15 +61,15 @@ export default function LoginScreen({ onSuccess }: LoginScreenProps) {
         contentContainerStyle={[
           styles.scrollContainer,
           {
-            paddingTop: Math.max(Theme.spacing.padding, insets.top + 20),
-            paddingBottom: Math.max(Theme.spacing.padding, insets.bottom + 20)
+            paddingTop: Math.max(theme.spacing.padding, insets.top + 20),
+            paddingBottom: Math.max(theme.spacing.padding, insets.bottom + 20)
           }
         ]}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
           <View style={styles.iconContainer}>
-            <Ionicons name="lock-closed" size={32} color={Theme.colors.primary} />
+            <Ionicons name="lock-closed" size={32} color={theme.colors.primary} />
           </View>
           <Text style={styles.title}>Welcome to Shiksha</Text>
           <Text style={styles.subtitle}>Log in using your IISERB LDAP credentials</Text>
@@ -75,11 +78,11 @@ export default function LoginScreen({ onSuccess }: LoginScreenProps) {
         <View style={styles.form}>
           <Text style={styles.label}>LDAP Username</Text>
           <View style={styles.inputContainer}>
-            <Ionicons name="person-outline" size={20} color={Theme.colors.textSecondary} style={styles.inputIcon} />
+            <Ionicons name="person-outline" size={20} color={theme.colors.textSecondary} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="e.g. abhay24"
-              placeholderTextColor={Theme.colors.textSecondary}
+              placeholderTextColor={theme.colors.textSecondary}
               value={username}
               onChangeText={setUsername}
               autoCapitalize="none"
@@ -90,12 +93,12 @@ export default function LoginScreen({ onSuccess }: LoginScreenProps) {
 
           <Text style={styles.label}>Password</Text>
           <View style={styles.inputContainer}>
-            <Ionicons name="key-outline" size={20} color={Theme.colors.textSecondary} style={styles.inputIcon} />
+            <Ionicons name="key-outline" size={20} color={theme.colors.textSecondary} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               secureTextEntry={!showPassword}
               placeholder="••••••••"
-              placeholderTextColor={Theme.colors.textSecondary}
+              placeholderTextColor={theme.colors.textSecondary}
               value={password}
               onChangeText={setPassword}
               autoCapitalize="none"
@@ -110,14 +113,14 @@ export default function LoginScreen({ onSuccess }: LoginScreenProps) {
               <Ionicons
                 name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                 size={20}
-                color={Theme.colors.textSecondary}
+                color={theme.colors.textSecondary}
               />
             </TouchableOpacity>
           </View>
 
           {loading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="small" color={Theme.colors.primary} />
+              <ActivityIndicator size="small" color={theme.colors.primary} />
               <Text style={styles.loadingText}>{loadingMessage}</Text>
             </View>
           ) : (
@@ -131,7 +134,7 @@ export default function LoginScreen({ onSuccess }: LoginScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -211,7 +214,7 @@ const styles = StyleSheet.create({
     borderRadius: Theme.radii.widget,
   },
   vpnActionBtnText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -282,7 +285,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   loginBtnText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 16,
     fontWeight: 'bold',
   },

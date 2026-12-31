@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { ChartBar, X, ArrowsClockwise, WifiSlash, ClipboardText } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { CacheService, CourseMarksData } from '../services/CacheService';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -44,6 +45,8 @@ export default function CourseMarksModal({
   onClose,
   onRefreshMarks,
 }: CourseMarksModalProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [internalVisible, setInternalVisible] = useState(visible);
   const [marksData, setMarksData] = useState<CourseMarksData | null>(null);
@@ -183,7 +186,7 @@ export default function CourseMarksModal({
           <View style={styles.header}>
             <View style={styles.headerLeft}>
               <View style={styles.iconBadge}>
-                <ChartBar weight="duotone" size={20} color={Theme.colors.primary} />
+                <ChartBar weight="duotone" size={20} color={theme.colors.primary} />
               </View>
               <View>
                 <Text style={styles.courseCodeText}>{courseCode}</Text>
@@ -193,7 +196,7 @@ export default function CourseMarksModal({
               </View>
             </View>
             <TouchableOpacity style={styles.closeBtn} onPress={handleDismiss} activeOpacity={0.7}>
-              <X weight="bold" size={18} color={Theme.colors.textPrimary} />
+              <X weight="bold" size={18} color={theme.colors.textPrimary} />
             </TouchableOpacity>
           </View>
 
@@ -202,7 +205,7 @@ export default function CourseMarksModal({
 
           {loading && !hasComponents ? (
             <View style={styles.placeholderCard}>
-              <ActivityIndicator size="large" color={Theme.colors.primary} />
+              <ActivityIndicator size="large" color={theme.colors.primary} />
               <Text style={styles.placeholderTitle}>Fetching Marks</Text>
               <Text style={styles.placeholderSubtitle}>
                 Checking Shiksha spreadsheet for {courseCode}...
@@ -219,7 +222,7 @@ export default function CourseMarksModal({
                   <Text style={styles.componentsCardTitle}>Uploaded Scores</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     {refreshing && (
-                      <ActivityIndicator size="small" color={Theme.colors.primary} />
+                      <ActivityIndicator size="small" color={theme.colors.primary} />
                     )}
                     {!!lastUpdatedLabel && (
                       <Text style={styles.lastUpdatedText}>
@@ -231,7 +234,7 @@ export default function CourseMarksModal({
 
                 {offlineError && (
                   <View style={styles.offlineBanner}>
-                    <WifiSlash size={14} color={Theme.colors.warning} style={{ marginRight: 6 }} />
+                    <WifiSlash size={14} color={theme.colors.warning} style={{ marginRight: 6 }} />
                     <Text style={styles.offlineBannerText}>
                       Offline — showing cached marks
                     </Text>
@@ -261,13 +264,13 @@ export default function CourseMarksModal({
             </ScrollView>
           ) : offlineError ? (
             <View style={styles.placeholderCard}>
-              <WifiSlash weight="duotone" size={40} color={Theme.colors.warning} />
+              <WifiSlash weight="duotone" size={40} color={theme.colors.warning} />
               <Text style={styles.placeholderTitle}>Campus Network Required</Text>
               <Text style={styles.placeholderSubtitle}>{offlineError}</Text>
             </View>
           ) : (
             <View style={styles.placeholderCard}>
-              <ClipboardText weight="duotone" size={42} color={Theme.colors.primary} />
+              <ClipboardText weight="duotone" size={42} color={theme.colors.primary} />
               <Text style={styles.placeholderTitle}>No Marks Uploaded Yet</Text>
               <Text style={styles.placeholderSubtitle}>
                 {marksData?.emptyMessage ||
@@ -287,7 +290,7 @@ export default function CourseMarksModal({
               <ArrowsClockwise
                 weight="bold"
                 size={16}
-                color={Theme.colors.primary}
+                color={theme.colors.primary}
                 style={{ marginRight: 6 }}
               />
               <Text style={styles.refreshBtnText}>
@@ -301,7 +304,7 @@ export default function CourseMarksModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',

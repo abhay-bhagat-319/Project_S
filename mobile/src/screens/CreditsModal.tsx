@@ -15,7 +15,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { ContributorsService, Contributor, CREATOR_PROFILE } from '../services/ContributorsService';
 import { AppConfig } from '../constants/Config';
 
@@ -27,6 +28,8 @@ interface CreditsModalProps {
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export default function CreditsModal({ visible, onClose }: CreditsModalProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [internalVisible, setInternalVisible] = useState(visible);
   const [contributors, setContributors] = useState<Contributor[]>([]);
@@ -129,7 +132,7 @@ export default function CreditsModal({ visible, onClose }: CreditsModalProps) {
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
               <View style={styles.heartIconBadge}>
-                <Ionicons name="heart" size={18} color={Theme.colors.heart} />
+                <Ionicons name="heart" size={18} color={theme.colors.heart} />
               </View>
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <Text style={styles.modalTitle}>Project Credits</Text>
@@ -137,7 +140,7 @@ export default function CreditsModal({ visible, onClose }: CreditsModalProps) {
               </View>
             </View>
             <TouchableOpacity style={styles.closeBtn} onPress={handleDismiss} activeOpacity={0.7}>
-              <Ionicons name="close" size={22} color={Theme.colors.textSecondary} />
+              <Ionicons name="close" size={22} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -161,13 +164,13 @@ export default function CreditsModal({ visible, onClose }: CreditsModalProps) {
                 />
                 <View style={styles.creatorInfo}>
                   <View style={styles.creatorBadge}>
-                    <Ionicons name="star" size={11} color={Theme.colors.warning} style={{ marginRight: 3 }} />
+                    <Ionicons name="star" size={11} color={theme.colors.warning} style={{ marginRight: 3 }} />
                     <Text style={styles.creatorBadgeText}>Lead Maintainer</Text>
                   </View>
                   <Text style={styles.creatorName}>{CREATOR_PROFILE.name}</Text>
                   <Text style={styles.creatorHandle}>@{CREATOR_PROFILE.login}</Text>
                 </View>
-                <Ionicons name="open-outline" size={18} color={Theme.colors.lavender} />
+                <Ionicons name="open-outline" size={18} color={theme.colors.lavender} />
               </View>
               <Text style={styles.creatorDescription}>{CREATOR_PROFILE.description}</Text>
             </TouchableOpacity>
@@ -184,7 +187,7 @@ export default function CreditsModal({ visible, onClose }: CreditsModalProps) {
 
             {loading ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="small" color={Theme.colors.primary} />
+                <ActivityIndicator size="small" color={theme.colors.primary} />
                 <Text style={styles.loadingText}>Fetching contributors from GitHub...</Text>
               </View>
             ) : communityContributors.length > 0 ? (
@@ -208,18 +211,18 @@ export default function CreditsModal({ visible, onClose }: CreditsModalProps) {
                       <Text style={styles.contributorType}>{contributor.type}</Text>
                     </View>
                     <View style={styles.commitsPill}>
-                      <Ionicons name="git-commit-outline" size={13} color={Theme.colors.primary} style={{ marginRight: 3 }} />
+                      <Ionicons name="git-commit-outline" size={13} color={theme.colors.primary} style={{ marginRight: 3 }} />
                       <Text style={styles.commitsPillText}>
                         {contributor.contributions} {contributor.contributions === 1 ? 'commit' : 'commits'}
                       </Text>
                     </View>
-                    <Ionicons name="chevron-forward" size={16} color={Theme.colors.textSecondary} style={{ marginLeft: 6 }} />
+                    <Ionicons name="chevron-forward" size={16} color={theme.colors.textSecondary} style={{ marginLeft: 6 }} />
                   </TouchableOpacity>
                 ))}
               </View>
             ) : (
               <View style={styles.emptyCard}>
-                <Ionicons name="git-branch-outline" size={28} color={Theme.colors.textSecondary} />
+                <Ionicons name="git-branch-outline" size={28} color={theme.colors.textSecondary} />
                 <Text style={styles.emptyTitle}>Become a Contributor</Text>
                 <Text style={styles.emptyDescription}>
                   Project_S is completely open-source. Help add features, fix bugs, or improve UI on GitHub!
@@ -229,7 +232,7 @@ export default function CreditsModal({ visible, onClose }: CreditsModalProps) {
                   onPress={() => handleOpenUrl(AppConfig.RELEASES_WEB_URL.replace('/releases/latest', ''))}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="logo-github" size={16} color={Theme.colors.textPrimary} style={{ marginRight: 6 }} />
+                  <Ionicons name="logo-github" size={16} color={theme.colors.textPrimary} style={{ marginRight: 6 }} />
                   <Text style={styles.contributeBtnText}>View GitHub Repo</Text>
                 </TouchableOpacity>
               </View>
@@ -248,7 +251,7 @@ export default function CreditsModal({ visible, onClose }: CreditsModalProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',

@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { ReportsService } from '../services/ReportsService';
 import { ReportItem } from '../services/CacheService';
 
@@ -27,6 +28,8 @@ export default function ReportsScreen({
   onRefreshPortal,
   isSyncing = false,
 }: ReportsScreenProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -117,7 +120,7 @@ export default function ReportsScreen({
             <Ionicons
               name={isCumulative ? 'ribbon' : 'document-text'}
               size={24}
-              color={isCumulative ? Theme.colors.pink : Theme.colors.primary}
+              color={isCumulative ? theme.colors.pink : theme.colors.primary}
             />
           </View>
 
@@ -141,18 +144,18 @@ export default function ReportsScreen({
           <View style={styles.actionContainer}>
             {isOpeningThis ? (
               <View style={styles.progressWrap}>
-                <ActivityIndicator size="small" color={Theme.colors.primary} />
+                <ActivityIndicator size="small" color={theme.colors.primary} />
                 {downloadProgress > 0 && downloadProgress < 1 && (
                   <Text style={styles.progressText}>{Math.round(downloadProgress * 100)}%</Text>
                 )}
               </View>
             ) : item.isCached ? (
               <View style={styles.cachedBadge}>
-                <Ionicons name="checkmark-circle" size={18} color={Theme.colors.mint} />
+                <Ionicons name="checkmark-circle" size={18} color={theme.colors.mint} />
               </View>
             ) : (
               <View style={styles.openArrow}>
-                <Ionicons name="chevron-forward" size={18} color={Theme.colors.textSecondary} />
+                <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
               </View>
             )}
           </View>
@@ -171,7 +174,7 @@ export default function ReportsScreen({
           activeOpacity={0.7}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color={Theme.colors.textPrimary} />
+          <Ionicons name="chevron-back" size={24} color={theme.colors.textPrimary} />
         </TouchableOpacity>
 
         <Text style={styles.headerTitle}>Grade Reports</Text>
@@ -184,9 +187,9 @@ export default function ReportsScreen({
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
           {refreshing || isSyncing ? (
-            <ActivityIndicator size="small" color={Theme.colors.primary} />
+            <ActivityIndicator size="small" color={theme.colors.primary} />
           ) : (
-            <Ionicons name="refresh" size={22} color={Theme.colors.primary} />
+            <Ionicons name="refresh" size={22} color={theme.colors.primary} />
           )}
         </TouchableOpacity>
       </View>
@@ -194,13 +197,13 @@ export default function ReportsScreen({
       {/* Main List */}
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={Theme.colors.primary} />
+          <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text style={styles.loadingText}>Loading reports...</Text>
         </View>
       ) : reports.length === 0 ? (
         <View style={styles.emptyContainer}>
           <View style={styles.emptyIconCircle}>
-            <Ionicons name="newspaper-outline" size={42} color={Theme.colors.textSecondary} />
+            <Ionicons name="newspaper-outline" size={42} color={theme.colors.textSecondary} />
           </View>
           <Text style={styles.emptyTitle}>No Grade Reports Found</Text>
           <Text style={styles.emptySubtitle}>
@@ -212,7 +215,7 @@ export default function ReportsScreen({
             onPress={handleManualRefresh}
             disabled={refreshing || isSyncing}
           >
-            <Ionicons name="refresh" size={16} color={Theme.colors.textDark} style={{ marginRight: 6 }} />
+            <Ionicons name="refresh" size={16} color={theme.colors.textDark} style={{ marginRight: 6 }} />
             <Text style={styles.emptyRefreshBtnText}>
               {refreshing || isSyncing ? 'Syncing...' : 'Refresh Reports'}
             </Text>
@@ -225,16 +228,16 @@ export default function ReportsScreen({
           renderItem={renderReportCard}
           contentContainerStyle={[
             styles.listContent,
-            { paddingBottom: Theme.layout.baseScrollBottomPadding + insets.bottom + 16 }
+            { paddingBottom: theme.layout.baseScrollBottomPadding + insets.bottom + 16 }
           ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing || isSyncing}
               onRefresh={handleManualRefresh}
-              tintColor={Theme.colors.primary}
-              colors={[Theme.colors.primary]}
-              progressBackgroundColor={Theme.colors.surface}
+              tintColor={theme.colors.primary}
+              colors={[theme.colors.primary]}
+              progressBackgroundColor={theme.colors.surface}
             />
           }
         />
@@ -243,7 +246,7 @@ export default function ReportsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -283,7 +286,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
     shadowRadius: 8,
     elevation: 4,
   },

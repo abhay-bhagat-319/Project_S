@@ -20,7 +20,8 @@ import * as Sharing from 'expo-sharing';
 import Svg, { Line, Path } from 'react-native-svg';
 import type SvgType from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import StudentIdCardSvg, {
   getIdCardDimensions,
   IdCardSide,
@@ -52,6 +53,8 @@ export default function StudentIdCardModal({
   onRefreshProfile,
   refreshing = false,
 }: StudentIdCardModalProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [prefs, setPrefs] = useState<StudentIdCardPrefs>(DEFAULT_STUDENT_ID_PREFS);
   const [activeSide, setActiveSide] = useState<IdCardSide>('front');
@@ -464,7 +467,7 @@ export default function StudentIdCardModal({
     outputRange: [0.96, 1],
     extrapolate: 'clamp',
   });
-  const cardCornerRadius = Math.round((previewSize.width * Theme.radii.idCard) / 1000);
+  const cardCornerRadius = Math.round((previewSize.width * theme.radii.idCard) / 1000);
 
   return (
     <Modal
@@ -521,9 +524,9 @@ export default function StudentIdCardModal({
                     accessibilityLabel="Share ID card PNG"
                   >
                     {exportBusy === 'share' ? (
-                      <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
+                      <ActivityIndicator size="small" color={theme.colors.textPrimary} />
                     ) : (
-                      <Ionicons name="share-social-outline" size={24} color={Theme.colors.textPrimary} />
+                      <Ionicons name="share-social-outline" size={24} color={theme.colors.textPrimary} />
                     )}
                   </TouchableOpacity>
 
@@ -535,9 +538,9 @@ export default function StudentIdCardModal({
                     accessibilityLabel="Download ID card PNG"
                   >
                     {exportBusy === 'save' ? (
-                      <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
+                      <ActivityIndicator size="small" color={theme.colors.textPrimary} />
                     ) : (
-                      <Ionicons name="download-outline" size={24} color={Theme.colors.textPrimary} />
+                      <Ionicons name="download-outline" size={24} color={theme.colors.textPrimary} />
                     )}
                   </TouchableOpacity>
 
@@ -548,7 +551,7 @@ export default function StudentIdCardModal({
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     accessibilityLabel="Edit ID card details and signature"
                   >
-                    <Ionicons name="create-outline" size={24} color={Theme.colors.textPrimary} />
+                    <Ionicons name="create-outline" size={24} color={theme.colors.textPrimary} />
                   </TouchableOpacity>
                 </View>
 
@@ -558,7 +561,7 @@ export default function StudentIdCardModal({
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   accessibilityLabel="Close ID card viewer"
                 >
-                  <Ionicons name="close" size={28} color={Theme.colors.textPrimary} />
+                  <Ionicons name="close" size={28} color={theme.colors.textPrimary} />
                 </TouchableOpacity>
               </Animated.View>
 
@@ -745,7 +748,7 @@ export default function StudentIdCardModal({
                     onPress={onRefreshProfile}
                   >
                     {refreshing ? (
-                      <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
+                      <ActivityIndicator size="small" color={theme.colors.textPrimary} />
                     ) : (
                       <Text style={styles.syncNowText}>Sync</Text>
                     )}
@@ -836,7 +839,7 @@ export default function StudentIdCardModal({
                         y1={SIG_PAD_H - 14}
                         x2={SIG_PAD_W - 12}
                         y2={SIG_PAD_H - 14}
-                        stroke={withAlpha(Theme.colors.textPrimary, 0.16)}
+                        stroke={withAlpha(theme.colors.textPrimary, 0.16)}
                         strokeWidth={1}
                         strokeDasharray="4 4"
                       />
@@ -845,7 +848,7 @@ export default function StudentIdCardModal({
                           key={`pad-${i}`}
                           d={d}
                           fill="none"
-                          stroke={Theme.colors.info}
+                          stroke={theme.colors.info}
                           strokeWidth={2.8}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -855,7 +858,7 @@ export default function StudentIdCardModal({
                         <Path
                           d={activeStroke}
                           fill="none"
-                          stroke={Theme.colors.info}
+                          stroke={theme.colors.info}
                           strokeWidth={2.8}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -878,7 +881,7 @@ export default function StudentIdCardModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
   },
@@ -946,7 +949,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   flipHint: {
-    color: withAlpha(Theme.colors.textPrimary, 0.78),
+    color: withAlpha(Theme.colors.onPrimary, 0.78),
     fontSize: 12,
     marginTop: 12,
   },
@@ -957,7 +960,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     padding: 4,
     borderRadius: Theme.radii.pill,
-    backgroundColor: Theme.colors.borderStrong,
+    backgroundColor: withAlpha(Theme.colors.onPrimary, 0.14),
     gap: 4,
   },
   sidePill: {
@@ -970,12 +973,12 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.primary,
   },
   sidePillText: {
-    color: withAlpha(Theme.colors.textPrimary, 0.82),
+    color: withAlpha(Theme.colors.onPrimary, 0.82),
     fontSize: 12,
     fontWeight: '600',
   },
   sidePillTextActive: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontWeight: '700',
   },
   syncNudge: {
@@ -1009,7 +1012,7 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.primary,
   },
   syncNowText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -1045,7 +1048,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   optionChipActive: {
-    backgroundColor: Theme.colors.primaryDeep,
+    backgroundColor: Theme.isDark ? Theme.colors.primaryDeep : Theme.colors.primarySoft,
     borderColor: Theme.colors.primary,
   },
   optionChipText: {
@@ -1092,7 +1095,7 @@ const styles = StyleSheet.create({
   },
   sigPlaceholder: {
     position: 'absolute',
-    color: withAlpha(Theme.colors.textPrimary, 0.35),
+    color: withAlpha(Theme.colors.onPrimary, 0.35),
     fontSize: 12,
     fontStyle: 'italic',
   },

@@ -14,7 +14,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import {
   AcademicDocsService,
   AcademicDoc,
@@ -38,6 +39,8 @@ const CATEGORY_TABS: { key: FilterCategory; label: string; icon: keyof typeof Io
 ];
 
 export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScreenProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [docs, setDocs] = useState<AcademicDoc[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('ALL');
@@ -146,15 +149,15 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
   const getCategoryColor = (category: DocCategory) => {
     switch (category) {
       case 'CALENDAR':
-        return Theme.colors.primary;
+        return theme.colors.primary;
       case 'TIMETABLE':
-        return Theme.colors.mint;
+        return theme.colors.mint;
       case 'EXAM':
-        return Theme.colors.pink;
+        return theme.colors.pink;
       case 'HOLIDAYS':
-        return Theme.colors.lavender;
+        return theme.colors.lavender;
       default:
-        return Theme.colors.surfaceLight;
+        return theme.colors.surfaceLight;
     }
   };
 
@@ -215,18 +218,18 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
           <View style={styles.actionContainer}>
             {isOpeningThis ? (
               <View style={styles.progressWrap}>
-                <ActivityIndicator size="small" color={Theme.colors.primary} />
+                <ActivityIndicator size="small" color={theme.colors.primary} />
                 {downloadProgress > 0 && downloadProgress < 1 && (
                   <Text style={styles.progressText}>{Math.round(downloadProgress * 100)}%</Text>
                 )}
               </View>
             ) : item.isCached ? (
               <View style={styles.cachedBadge}>
-                <Ionicons name="checkmark-circle" size={18} color={Theme.colors.mint} />
+                <Ionicons name="checkmark-circle" size={18} color={theme.colors.mint} />
               </View>
             ) : (
               <View style={styles.openArrow}>
-                <Ionicons name="chevron-forward" size={18} color={Theme.colors.textSecondary} />
+                <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
               </View>
             )}
           </View>
@@ -243,7 +246,7 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
               }}
               activeOpacity={0.75}
             >
-              <Ionicons name="search-outline" size={13} color={Theme.colors.lavender} />
+              <Ionicons name="search-outline" size={13} color={theme.colors.lavender} />
               <Text style={styles.findClassesInlineText} numberOfLines={1}>
                 Find Classes
               </Text>
@@ -257,7 +260,7 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
               }}
               activeOpacity={0.75}
             >
-              <Ionicons name="business-outline" size={13} color={Theme.colors.mint} />
+              <Ionicons name="business-outline" size={13} color={theme.colors.mint} />
               <Text style={styles.freeRoomsInlineText} numberOfLines={1}>
                 Free Rooms
               </Text>
@@ -277,7 +280,7 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
           onPress={onBack}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color={Theme.colors.textPrimary} />
+          <Ionicons name="chevron-back" size={24} color={theme.colors.textPrimary} />
         </TouchableOpacity>
 
         <Text style={styles.headerTitle}>Academic Schedules</Text>
@@ -289,9 +292,9 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
           {isRevalidating ? (
-            <ActivityIndicator size="small" color={Theme.colors.primary} />
+            <ActivityIndicator size="small" color={theme.colors.primary} />
           ) : (
-            <Ionicons name="refresh" size={22} color={Theme.colors.primary} />
+            <Ionicons name="refresh" size={22} color={theme.colors.primary} />
           )}
         </TouchableOpacity>
       </View>
@@ -317,14 +320,14 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
                 {item.key === 'TIMETABLE' ? (
                   <TimetableIcon
                     size={17}
-                    color={isSelected ? Theme.colors.textDark : Theme.colors.textSecondary}
+                    color={isSelected ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
                     style={styles.tabIcon}
                   />
                 ) : (
                   <Ionicons
                     name={item.icon}
                     size={15}
-                    color={isSelected ? Theme.colors.textDark : Theme.colors.textSecondary}
+                    color={isSelected ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
                     style={styles.tabIcon}
                   />
                 )}
@@ -349,20 +352,20 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
         renderItem={renderDocCard}
         contentContainerStyle={[
           styles.listContent,
-          { paddingBottom: Theme.layout.baseScrollBottomPadding + insets.bottom },
+          { paddingBottom: theme.layout.baseScrollBottomPadding + insets.bottom },
         ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handlePullRefresh}
-            tintColor={Theme.colors.primary}
-            colors={[Theme.colors.primary]}
-            progressBackgroundColor={Theme.colors.surface}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+            progressBackgroundColor={theme.colors.surface}
           />
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="folder-open-outline" size={48} color={Theme.colors.textSecondary} />
+            <Ionicons name="folder-open-outline" size={48} color={theme.colors.textSecondary} />
             <Text style={styles.emptyText}>No documents found for this category.</Text>
           </View>
         }
@@ -382,7 +385,7 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
               onPress={() => setHtmlViewer(null)}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Ionicons name="close" size={24} color={Theme.colors.textPrimary} />
+              <Ionicons name="close" size={24} color={theme.colors.textPrimary} />
             </TouchableOpacity>
             <Text style={styles.htmlModalTitle} numberOfLines={1}>
               {htmlViewer?.title || 'Class Timetable'}
@@ -396,7 +399,7 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
               }}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Ionicons name="open-outline" size={20} color={Theme.colors.primary} />
+              <Ionicons name="open-outline" size={20} color={theme.colors.primary} />
             </TouchableOpacity>
           </View>
           {htmlViewer && (
@@ -406,7 +409,7 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
               javaScriptEnabled={true}
               domStorageEnabled={true}
               scalesPageToFit={true}
-              style={{ flex: 1, backgroundColor: Theme.colors.surfaceLight }}
+              style={{ flex: 1, backgroundColor: theme.colors.surfaceLight }}
             />
           )}
         </View>
@@ -422,7 +425,7 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -488,7 +491,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   tabChipTextActive: {
-    color: Theme.colors.textDark,
+    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
     fontWeight: '700',
   },
   listContent: {
@@ -503,7 +506,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
     shadowRadius: 8,
     elevation: 4,
   },

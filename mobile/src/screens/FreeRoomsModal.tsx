@@ -16,7 +16,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import {
   DOAA_DAY_CODES,
   DoaaCourseCatalogData,
@@ -98,6 +99,8 @@ export default function FreeRoomsModal({
   initialTab = 'rooms',
   onClose,
 }: FreeRoomsModalProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<ScheduleExplorerTab>(initialTab);
 
@@ -309,7 +312,7 @@ export default function FreeRoomsModal({
               )}
               {item.seats > 0 && (
                 <Text style={styles.seatsText}>
-                  <Ionicons name="people-outline" size={12} color={Theme.colors.textSecondary} />{' '}
+                  <Ionicons name="people-outline" size={12} color={theme.colors.textSecondary} />{' '}
                   {item.seats} seats
                 </Text>
               )}
@@ -406,7 +409,7 @@ export default function FreeRoomsModal({
 
         {!!item.timing && (
           <View style={styles.courseDetailRow}>
-            <Ionicons name="time-outline" size={14} color={Theme.colors.lavender} />
+            <Ionicons name="time-outline" size={14} color={theme.colors.lavender} />
             <Text style={styles.courseDetailText}>{item.timing}</Text>
           </View>
         )}
@@ -414,13 +417,13 @@ export default function FreeRoomsModal({
         <View style={styles.courseMetaGrid}>
           {!!item.room && (
             <View style={styles.courseMetaChip}>
-              <Ionicons name="location-outline" size={13} color={Theme.colors.mint} />
+              <Ionicons name="location-outline" size={13} color={theme.colors.mint} />
               <Text style={styles.courseMetaText}>{item.room}</Text>
             </View>
           )}
           {!!item.instructor && (
             <View style={styles.courseMetaChip}>
-              <Ionicons name="person-outline" size={13} color={Theme.colors.pink} />
+              <Ionicons name="person-outline" size={13} color={theme.colors.pink} />
               <Text style={styles.courseMetaText} numberOfLines={1}>
                 {item.instructor}
               </Text>
@@ -467,7 +470,7 @@ export default function FreeRoomsModal({
       <Ionicons
         name="chevron-down"
         size={14}
-        color={isActive ? Theme.colors.lavender : Theme.colors.textSecondary}
+        color={isActive ? theme.colors.lavender : theme.colors.textSecondary}
       />
     </TouchableOpacity>
   );
@@ -497,11 +500,11 @@ export default function FreeRoomsModal({
     <View style={styles.classFiltersBlock}>
       {/* Search */}
       <View style={styles.searchWrapInline}>
-        <Ionicons name="search" size={16} color={Theme.colors.textSecondary} />
+        <Ionicons name="search" size={16} color={theme.colors.textSecondary} />
         <TextInput
           style={styles.searchInput}
           placeholder="Search room or course (e.g. LHC-L4, BIO204)..."
-          placeholderTextColor={Theme.colors.textSecondary}
+          placeholderTextColor={theme.colors.textSecondary}
           value={roomQuery}
           onChangeText={setRoomQuery}
           autoCapitalize="characters"
@@ -509,7 +512,7 @@ export default function FreeRoomsModal({
         />
         {roomQuery.length > 0 && (
           <TouchableOpacity onPress={() => setRoomQuery('')}>
-            <Ionicons name="close-circle" size={18} color={Theme.colors.textSecondary} />
+            <Ionicons name="close-circle" size={18} color={theme.colors.textSecondary} />
           </TouchableOpacity>
         )}
       </View>
@@ -534,7 +537,7 @@ export default function FreeRoomsModal({
         </Text>
         {hasActiveRoomFilters && (
           <TouchableOpacity style={styles.clearBtn} onPress={clearRoomFilters}>
-            <Ionicons name="close" size={13} color={Theme.colors.pink} />
+            <Ionicons name="close" size={13} color={theme.colors.pink} />
             <Text style={styles.clearBtnText}>Clear filters</Text>
           </TouchableOpacity>
         )}
@@ -546,11 +549,11 @@ export default function FreeRoomsModal({
     <View style={styles.classFiltersBlock}>
       {/* Search */}
       <View style={styles.searchWrapInline}>
-        <Ionicons name="search" size={16} color={Theme.colors.textSecondary} />
+        <Ionicons name="search" size={16} color={theme.colors.textSecondary} />
         <TextInput
           style={styles.searchInput}
           placeholder="Search code, title, instructor, room..."
-          placeholderTextColor={Theme.colors.textSecondary}
+          placeholderTextColor={theme.colors.textSecondary}
           value={classQuery}
           onChangeText={setClassQuery}
           autoCapitalize="none"
@@ -558,7 +561,7 @@ export default function FreeRoomsModal({
         />
         {classQuery.length > 0 && (
           <TouchableOpacity onPress={() => setClassQuery('')}>
-            <Ionicons name="close-circle" size={18} color={Theme.colors.textSecondary} />
+            <Ionicons name="close-circle" size={18} color={theme.colors.textSecondary} />
           </TouchableOpacity>
         )}
       </View>
@@ -583,7 +586,7 @@ export default function FreeRoomsModal({
         </Text>
         {hasActiveClassFilters && (
           <TouchableOpacity style={styles.clearBtn} onPress={clearClassFilters}>
-            <Ionicons name="close" size={13} color={Theme.colors.pink} />
+            <Ionicons name="close" size={13} color={theme.colors.pink} />
             <Text style={styles.clearBtnText}>Clear filters</Text>
           </TouchableOpacity>
         )}
@@ -612,7 +615,7 @@ export default function FreeRoomsModal({
             <Ionicons
               name={selectedDepts.length === 0 ? 'checkmark-circle' : 'ellipse-outline'}
               size={20}
-              color={selectedDepts.length === 0 ? Theme.colors.primary : Theme.colors.textSecondary}
+              color={selectedDepts.length === 0 ? theme.colors.primary : theme.colors.textSecondary}
             />
             <Text style={styles.dropdownOptionText}>All departments</Text>
           </TouchableOpacity>
@@ -627,7 +630,7 @@ export default function FreeRoomsModal({
                 <Ionicons
                   name={checked ? 'checkbox' : 'square-outline'}
                   size={20}
-                  color={checked ? Theme.colors.primary : Theme.colors.textSecondary}
+                  color={checked ? theme.colors.primary : theme.colors.textSecondary}
                 />
                 <Text style={styles.dropdownOptionText}>{dept.label}</Text>
               </TouchableOpacity>
@@ -648,7 +651,7 @@ export default function FreeRoomsModal({
             <Ionicons
               name={selectedLevels.length === 0 ? 'checkmark-circle' : 'ellipse-outline'}
               size={20}
-              color={selectedLevels.length === 0 ? Theme.colors.primary : Theme.colors.textSecondary}
+              color={selectedLevels.length === 0 ? theme.colors.primary : theme.colors.textSecondary}
             />
             <Text style={styles.dropdownOptionText}>All levels</Text>
           </TouchableOpacity>
@@ -663,7 +666,7 @@ export default function FreeRoomsModal({
                 <Ionicons
                   name={checked ? 'checkbox' : 'square-outline'}
                   size={20}
-                  color={checked ? Theme.colors.primary : Theme.colors.textSecondary}
+                  color={checked ? theme.colors.primary : theme.colors.textSecondary}
                 />
                 <Text style={styles.dropdownOptionText}>{lv.label}</Text>
               </TouchableOpacity>
@@ -689,7 +692,7 @@ export default function FreeRoomsModal({
                 <Ionicons
                   name={active ? 'radio-button-on' : 'radio-button-off'}
                   size={20}
-                  color={active ? Theme.colors.primary : Theme.colors.textSecondary}
+                  color={active ? theme.colors.primary : theme.colors.textSecondary}
                 />
                 <Text style={styles.dropdownOptionText}>{KIND_LABELS[kind]}</Text>
               </TouchableOpacity>
@@ -711,7 +714,7 @@ export default function FreeRoomsModal({
             <Ionicons
               name={selectedClassDay === 'ALL' ? 'radio-button-on' : 'radio-button-off'}
               size={20}
-              color={selectedClassDay === 'ALL' ? Theme.colors.primary : Theme.colors.textSecondary}
+              color={selectedClassDay === 'ALL' ? theme.colors.primary : theme.colors.textSecondary}
             />
             <Text style={styles.dropdownOptionText}>All days</Text>
           </TouchableOpacity>
@@ -729,7 +732,7 @@ export default function FreeRoomsModal({
                 <Ionicons
                   name={active ? 'radio-button-on' : 'radio-button-off'}
                   size={20}
-                  color={active ? Theme.colors.primary : Theme.colors.textSecondary}
+                  color={active ? theme.colors.primary : theme.colors.textSecondary}
                 />
                 <Text style={styles.dropdownOptionText}>{DAY_FULL_LABELS[day]}</Text>
               </TouchableOpacity>
@@ -742,11 +745,11 @@ export default function FreeRoomsModal({
       body = (
         <>
           <View style={styles.dropdownSearchWrap}>
-            <Ionicons name="search" size={15} color={Theme.colors.textSecondary} />
+            <Ionicons name="search" size={15} color={theme.colors.textSecondary} />
             <TextInput
               style={styles.searchInput}
               placeholder="Filter batches..."
-              placeholderTextColor={Theme.colors.textSecondary}
+              placeholderTextColor={theme.colors.textSecondary}
               value={cohortSearch}
               onChangeText={setCohortSearch}
               autoCapitalize="none"
@@ -764,7 +767,7 @@ export default function FreeRoomsModal({
               <Ionicons
                 name={selectedCohort === 'ALL' ? 'radio-button-on' : 'radio-button-off'}
                 size={20}
-                color={selectedCohort === 'ALL' ? Theme.colors.primary : Theme.colors.textSecondary}
+                color={selectedCohort === 'ALL' ? theme.colors.primary : theme.colors.textSecondary}
               />
               <Text style={styles.dropdownOptionText}>All batches</Text>
             </TouchableOpacity>
@@ -782,7 +785,7 @@ export default function FreeRoomsModal({
                   <Ionicons
                     name={active ? 'radio-button-on' : 'radio-button-off'}
                     size={20}
-                    color={active ? Theme.colors.primary : Theme.colors.textSecondary}
+                    color={active ? theme.colors.primary : theme.colors.textSecondary}
                   />
                   <Text style={styles.dropdownOptionText}>{cohort}</Text>
                 </TouchableOpacity>
@@ -810,7 +813,7 @@ export default function FreeRoomsModal({
                 <Ionicons
                   name={active ? 'radio-button-on' : 'radio-button-off'}
                   size={20}
-                  color={active ? Theme.colors.primary : Theme.colors.textSecondary}
+                  color={active ? theme.colors.primary : theme.colors.textSecondary}
                 />
                 <Text style={styles.dropdownOptionText}>{DAY_FULL_LABELS[day]}</Text>
               </TouchableOpacity>
@@ -832,7 +835,7 @@ export default function FreeRoomsModal({
             <Ionicons
               name={selectedHour === null ? 'radio-button-on' : 'radio-button-off'}
               size={20}
-              color={selectedHour === null ? Theme.colors.primary : Theme.colors.textSecondary}
+              color={selectedHour === null ? theme.colors.primary : theme.colors.textSecondary}
             />
             <Text style={styles.dropdownOptionText}>Any time</Text>
           </TouchableOpacity>
@@ -850,7 +853,7 @@ export default function FreeRoomsModal({
                 <Ionicons
                   name={active ? 'radio-button-on' : 'radio-button-off'}
                   size={20}
-                  color={active ? Theme.colors.primary : Theme.colors.textSecondary}
+                  color={active ? theme.colors.primary : theme.colors.textSecondary}
                 />
                 <Text style={styles.dropdownOptionText}>{formatHourShort(hour)}</Text>
               </TouchableOpacity>
@@ -876,7 +879,7 @@ export default function FreeRoomsModal({
                 <Ionicons
                   name={active ? 'radio-button-on' : 'radio-button-off'}
                   size={20}
-                  color={active ? Theme.colors.primary : Theme.colors.textSecondary}
+                  color={active ? theme.colors.primary : theme.colors.textSecondary}
                 />
                 <Text style={styles.dropdownOptionText}>
                   {building === 'ALL' ? 'All buildings' : building}
@@ -907,7 +910,7 @@ export default function FreeRoomsModal({
                 <Ionicons
                   name={active ? 'radio-button-on' : 'radio-button-off'}
                   size={20}
-                  color={active ? Theme.colors.primary : Theme.colors.textSecondary}
+                  color={active ? theme.colors.primary : theme.colors.textSecondary}
                 />
                 <Text style={styles.dropdownOptionText}>{opt.label}</Text>
               </TouchableOpacity>
@@ -938,7 +941,7 @@ export default function FreeRoomsModal({
                 onPress={() => setOpenDropdown(null)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Ionicons name="close" size={22} color={Theme.colors.textSecondary} />
+                <Ionicons name="close" size={22} color={theme.colors.textSecondary} />
               </TouchableOpacity>
             </View>
             {body}
@@ -979,7 +982,7 @@ export default function FreeRoomsModal({
             onPress={onClose}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="close" size={24} color={Theme.colors.textPrimary} />
+            <Ionicons name="close" size={24} color={theme.colors.textPrimary} />
           </TouchableOpacity>
 
           <View style={styles.headerCenter}>
@@ -998,9 +1001,9 @@ export default function FreeRoomsModal({
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             {refreshing ? (
-              <ActivityIndicator size="small" color={Theme.colors.primary} />
+              <ActivityIndicator size="small" color={theme.colors.primary} />
             ) : (
-              <Ionicons name="refresh" size={21} color={Theme.colors.primary} />
+              <Ionicons name="refresh" size={21} color={theme.colors.primary} />
             )}
           </TouchableOpacity>
         </View>
@@ -1014,7 +1017,7 @@ export default function FreeRoomsModal({
             <Ionicons
               name="search-outline"
               size={15}
-              color={activeTab === 'classes' ? Theme.colors.textPrimary : Theme.colors.textSecondary}
+              color={activeTab === 'classes' ? theme.colors.textPrimary : theme.colors.textSecondary}
             />
             <Text style={[styles.modeTabText, activeTab === 'classes' && styles.modeTabTextActive]}>
               All Classes
@@ -1027,7 +1030,7 @@ export default function FreeRoomsModal({
             <Ionicons
               name="business-outline"
               size={15}
-              color={activeTab === 'rooms' ? Theme.colors.textPrimary : Theme.colors.textSecondary}
+              color={activeTab === 'rooms' ? theme.colors.textPrimary : theme.colors.textSecondary}
             />
             <Text style={[styles.modeTabText, activeTab === 'rooms' && styles.modeTabTextActive]}>
               Free Rooms
@@ -1037,12 +1040,12 @@ export default function FreeRoomsModal({
 
         {loading && !roomData && !catalogData ? (
           <View style={styles.centerBox}>
-            <ActivityIndicator size="large" color={Theme.colors.primary} />
+            <ActivityIndicator size="large" color={theme.colors.primary} />
             <Text style={styles.centerText}>Loading DOAA timetable...</Text>
           </View>
         ) : errorMsg && !roomData && !catalogData ? (
           <View style={styles.centerBox}>
-            <Ionicons name="cloud-offline-outline" size={40} color={Theme.colors.textSecondary} />
+            <Ionicons name="cloud-offline-outline" size={40} color={theme.colors.textSecondary} />
             <Text style={styles.centerText}>{errorMsg}</Text>
             <TouchableOpacity style={styles.retryBtn} onPress={() => loadAllData(true)}>
               <Text style={styles.retryBtnText}>Retry</Text>
@@ -1064,9 +1067,9 @@ export default function FreeRoomsModal({
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={() => loadAllData(true)}
-                  tintColor={Theme.colors.primary}
-                  colors={[Theme.colors.primary]}
-                  progressBackgroundColor={Theme.colors.surface}
+                  tintColor={theme.colors.primary}
+                  colors={[theme.colors.primary]}
+                  progressBackgroundColor={theme.colors.surface}
                 />
               }
               ListEmptyComponent={
@@ -1082,7 +1085,7 @@ export default function FreeRoomsModal({
 
             {!!inspectedCell && (
               <View style={styles.inspectBanner}>
-                <Ionicons name="information-circle-outline" size={15} color={Theme.colors.lavender} />
+                <Ionicons name="information-circle-outline" size={15} color={theme.colors.lavender} />
                 <Text style={styles.inspectBannerText} numberOfLines={1}>
                   {inspectedCell}
                 </Text>
@@ -1102,9 +1105,9 @@ export default function FreeRoomsModal({
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={() => loadAllData(true)}
-                  tintColor={Theme.colors.primary}
-                  colors={[Theme.colors.primary]}
-                  progressBackgroundColor={Theme.colors.surface}
+                  tintColor={theme.colors.primary}
+                  colors={[theme.colors.primary]}
+                  progressBackgroundColor={theme.colors.surface}
                 />
               }
               ListEmptyComponent={
@@ -1122,7 +1125,7 @@ export default function FreeRoomsModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.canvas,
@@ -1189,7 +1192,7 @@ const styles = StyleSheet.create({
     color: Theme.colors.textSecondary,
   },
   modeTabTextActive: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
   },
   classFiltersBlock: {
     paddingHorizontal: 16,
@@ -1359,7 +1362,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dropdownDoneBtnText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1639,7 +1642,7 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.primary,
   },
   retryBtnText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontWeight: '700',
     fontSize: 14,
   },

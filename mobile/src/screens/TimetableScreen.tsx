@@ -20,7 +20,8 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import type Svg from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import TimetableExportSvg, {
   computeExportLayout,
   ExportOrientation,
@@ -130,6 +131,8 @@ export default function TimetableScreen({
   onBack,
 }: TimetableScreenProps) {
   const insets = useSafeAreaInsets();
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const todayIndex = getTodayDayIndex();
 
   const [selectedDay, setSelectedDay] = useState<number>(() =>
@@ -315,7 +318,7 @@ export default function TimetableScreen({
     setFormColor(
       prefill?.color ||
         (type === 'break'
-          ? Theme.colors.warning
+          ? theme.colors.warning
           : DEFAULT_TIMETABLE_PALETTE[
               allEntries.length % DEFAULT_TIMETABLE_PALETTE.length
             ])
@@ -606,7 +609,7 @@ export default function TimetableScreen({
           onPress={onBack}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color={Theme.colors.textPrimary} />
+          <Ionicons name="chevron-back" size={24} color={theme.colors.textPrimary} />
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
@@ -635,7 +638,7 @@ export default function TimetableScreen({
           <Ionicons
             name="business-outline"
             size={15}
-            color={pressedAction === 'rooms' ? Theme.colors.textDark : Theme.colors.textSecondary}
+            color={pressedAction === 'rooms' ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
           />
           <Text
             style={[
@@ -660,7 +663,7 @@ export default function TimetableScreen({
             <Ionicons
               name="arrow-undo-outline"
               size={17}
-              color={pressedAction === 'reset' ? Theme.colors.textDark : Theme.colors.textSecondary}
+              color={pressedAction === 'reset' ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
             />
           </TouchableOpacity>
 
@@ -679,7 +682,7 @@ export default function TimetableScreen({
             <Ionicons
               name={editMode ? 'checkmark' : 'create-outline'}
               size={17}
-              color={editMode || pressedAction === 'edit' ? Theme.colors.textDark : Theme.colors.textSecondary}
+              color={editMode || pressedAction === 'edit' ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
             />
           </TouchableOpacity>
 
@@ -695,7 +698,7 @@ export default function TimetableScreen({
             <Ionicons
               name="share-social-outline"
               size={17}
-              color={pressedAction === 'export' ? Theme.colors.textDark : Theme.colors.textSecondary}
+              color={pressedAction === 'export' ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
             />
           </TouchableOpacity>
         </View>
@@ -723,10 +726,10 @@ export default function TimetableScreen({
                 style={[
                   styles.dayDot,
                   isToday
-                    ? { backgroundColor: isSelected ? Theme.colors.textDark : Theme.colors.primary }
+                    ? { backgroundColor: isSelected ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.primary }
                     : hasClasses
                     ? {
-                        backgroundColor: isSelected ? withAlpha(Theme.colors.textDark, 0.35) : Theme.colors.borderGlass,
+                        backgroundColor: isSelected ? withAlpha(theme.isDark ? theme.colors.textDark : theme.colors.onPrimary, 0.35) : theme.colors.borderGlass,
                       }
                     : { backgroundColor: 'transparent' },
                 ]}
@@ -751,7 +754,7 @@ export default function TimetableScreen({
           <Ionicons
             name="add-circle-outline"
             size={19}
-            color={editorVisible || pressedAction === 'add' ? Theme.colors.textDark : Theme.colors.textSecondary}
+            color={editorVisible || pressedAction === 'add' ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
           />
           <Text
             style={[
@@ -786,7 +789,7 @@ export default function TimetableScreen({
                 }
                 activeOpacity={0.75}
               >
-                <Ionicons name="add" size={14} color={Theme.colors.primary} />
+                <Ionicons name="add" size={14} color={theme.colors.primary} />
                 <Text style={styles.unslottedChipText} numberOfLines={1}>
                   {u.courseCode} · {u.courseTitle}
                 </Text>
@@ -813,22 +816,22 @@ export default function TimetableScreen({
         style={styles.timelineScroll}
         contentContainerStyle={[
           styles.timelineContent,
-          { paddingBottom: Theme.layout.baseScrollBottomPadding + insets.bottom + 16 },
+          { paddingBottom: theme.layout.baseScrollBottomPadding + insets.bottom + 16 },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => handleSyncFromPortal(true)}
-            tintColor={Theme.colors.primary}
-            colors={[Theme.colors.primary]}
-            progressBackgroundColor={Theme.colors.surface}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+            progressBackgroundColor={theme.colors.surface}
           />
         }
       >
         {refreshing && allEntries.length === 0 ? (
           <View style={styles.emptyCard}>
-            <ActivityIndicator size="large" color={Theme.colors.primary} />
+            <ActivityIndicator size="large" color={theme.colors.primary} />
             <Text style={styles.emptyTitle}>Fetching My Time Table</Text>
             <Text style={styles.emptySubtitle}>
               Syncing your weekly slots from Shiksha...
@@ -836,7 +839,7 @@ export default function TimetableScreen({
           </View>
         ) : dayEntries.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Ionicons name="sunny-outline" size={38} color={Theme.colors.mint} />
+            <Ionicons name="sunny-outline" size={38} color={theme.colors.mint} />
             <Text style={styles.emptyTitle}>No Classes Scheduled</Text>
             <Text style={styles.emptySubtitle}>
               {editMode
@@ -846,7 +849,7 @@ export default function TimetableScreen({
           </View>
         ) : (
           dayEntries.map((entry, idx) => {
-            const accent = entry.color || Theme.colors.primary;
+            const accent = entry.color || theme.colors.primary;
             const isPast = isViewingToday && nowMinutes >= entry.endMinutes;
             const isOngoing =
               isViewingToday &&
@@ -898,7 +901,7 @@ export default function TimetableScreen({
                         {
                           borderColor:
                             entry.type === 'break'
-                              ? withAlpha(Theme.colors.warning, 0.5)
+                              ? withAlpha(theme.colors.warning, 0.5)
                               : accent,
                         },
                       ]}
@@ -931,7 +934,7 @@ export default function TimetableScreen({
                         <Ionicons
                           name="restaurant-outline"
                           size={15}
-                          color={Theme.colors.warning}
+                          color={theme.colors.warning}
                           style={{ marginRight: 8 }}
                         />
                         <Text style={styles.breakTitle} numberOfLines={1} ellipsizeMode="tail">
@@ -944,13 +947,13 @@ export default function TimetableScreen({
                             onPress={() => openEditModal(entry)}
                             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           >
-                            <Ionicons name="pencil" size={15} color={Theme.colors.primary} />
+                            <Ionicons name="pencil" size={15} color={theme.colors.primary} />
                           </TouchableOpacity>
                           <TouchableOpacity
                             onPress={() => handleDeleteEntry(entry)}
                             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           >
-                            <Ionicons name="trash-outline" size={15} color={Theme.colors.error} />
+                            <Ionicons name="trash-outline" size={15} color={theme.colors.error} />
                           </TouchableOpacity>
                         </View>
                       ) : (
@@ -992,11 +995,11 @@ export default function TimetableScreen({
                                 styles.attPill,
                                 {
                                   backgroundColor: att.isAbove
-                                    ? withAlpha(Theme.colors.success, 0.14)
-                                    : withAlpha(Theme.colors.error, 0.16),
+                                    ? withAlpha(theme.colors.success, 0.14)
+                                    : withAlpha(theme.colors.error, 0.16),
                                   borderColor: att.isAbove
-                                    ? withAlpha(Theme.colors.success, 0.32)
-                                    : Theme.colors.errorBorder,
+                                    ? withAlpha(theme.colors.success, 0.32)
+                                    : theme.colors.errorBorder,
                                 },
                               ]}
                             >
@@ -1005,8 +1008,8 @@ export default function TimetableScreen({
                                   styles.attPillText,
                                   {
                                     color: att.isAbove
-                                      ? Theme.colors.success
-                                      : Theme.colors.error,
+                                      ? theme.colors.success
+                                      : theme.colors.error,
                                   },
                                 ]}
                               >
@@ -1031,7 +1034,7 @@ export default function TimetableScreen({
                                 <Ionicons
                                   name="location-outline"
                                   size={13}
-                                  color={Theme.colors.textSecondary}
+                                  color={theme.colors.textSecondary}
                                 />
                                 <Text
                                   style={[styles.metaText, styles.venueMetaText]}
@@ -1046,7 +1049,7 @@ export default function TimetableScreen({
                               <Ionicons
                                 name="time-outline"
                                 size={13}
-                                color={Theme.colors.textSecondary}
+                                color={theme.colors.textSecondary}
                               />
                               <Text style={styles.metaText} numberOfLines={1}>
                                 {formatTimeRange(entry.startMinutes, entry.endMinutes)}
@@ -1060,13 +1063,13 @@ export default function TimetableScreen({
                                 onPress={() => openEditModal(entry)}
                                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                               >
-                                <Ionicons name="pencil" size={16} color={Theme.colors.primary} />
+                                <Ionicons name="pencil" size={16} color={theme.colors.primary} />
                               </TouchableOpacity>
                               <TouchableOpacity
                                 onPress={() => handleDeleteEntry(entry)}
                                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                               >
-                                <Ionicons name="trash-outline" size={16} color={Theme.colors.error} />
+                                <Ionicons name="trash-outline" size={16} color={theme.colors.error} />
                               </TouchableOpacity>
                             </View>
                           )}
@@ -1120,7 +1123,7 @@ export default function TimetableScreen({
                   {editingEntry ? 'Edit Time Slot' : 'Add Time Slot'}
                 </Text>
                 <TouchableOpacity onPress={dismissEditorModal} style={styles.modalCloseBtn}>
-                  <Ionicons name="close" size={18} color={Theme.colors.textPrimary} />
+                  <Ionicons name="close" size={18} color={theme.colors.textPrimary} />
                 </TouchableOpacity>
               </View>
 
@@ -1146,7 +1149,7 @@ export default function TimetableScreen({
                         if (t.key === 'break') {
                           setFormCode('LUNCH');
                           if (!formTitle || formTitle === '') setFormTitle('Lunch Break');
-                          setFormColor(Theme.colors.warning);
+                          setFormColor(theme.colors.warning);
                         } else if (formCode === 'LUNCH') {
                           setFormCode('');
                           if (formTitle === 'Lunch Break') setFormTitle('');
@@ -1198,7 +1201,7 @@ export default function TimetableScreen({
                       <TextInput
                         style={styles.textInput}
                         placeholder="e.g. DSE325"
-                        placeholderTextColor={Theme.colors.textSecondary}
+                        placeholderTextColor={theme.colors.textSecondary}
                         value={formCode}
                         onChangeText={setFormCode}
                         autoCapitalize="characters"
@@ -1209,7 +1212,7 @@ export default function TimetableScreen({
                       <TextInput
                         style={styles.textInput}
                         placeholder="e.g. L5 / Lab"
-                        placeholderTextColor={Theme.colors.textSecondary}
+                        placeholderTextColor={theme.colors.textSecondary}
                         value={formRoom}
                         onChangeText={setFormRoom}
                       />
@@ -1222,7 +1225,7 @@ export default function TimetableScreen({
                   <TextInput
                     style={styles.textInput}
                     placeholder={formType === 'break' ? 'Lunch Break' : 'e.g. Algorithm & DS Lab'}
-                    placeholderTextColor={Theme.colors.textSecondary}
+                    placeholderTextColor={theme.colors.textSecondary}
                     value={formTitle}
                     onChangeText={setFormTitle}
                   />
@@ -1358,7 +1361,7 @@ export default function TimetableScreen({
                     onPress={() => handleDeleteEntry(editingEntry)}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="trash-outline" size={18} color={Theme.colors.error} />
+                    <Ionicons name="trash-outline" size={18} color={theme.colors.error} />
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity
@@ -1416,7 +1419,7 @@ export default function TimetableScreen({
                   }}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
-                  <Ionicons name="close" size={22} color={Theme.colors.textSecondary} />
+                  <Ionicons name="close" size={22} color={theme.colors.textSecondary} />
                 </TouchableOpacity>
               </View>
 
@@ -1437,7 +1440,7 @@ export default function TimetableScreen({
                       <Ionicons
                         name="phone-portrait-outline"
                         size={15}
-                        color={active ? Theme.colors.textDark : Theme.colors.textSecondary}
+                        color={active ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
                         style={
                           mode === 'horizontal'
                             ? { transform: [{ rotate: '-90deg' }], marginRight: 2 }
@@ -1489,13 +1492,13 @@ export default function TimetableScreen({
                   activeOpacity={0.85}
                 >
                   {exportBusy === 'share' ? (
-                    <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
+                    <ActivityIndicator size="small" color={theme.colors.textPrimary} />
                   ) : (
                     <>
                       <Ionicons
                         name="share-outline"
                         size={17}
-                        color={Theme.colors.textPrimary}
+                        color={theme.colors.textPrimary}
                       />
                       <Text style={styles.exportSecondaryBtnText}>Share</Text>
                     </>
@@ -1509,13 +1512,13 @@ export default function TimetableScreen({
                   activeOpacity={0.85}
                 >
                   {exportBusy === 'save' ? (
-                    <ActivityIndicator size="small" color={Theme.colors.textDark} />
+                    <ActivityIndicator size="small" color={theme.isDark ? theme.colors.textDark : theme.colors.onPrimary} />
                   ) : (
                     <>
                       <Ionicons
                         name="download-outline"
                         size={17}
-                        color={Theme.colors.textDark}
+                        color={theme.isDark ? theme.colors.textDark : theme.colors.onPrimary}
                       />
                       <Text style={styles.exportPrimaryBtnText}>Save PNG</Text>
                     </>
@@ -1535,7 +1538,7 @@ export default function TimetableScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: 'transparent',
@@ -1626,7 +1629,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.primary,
   },
   actionPillTextActive: {
-    color: Theme.colors.textDark,
+    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
     fontWeight: '700',
   },
   dayStripContainer: {
@@ -1654,7 +1657,7 @@ const styles = StyleSheet.create({
     color: Theme.colors.textSecondary,
   },
   dayPillTextSelected: {
-    color: Theme.colors.textDark,
+    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
     fontWeight: '700',
   },
   dayDot: {
@@ -2115,7 +2118,7 @@ const styles = StyleSheet.create({
     color: Theme.colors.textSecondary,
   },
   modalDayChipTextActive: {
-    color: Theme.colors.textDark,
+    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
     fontWeight: '700',
   },
   timeSteppersRow: {
@@ -2213,7 +2216,7 @@ const styles = StyleSheet.create({
   modalSaveBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
   },
   exportModalOverlay: {
     flex: 1,
@@ -2261,7 +2264,7 @@ const styles = StyleSheet.create({
     color: Theme.colors.textSecondary,
   },
   exportToggleTextActive: {
-    color: Theme.colors.textDark,
+    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
     fontWeight: '700',
   },
   exportPreviewFrame: {
@@ -2308,6 +2311,6 @@ const styles = StyleSheet.create({
   exportPrimaryBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: Theme.colors.textDark,
+    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
   },
 });

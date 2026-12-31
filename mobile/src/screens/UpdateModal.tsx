@@ -14,7 +14,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { UpdateInfo, UpdateService } from '../services/UpdateService';
 
 interface UpdateModalProps {
@@ -37,6 +38,8 @@ export default function UpdateModal({
   onSnooze,
   onDownloadCompleted,
 }: UpdateModalProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [internalVisible, setInternalVisible] = useState(visible);
   const [status, setStatus] = useState<DownloadStatus>('IDLE');
@@ -257,30 +260,30 @@ export default function UpdateModal({
           <View style={styles.header}>
             <View style={styles.headerLeft}>
               <View style={styles.iconBadge}>
-                <Ionicons name="sparkles" size={22} color={Theme.colors.primary} />
+                <Ionicons name="sparkles" size={22} color={theme.colors.primary} />
               </View>
               <View style={styles.titleWrapper}>
                 <Text style={styles.modalTitle}>New Update Available</Text>
                 <View style={styles.versionRow}>
                   <View style={styles.versionBadge}>
                     <Text style={styles.currentVersionText}>v{updateInfo.currentVersion}</Text>
-                    <Ionicons name="arrow-forward" size={12} color={Theme.colors.textSecondary} style={{ marginHorizontal: 4 }} />
+                    <Ionicons name="arrow-forward" size={12} color={theme.colors.textSecondary} style={{ marginHorizontal: 4 }} />
                     <Text style={styles.latestVersionText}>v{updateInfo.latestVersion}</Text>
                   </View>
                   {updateInfo.apkArchitecture === 'arm64-v8a' && (
-                    <View style={[styles.sizeBadge, { backgroundColor: Theme.colors.primarySoft }]}>
-                      <Ionicons name="hardware-chip-outline" size={11} color={Theme.colors.primary} style={{ marginRight: 3 }} />
-                      <Text style={[styles.sizeBadgeText, { color: Theme.colors.primary }]}>ARM64</Text>
+                    <View style={[styles.sizeBadge, { backgroundColor: theme.colors.primarySoft }]}>
+                      <Ionicons name="hardware-chip-outline" size={11} color={theme.colors.primary} style={{ marginRight: 3 }} />
+                      <Text style={[styles.sizeBadgeText, { color: theme.colors.primary }]}>ARM64</Text>
                     </View>
                   )}
                   {isApkCached ? (
-                    <View style={[styles.sizeBadge, { backgroundColor: Theme.colors.successSoft }]}>
-                      <Ionicons name="checkmark-done" size={12} color={Theme.colors.success} style={{ marginRight: 3 }} />
-                      <Text style={[styles.sizeBadgeText, { color: Theme.colors.success }]}>Downloaded</Text>
+                    <View style={[styles.sizeBadge, { backgroundColor: theme.colors.successSoft }]}>
+                      <Ionicons name="checkmark-done" size={12} color={theme.colors.success} style={{ marginRight: 3 }} />
+                      <Text style={[styles.sizeBadgeText, { color: theme.colors.success }]}>Downloaded</Text>
                     </View>
                   ) : updateInfo.apkSizeFormatted ? (
                     <View style={styles.sizeBadge}>
-                      <Ionicons name="cube-outline" size={11} color={Theme.colors.lavender} style={{ marginRight: 3 }} />
+                      <Ionicons name="cube-outline" size={11} color={theme.colors.lavender} style={{ marginRight: 3 }} />
                       <Text style={styles.sizeBadgeText}>{updateInfo.apkSizeFormatted}</Text>
                     </View>
                   ) : null}
@@ -289,7 +292,7 @@ export default function UpdateModal({
             </View>
 
             <TouchableOpacity style={styles.closeBtn} onPress={handleDismiss} activeOpacity={0.7}>
-              <Ionicons name="close" size={18} color={Theme.colors.textPrimary} />
+              <Ionicons name="close" size={18} color={theme.colors.textPrimary} />
             </TouchableOpacity>
           </View>
 
@@ -301,7 +304,7 @@ export default function UpdateModal({
           {/* Changelog Card */}
           <View style={styles.changelogCard}>
             <View style={styles.changelogHeader}>
-              <Ionicons name="document-text-outline" size={14} color={Theme.colors.textSecondary} />
+              <Ionicons name="document-text-outline" size={14} color={theme.colors.textSecondary} />
               <Text style={styles.changelogTitle}>What's New</Text>
             </View>
             <ScrollView style={styles.changelogScroll} nestedScrollEnabled={true}>
@@ -315,10 +318,10 @@ export default function UpdateModal({
           {activeInfo && infoDescriptions[activeInfo] && (
             <View style={styles.infoBox}>
               <View style={styles.infoHeaderRow}>
-                <Ionicons name={infoDescriptions[activeInfo].icon} size={15} color={Theme.colors.primary} style={{ marginRight: 6 }} />
+                <Ionicons name={infoDescriptions[activeInfo].icon} size={15} color={theme.colors.primary} style={{ marginRight: 6 }} />
                 <Text style={styles.infoTitle}>{infoDescriptions[activeInfo].title}</Text>
                 <TouchableOpacity onPress={() => setActiveInfo(null)} style={{ marginLeft: 'auto' }}>
-                  <Ionicons name="close-circle" size={16} color={Theme.colors.textSecondary} />
+                  <Ionicons name="close-circle" size={16} color={theme.colors.textSecondary} />
                 </TouchableOpacity>
               </View>
               <Text style={styles.infoDesc}>{infoDescriptions[activeInfo].desc}</Text>
@@ -330,7 +333,7 @@ export default function UpdateModal({
             <View style={styles.progressSection}>
               <View style={styles.progressInfoRow}>
                 <View style={styles.progressStatusRow}>
-                  <ActivityIndicator size="small" color={Theme.colors.primary} style={{ marginRight: 6 }} />
+                  <ActivityIndicator size="small" color={theme.colors.primary} style={{ marginRight: 6 }} />
                   <Text style={styles.progressStatusText}>Downloading update in background...</Text>
                 </View>
                 <Text style={styles.progressPercentText}>{Math.round(progress * 100)}%</Text>
@@ -350,7 +353,7 @@ export default function UpdateModal({
           {/* Error Banner */}
           {status === 'ERROR' && (
             <View style={styles.errorCard}>
-              <Ionicons name="alert-circle" size={18} color={Theme.colors.error} style={{ marginRight: 8 }} />
+              <Ionicons name="alert-circle" size={18} color={theme.colors.error} style={{ marginRight: 8 }} />
               <Text style={styles.errorText} numberOfLines={2}>
                 {errorMessage}
               </Text>
@@ -372,7 +375,7 @@ export default function UpdateModal({
               >
                 {isDownloading ? (
                   <View style={styles.btnRow}>
-                    <ActivityIndicator size="small" color={Theme.colors.textPrimary} style={{ marginRight: 8 }} />
+                    <ActivityIndicator size="small" color={theme.colors.onPrimary} style={{ marginRight: 8 }} />
                     <Text style={styles.primaryBtnText}>Downloading ({Math.round(progress * 100)}%)...</Text>
                   </View>
                 ) : (
@@ -380,7 +383,7 @@ export default function UpdateModal({
                     <Ionicons
                       name={isApkCached ? 'shield-checkmark-outline' : 'cloud-download-outline'}
                       size={18}
-                      color={Theme.colors.textPrimary}
+                      color={theme.colors.onPrimary}
                       style={{ marginRight: 6 }}
                     />
                     <Text style={styles.primaryBtnText}>
@@ -403,7 +406,7 @@ export default function UpdateModal({
                 <Ionicons
                   name="information-circle-outline"
                   size={20}
-                  color={activeInfo === (isApkCached ? 'INSTALL_NOW' : 'DOWNLOAD_NOW') ? Theme.colors.primary : Theme.colors.textSecondary}
+                  color={activeInfo === (isApkCached ? 'INSTALL_NOW' : 'DOWNLOAD_NOW') ? theme.colors.primary : theme.colors.textSecondary}
                 />
               </TouchableOpacity>
             </View>
@@ -415,7 +418,7 @@ export default function UpdateModal({
                 onPress={handleRemindLater}
                 activeOpacity={0.8}
               >
-                <Ionicons name="time-outline" size={16} color={Theme.colors.textSecondary} style={{ marginRight: 6 }} />
+                <Ionicons name="time-outline" size={16} color={theme.colors.textSecondary} style={{ marginRight: 6 }} />
                 <Text style={styles.tertiaryActionBtnText}>Remind Me Later</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -426,7 +429,7 @@ export default function UpdateModal({
                 <Ionicons
                   name="information-circle-outline"
                   size={20}
-                  color={activeInfo === 'REMIND_LATER' ? Theme.colors.primary : Theme.colors.textSecondary}
+                  color={activeInfo === 'REMIND_LATER' ? theme.colors.primary : theme.colors.textSecondary}
                 />
               </TouchableOpacity>
             </View>
@@ -437,7 +440,7 @@ export default function UpdateModal({
               onPress={handleOpenBrowser}
               activeOpacity={0.7}
             >
-              <Ionicons name="logo-github" size={14} color={Theme.colors.textSecondary} style={{ marginRight: 5 }} />
+              <Ionicons name="logo-github" size={14} color={theme.colors.textSecondary} style={{ marginRight: 5 }} />
               <Text style={styles.gitHubLinkText}>View Release on GitHub</Text>
             </TouchableOpacity>
           </View>
@@ -447,7 +450,7 @@ export default function UpdateModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -732,7 +735,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
   },
   gitHubLink: {
     flexDirection: 'row',

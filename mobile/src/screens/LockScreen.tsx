@@ -3,7 +3,8 @@ import { StyleSheet, Text, View, TouchableOpacity, Alert } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { AppTheme } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { MortarboardLogo } from '../components/MortarboardLogo';
 import { SecureStorageService } from '../services/SecureStorageService';
 import { CacheService } from '../services/CacheService';
@@ -15,6 +16,8 @@ interface LockScreenProps {
 }
 
 export default function LockScreen({ onUnlock, onResetToLogin }: LockScreenProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [hasBiometrics, setHasBiometrics] = useState(false);
 
@@ -81,7 +84,7 @@ export default function LockScreen({ onUnlock, onResetToLogin }: LockScreenProps
     >
       <View style={styles.logoContainer}>
         <View style={styles.iconCircle}>
-          <MortarboardLogo size={68} color={Theme.colors.primary} />
+          <MortarboardLogo size={68} color={theme.colors.primary} />
         </View>
         <Text style={styles.title}>Shiksha Portal</Text>
         <Text style={styles.subtitle}>Secure Mobile Access</Text>
@@ -90,7 +93,7 @@ export default function LockScreen({ onUnlock, onResetToLogin }: LockScreenProps
       <View style={styles.actionContainer}>
         {hasBiometrics ? (
           <TouchableOpacity style={styles.biometricBtn} onPress={triggerBiometricAuth}>
-            <Ionicons name="finger-print" size={48} color={Theme.colors.textPrimary} />
+            <Ionicons name="finger-print" size={48} color={theme.colors.textPrimary} />
             <Text style={styles.btnText}>Authenticate with Biometrics</Text>
           </TouchableOpacity>
         ) : (
@@ -103,7 +106,7 @@ export default function LockScreen({ onUnlock, onResetToLogin }: LockScreenProps
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,

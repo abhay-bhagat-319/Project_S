@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, Switch, TextInput, TouchableOpacity, ActivityIndicator, Alert, ScrollView, Linking } from 'react-native';
+import { StyleSheet, Text, View, TextInput, TouchableOpacity, ActivityIndicator, Alert, ScrollView, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import MaterialSwitch from '../components/MaterialSwitch';
 import { SecureStorageService } from '../services/SecureStorageService';
 import { CacheService } from '../services/CacheService';
 import { SessionLifecycleManager } from '../services/SessionLifecycleManager';
@@ -34,6 +36,8 @@ export default function SettingsScreen({
   updateInfo = null,
 }: SettingsScreenProps) {
   const insets = useSafeAreaInsets();
+  const { theme, isDark, toggleTheme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [biometricsEnabled, setBiometricsEnabled] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -218,9 +222,29 @@ export default function SettingsScreen({
       style={styles.container}
       contentContainerStyle={[
         styles.scrollContent,
-        { paddingBottom: Theme.layout.baseScrollBottomPadding + insets.bottom }
+        { paddingBottom: theme.layout.baseScrollBottomPadding + insets.bottom }
       ]}
     >
+
+      {/* Appearance Section */}
+      <Text style={styles.sectionTitle}>Appearance</Text>
+      <View style={styles.sectionCard}>
+        <View style={styles.settingItem}>
+          <View style={styles.settingTextContainer}>
+            <Text style={styles.settingLabel}>Dark Theme</Text>
+            <Text style={styles.settingDescription}>
+              {isDark ? 'Dark palette enabled' : 'Light palette enabled'}
+            </Text>
+          </View>
+          <MaterialSwitch
+            value={isDark}
+            onValueChange={() => toggleTheme()}
+            activeIcon="moon"
+            inactiveIcon="sunny"
+            accessibilityLabel="Toggle dark theme"
+          />
+        </View>
+      </View>
 
       {/* Security Section */}
       <Text style={styles.sectionTitle}>Security Settings</Text>
@@ -230,11 +254,10 @@ export default function SettingsScreen({
             <Text style={styles.settingLabel}>Enable Biometric Lock</Text>
             <Text style={styles.settingDescription}>Prompt FaceID/Fingerprint on startup</Text>
           </View>
-          <Switch
+          <MaterialSwitch
             value={biometricsEnabled}
             onValueChange={handleToggleBiometrics}
-            trackColor={{ false: Theme.colors.switchTrackOff, true: Theme.colors.primary }}
-            thumbColor={Theme.colors.textPrimary}
+            accessibilityLabel="Enable biometric lock"
           />
         </View>
 
@@ -249,7 +272,7 @@ export default function SettingsScreen({
           <Ionicons
             name={showUpdateForm ? "chevron-up" : "chevron-down"}
             size={20}
-            color={Theme.colors.textSecondary}
+            color={theme.colors.textSecondary}
           />
         </TouchableOpacity>
 
@@ -258,7 +281,7 @@ export default function SettingsScreen({
             <TextInput
               style={styles.input}
               placeholder="LDAP Username"
-              placeholderTextColor={Theme.colors.textSecondary}
+              placeholderTextColor={theme.colors.textSecondary}
               value={username}
               onChangeText={setUsername}
               autoCapitalize="none"
@@ -269,7 +292,7 @@ export default function SettingsScreen({
               <TextInput
                 style={[styles.input, styles.passwordInput]}
                 placeholder="New LDAP Password"
-                placeholderTextColor={Theme.colors.textSecondary}
+                placeholderTextColor={theme.colors.textSecondary}
                 secureTextEntry={!showPassword}
                 value={password}
                 onChangeText={setPassword}
@@ -285,12 +308,12 @@ export default function SettingsScreen({
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={20}
-                  color={Theme.colors.textSecondary}
+                  color={theme.colors.textSecondary}
                 />
               </TouchableOpacity>
             </View>
             {loading ? (
-              <ActivityIndicator size="small" color={Theme.colors.primary} style={styles.spinner} />
+              <ActivityIndicator size="small" color={theme.colors.primary} style={styles.spinner} />
             ) : (
               <TouchableOpacity style={styles.saveBtn} onPress={handleUpdateCredentials}>
                 <Text style={styles.saveBtnText}>Verify & Save</Text>
@@ -313,7 +336,7 @@ export default function SettingsScreen({
             </View>
             <Text style={styles.settingDescription}>Erase stored dashboards, charts & downloaded update files</Text>
           </View>
-          <Ionicons name="trash-outline" size={20} color={Theme.colors.error} />
+          <Ionicons name="trash-outline" size={20} color={theme.colors.error} />
         </TouchableOpacity>
       </View>
 
@@ -343,7 +366,7 @@ export default function SettingsScreen({
               </Text>
               {hasUpdate && (
                 <View style={styles.updateAvailablePill}>
-                  {/*<Ionicons name="sparkles" size={11} color={Theme.colors.warningSoft} style={{ marginRight: 3 }} />*/}
+                  {/*<Ionicons name="sparkles" size={11} color={theme.colors.warningSoft} style={{ marginRight: 3 }} />*/}
                   <Text style={styles.updateAvailablePillText}>
                     {updateInfo?.latestVersion
                       ? updateInfo.isCached
@@ -354,7 +377,7 @@ export default function SettingsScreen({
                 </View>
               )}
             </View>
-            <Text style={[styles.settingDescription, hasUpdate && { color: Theme.colors.warningSoft }]}>
+            <Text style={[styles.settingDescription, hasUpdate && { color: theme.colors.warningSoft }]}>
               {hasUpdate
                 ? updateInfo?.isCached
                   ? 'Downloaded & verified — tap to install now'
@@ -363,11 +386,11 @@ export default function SettingsScreen({
             </Text>
           </View>
           {checkingUpdate ? (
-            <ActivityIndicator size="small" color={hasUpdate ? Theme.colors.warning : Theme.colors.primary} />
+            <ActivityIndicator size="small" color={hasUpdate ? theme.colors.warning : theme.colors.primary} />
           ) : (
             <DownloadV2Icon
               size={22}
-              color={hasUpdate ? Theme.colors.warning : Theme.colors.primary}
+              color={hasUpdate ? theme.colors.warning : theme.colors.primary}
             />
           )}
         </TouchableOpacity>
@@ -381,7 +404,7 @@ export default function SettingsScreen({
             <Text style={styles.settingLabel}>WhatsApp Feedback Group</Text>
             <Text style={styles.settingDescription}>Report bugs, suggest features & chat with devs</Text>
           </View>
-          <Ionicons name="logo-whatsapp" size={20} color={Theme.colors.brandWhatsapp} />
+          <Ionicons name="logo-whatsapp" size={20} color={theme.colors.brandWhatsapp} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -393,7 +416,7 @@ export default function SettingsScreen({
             <Text style={styles.settingLabel}>GitHub Repository</Text>
             <Text style={styles.settingDescription}>View source code, issues & releases</Text>
           </View>
-          <Ionicons name="open-outline" size={18} color={Theme.colors.textSecondary} />
+          <Ionicons name="open-outline" size={18} color={theme.colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -409,12 +432,12 @@ export default function SettingsScreen({
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={styles.settingLabel}>Project Credits & Contributors</Text>
               <View style={styles.heartPill}>
-                <Ionicons name="heart" size={10} color={Theme.colors.heart} />
+                <Ionicons name="heart" size={10} color={theme.colors.heart} />
               </View>
             </View>
             <Text style={styles.settingDescription}>Meet the maintainers and open-source contributors</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={Theme.colors.textSecondary} />
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -434,13 +457,13 @@ export default function SettingsScreen({
                 : 'Inspect the open-source one-time ping server implementation'}
             </Text>
           </View>
-          <Ionicons name="open-outline" size={18} color={Theme.colors.textSecondary} />
+          <Ionicons name="open-outline" size={18} color={theme.colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
       {/* Account Section */}
       <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-        <Ionicons name="log-out-outline" size={20} color={Theme.colors.textPrimary} style={styles.logoutIcon} />
+        <Ionicons name="log-out-outline" size={20} color={theme.colors.onPrimary} style={styles.logoutIcon} />
         <Text style={styles.logoutText}>Log Out from Application</Text>
       </TouchableOpacity>
 
@@ -456,7 +479,7 @@ export default function SettingsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => ({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -467,10 +490,10 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: 'bold' as const,
     color: Theme.colors.textSecondary,
     marginBottom: Theme.spacing.gapTight,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     letterSpacing: 1,
   },
   sectionCard: {
@@ -482,14 +505,14 @@ const styles = StyleSheet.create({
     marginBottom: Theme.spacing.gap * 1.5,
     shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
     shadowRadius: 8,
-    elevation: 4,
+    elevation: Theme.isDark ? 4 : 2,
   },
   settingItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingVertical: 18,
   },
   borderTop: {
@@ -503,7 +526,7 @@ const styles = StyleSheet.create({
   settingLabel: {
     color: Theme.colors.textPrimary,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '600' as const,
   },
   settingDescription: {
     color: Theme.colors.textSecondary,
@@ -525,8 +548,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   passwordInputContainer: {
-    position: 'relative',
-    justifyContent: 'center',
+    position: 'relative' as const,
+    justifyContent: 'center' as const,
     marginBottom: 12,
   },
   passwordInput: {
@@ -534,7 +557,7 @@ const styles = StyleSheet.create({
     paddingRight: 48,
   },
   eyeBtn: {
-    position: 'absolute',
+    position: 'absolute' as const,
     right: 14,
     top: 14,
     padding: 2,
@@ -543,22 +566,22 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.primary,
     height: 44,
     borderRadius: Theme.radii.pill,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
     marginTop: 6,
   },
   saveBtnText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: 'bold' as const,
   },
   spinner: {
     marginTop: 12,
   },
   logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     backgroundColor: Theme.colors.error,
     height: 52,
     borderRadius: Theme.radii.pill,
@@ -568,9 +591,9 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   logoutText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 15,
-    fontWeight: 'bold',
+    fontWeight: 'bold' as const,
   },
   versionBadge: {
     backgroundColor: Theme.colors.border,
@@ -583,7 +606,7 @@ const styles = StyleSheet.create({
   versionBadgeText: {
     color: Theme.colors.lavender,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700' as const,
   },
   sizePill: {
     backgroundColor: withAlpha(Theme.colors.error, 0.12),
@@ -597,15 +620,15 @@ const styles = StyleSheet.create({
   sizePillText: {
     color: Theme.colors.error,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700' as const,
   },
   highlightedUpdateText: {
     color: Theme.colors.warningSoft,
-    fontWeight: '700',
+    fontWeight: '700' as const,
   },
   updateAvailablePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     backgroundColor: withAlpha(Theme.colors.warning, 0.25),
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -617,7 +640,7 @@ const styles = StyleSheet.create({
   updateAvailablePillText: {
     color: Theme.colors.warningSoft,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700' as const,
   },
   heartPill: {
     backgroundColor: Theme.colors.heartSoft,
@@ -625,7 +648,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: Theme.radii.pill,
     marginLeft: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
   },
 });

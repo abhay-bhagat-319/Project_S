@@ -3,7 +3,8 @@ import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator, Linking } 
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { ScraperService } from '../services/ScraperService';
 import { ReportsService } from '../services/ReportsService';
 import { SessionLifecycleManager } from '../services/SessionLifecycleManager';
@@ -63,6 +64,8 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
   onClearTargetUrl,
 }, ref) {
   const insets = useSafeAreaInsets();
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const webViewRef = useRef<any>(null);
   const [hasMountedWebView, setHasMountedWebView] = useState<boolean>(Boolean(isActive || targetUrl));
   const initialSourceRef = useRef<{ uri: string } | null>(
@@ -342,7 +345,7 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
             <Ionicons
               name="chevron-back"
               size={20}
-              color={canGoBack && !isCampusError ? Theme.colors.textPrimary : Theme.colors.textSecondary}
+              color={canGoBack && !isCampusError ? theme.colors.textPrimary : theme.colors.textSecondary}
             />
           </TouchableOpacity>
 
@@ -355,21 +358,21 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
             <Ionicons
               name="chevron-forward"
               size={20}
-              color={canGoForward && !isCampusError ? Theme.colors.textPrimary : Theme.colors.textSecondary}
+              color={canGoForward && !isCampusError ? theme.colors.textPrimary : theme.colors.textSecondary}
             />
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.navBtn} onPress={reload} activeOpacity={0.7}>
-            <Ionicons name="refresh" size={18} color={Theme.colors.textPrimary} />
+            <Ionicons name="refresh" size={18} color={theme.colors.textPrimary} />
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.navBtn} onPress={goHome} activeOpacity={0.7}>
-            <Ionicons name="home" size={18} color={Theme.colors.primary} />
+            <Ionicons name="home" size={18} color={theme.colors.primary} />
           </TouchableOpacity>
 
           {/* Clean URL Display Pill */}
           <View style={styles.urlIndicator}>
-            <Ionicons name="globe-outline" size={13} color={Theme.colors.primary} style={{ marginRight: 5 }} />
+            <Ionicons name="globe-outline" size={13} color={theme.colors.primary} style={{ marginRight: 5 }} />
             <Text style={styles.urlText} numberOfLines={1} ellipsizeMode="tail">
               {currentUrl.replace('https://', '').replace('http://', '')}
             </Text>
@@ -388,7 +391,7 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
       <View
         style={[
           styles.webviewContainer,
-          { marginBottom: Theme.layout.navBarHeight + Math.max(16, insets.bottom + Theme.layout.navBarBaseBottom) + 8 },
+          { marginBottom: theme.layout.navBarHeight + Math.max(16, insets.bottom + theme.layout.navBarBaseBottom) + 8 },
         ]}
       >
         {hasMountedWebView && initialSourceRef.current ? (
@@ -429,15 +432,15 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
         />
         ) : (
           <View style={styles.lazyPlaceholder}>
-            <ActivityIndicator size="small" color={Theme.colors.primary} />
+            <ActivityIndicator size="small" color={theme.colors.primary} />
             <Text style={styles.lazyPlaceholderText}>Open Portal tab to load Shiksha</Text>
           </View>
         )}
 
         {isCampusError && (
-          <View style={[styles.fallbackContainer, StyleSheet.absoluteFill, { backgroundColor: Theme.colors.background }]}>
+          <View style={[styles.fallbackContainer, StyleSheet.absoluteFill, { backgroundColor: theme.colors.background }]}>
             <View style={styles.fallbackShieldIcon}>
-              <Ionicons name="cloud-offline-outline" size={44} color={Theme.colors.warning} />
+              <Ionicons name="cloud-offline-outline" size={44} color={theme.colors.warning} />
             </View>
             <Text style={styles.fallbackTitle}>Unable to Reach Shiksha</Text>
             <Text style={styles.fallbackSubtitle}>
@@ -452,10 +455,10 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
                 activeOpacity={0.7}
               >
                 {isRetrying ? (
-                  <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
+                  <ActivityIndicator size="small" color={theme.colors.onPrimary} />
                 ) : (
                   <>
-                    <Ionicons name="refresh" size={18} color={Theme.colors.textPrimary} style={{ marginRight: 8 }} />
+                    <Ionicons name="refresh" size={18} color={theme.colors.onPrimary} style={{ marginRight: 8 }} />
                     <Text style={styles.primaryActionBtnText}>Retry Connection</Text>
                   </>
                 )}
@@ -468,7 +471,7 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
   );
 });
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -580,7 +583,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   primaryActionBtnText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 15,
     fontWeight: 'bold',
   },

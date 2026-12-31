@@ -13,7 +13,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { AppTheme } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { CourseDetail } from '../services/CacheService';
 import { TimetableIcon } from '../components/icons/TimetableIcon';
 import { HtmlParser } from '../utils/htmlParser';
@@ -31,6 +32,8 @@ export default function CourseDetailModal({
   courseDetail,
   onClose,
 }: CourseDetailModalProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [internalVisible, setInternalVisible] = useState(visible);
   const activeDetailRef = useRef(courseDetail);
@@ -149,13 +152,13 @@ export default function CourseDetailModal({
                   <Text style={styles.codeBadgeText}>{detail.courseCode}</Text>
                 </View>
                 <View style={styles.metaBadge}>
-                  <Ionicons name="ribbon-outline" size={12} color={Theme.colors.primary} />
+                  <Ionicons name="ribbon-outline" size={12} color={theme.colors.primary} />
                   <Text style={styles.metaBadgeText}>
                     {detail.credits ? `${detail.credits} Credits` : 'N/A Credits'}
                   </Text>
                 </View>
                 <View style={styles.metaBadge}>
-                  <TimetableIcon size={14} color={Theme.colors.lavender} />
+                  <TimetableIcon size={14} color={theme.colors.lavender} />
                   <Text style={styles.metaBadgeText}>
                     {detail.slot && detail.slot !== 'N/A' ? `Slot ${detail.slot}` : 'Slot N/A'}
                   </Text>
@@ -165,7 +168,7 @@ export default function CourseDetailModal({
             </View>
 
             <TouchableOpacity style={styles.closeBtn} onPress={handleDismiss} activeOpacity={0.7}>
-              <Ionicons name="close" size={20} color={Theme.colors.textPrimary} />
+              <Ionicons name="close" size={20} color={theme.colors.textPrimary} />
             </TouchableOpacity>
           </View>
 
@@ -182,7 +185,7 @@ export default function CourseDetailModal({
             {/* Faculty & Staff Section */}
             <View style={styles.sectionCard}>
               <View style={styles.sectionHeader}>
-                <Ionicons name="people-outline" size={18} color={Theme.colors.primary} />
+                <Ionicons name="people-outline" size={18} color={theme.colors.primary} />
                 <Text style={styles.sectionTitle}>Instructional Staff</Text>
               </View>
 
@@ -210,7 +213,7 @@ export default function CourseDetailModal({
             {detail.prerequisites || detail.otherPrerequisites ? (
               <View style={styles.sectionCard}>
                 <View style={styles.sectionHeader}>
-                  <Ionicons name="git-branch-outline" size={18} color={Theme.colors.lavender} />
+                  <Ionicons name="git-branch-outline" size={18} color={theme.colors.lavender} />
                   <Text style={styles.sectionTitle}>Prerequisites</Text>
                 </View>
                 {detail.prerequisites ? (
@@ -228,7 +231,7 @@ export default function CourseDetailModal({
             {detail.learningObjectives && detail.learningObjectives.length > 0 ? (
               <View style={styles.sectionCard}>
                 <View style={styles.sectionHeader}>
-                  <Ionicons name="checkbox-outline" size={18} color={Theme.colors.mint} />
+                  <Ionicons name="checkbox-outline" size={18} color={theme.colors.mint} />
                   <Text style={styles.sectionTitle}>Learning Objectives</Text>
                 </View>
                 {detail.learningObjectives.map((obj, idx) => (
@@ -244,7 +247,7 @@ export default function CourseDetailModal({
             {detail.contentPoints && detail.contentPoints.length > 0 ? (
               <View style={styles.sectionCard}>
                 <View style={styles.sectionHeader}>
-                  <Ionicons name="document-text-outline" size={18} color={Theme.colors.pink} />
+                  <Ionicons name="document-text-outline" size={18} color={theme.colors.pink} />
                   <Text style={styles.sectionTitle}>Course Syllabus & Content</Text>
                 </View>
                 {detail.contentPoints.length === 1 && !detail.contentPoints[0].startsWith('•') && !/^\d+[\.\)]/.test(detail.contentPoints[0]) ? (
@@ -252,7 +255,7 @@ export default function CourseDetailModal({
                 ) : (
                   detail.contentPoints.map((point, idx) => (
                     <View key={`content-${idx}`} style={styles.bulletItem}>
-                      <View style={[styles.bulletDot, { backgroundColor: Theme.colors.pink }]} />
+                      <View style={[styles.bulletDot, { backgroundColor: theme.colors.pink }]} />
                       <Text style={styles.bulletText}>{point.replace(/^[•\-\*]\s*/, '')}</Text>
                     </View>
                   ))
@@ -264,12 +267,12 @@ export default function CourseDetailModal({
             {detail.textBooks && detail.textBooks.length > 0 ? (
               <View style={styles.sectionCard}>
                 <View style={styles.sectionHeader}>
-                  <Ionicons name="library-outline" size={18} color={Theme.colors.lavender} />
+                  <Ionicons name="library-outline" size={18} color={theme.colors.lavender} />
                   <Text style={styles.sectionTitle}>Prescribed Textbooks</Text>
                 </View>
                 {detail.textBooks.map((book, idx) => (
                   <View key={`tb-${idx}`} style={styles.bookItem}>
-                    <Ionicons name="book-outline" size={15} color={Theme.colors.primary} style={{ marginTop: 2, marginRight: 8 }} />
+                    <Ionicons name="book-outline" size={15} color={theme.colors.primary} style={{ marginTop: 2, marginRight: 8 }} />
                     <Text style={styles.bookText}>{book}</Text>
                   </View>
                 ))}
@@ -279,12 +282,12 @@ export default function CourseDetailModal({
             {detail.referenceBooks && detail.referenceBooks.length > 0 ? (
               <View style={styles.sectionCard}>
                 <View style={styles.sectionHeader}>
-                  <Ionicons name="bookmarks-outline" size={18} color={Theme.colors.lavender} />
+                  <Ionicons name="bookmarks-outline" size={18} color={theme.colors.lavender} />
                   <Text style={styles.sectionTitle}>Reference Books</Text>
                 </View>
                 {detail.referenceBooks.map((refBook, idx) => (
                   <View key={`rb-${idx}`} style={styles.bookItem}>
-                    <Ionicons name="bookmark-outline" size={15} color={Theme.colors.textSecondary} style={{ marginTop: 2, marginRight: 8 }} />
+                    <Ionicons name="bookmark-outline" size={15} color={theme.colors.textSecondary} style={{ marginTop: 2, marginRight: 8 }} />
                     <Text style={styles.bookText}>{refBook}</Text>
                   </View>
                 ))}
@@ -295,7 +298,7 @@ export default function CourseDetailModal({
             {detail.remark ? (
               <View style={styles.sectionCard}>
                 <View style={styles.sectionHeader}>
-                  <Ionicons name="information-circle-outline" size={18} color={Theme.colors.textSecondary} />
+                  <Ionicons name="information-circle-outline" size={18} color={theme.colors.textSecondary} />
                   <Text style={styles.sectionTitle}>Remarks</Text>
                 </View>
                 <Text style={styles.bodyText}>{detail.remark}</Text>
@@ -308,7 +311,7 @@ export default function CourseDetailModal({
                 <Ionicons
                   name="document-text-outline"
                   size={28}
-                  color={Theme.colors.textSecondary}
+                  color={theme.colors.textSecondary}
                   style={styles.emptyStateIcon}
                 />
                 <Text style={styles.emptyStateTitle}>No Syllabus Details</Text>
@@ -324,7 +327,7 @@ export default function CourseDetailModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -388,7 +391,7 @@ const styles = StyleSheet.create({
     borderRadius: Theme.radii.pill,
   },
   codeBadgeText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontWeight: 'bold',
     fontSize: 12,
   },

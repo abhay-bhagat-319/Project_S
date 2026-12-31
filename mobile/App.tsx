@@ -9,7 +9,8 @@ import { BlurView, BlurTargetView } from 'expo-blur';
 
 import PagerView from 'react-native-pager-view';
 
-import { Theme, withAlpha } from './src/Theme';
+import { AppTheme } from './src/Theme';
+import { ThemeProvider, useTheme, useThemedStyles } from './src/context/ThemeContext';
 import { SecureStorageService } from './src/services/SecureStorageService';
 import { CacheService, ProfileData, AttendanceData, CourseDetail, TimetableData } from './src/services/CacheService';
 import { AttendanceBufferMode } from './src/utils/AttendanceCalc';
@@ -59,6 +60,7 @@ const TabHeader = React.memo(
     { activeTab, syncActive },
     ref
   ) {
+    const styles = useThemedStyles(createStyles);
     const [displayTab, setDisplayTab] = useState<TabName>(activeTab);
 
     useEffect(() => {
@@ -116,6 +118,8 @@ const BottomNavBar = React.memo(
     { activeTab, tabNonce, hasUpdate, bottomOffset, blurTargetRef, onTabPress },
     ref
   ) {
+    const { theme, isDark } = useTheme();
+    const styles = useThemedStyles(createStyles);
     const [displayTab, setDisplayTab] = useState<TabName>(activeTab);
 
     useEffect(() => {
@@ -137,7 +141,15 @@ const BottomNavBar = React.memo(
         <View style={styles.navBarContainer}>
           <BlurView
             intensity={75}
-            tint={Platform.OS === 'ios' ? 'systemChromeMaterialDark' : 'dark'}
+            tint={
+              Platform.OS === 'ios'
+                ? isDark
+                  ? 'systemChromeMaterialDark'
+                  : 'systemChromeMaterialLight'
+                : isDark
+                  ? 'dark'
+                  : 'light'
+            }
             blurMethod="dimezisBlurView"
             blurTarget={blurTargetRef}
             blurReductionFactor={2}
@@ -164,8 +176,8 @@ const BottomNavBar = React.memo(
                       isActive={isActive}
                       size={27}
                       speed={speed}
-                      activeColor={Theme.colors.textPrimary}
-                      inactiveColor={Theme.colors.textPrimary}
+                      activeColor={theme.colors.onPrimary}
+                      inactiveColor={theme.colors.textPrimary}
                       triggerNonce={tabNonce[tab]}
                     />
                     {showBadge && <View style={styles.badgeDot} />}
@@ -183,7 +195,9 @@ const BottomNavBar = React.memo(
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AppContent />
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
@@ -192,6 +206,8 @@ export type SyncScope = 'ALL' | 'ATTENDANCE' | 'COURSES' | 'MARKS' | 'PROFILE' |
 
 function AppContent() {
   const insets = useSafeAreaInsets();
+  const { theme, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [appState, setAppState] = useState<AppState>('INITIALIZING');
   const [activeTab, setActiveTab] = useState<TabName>('Profile');
   const [tabNonce, setTabNonce] = useState<Record<TabName, number>>({
@@ -696,10 +712,11 @@ function AppContent() {
 
   // Render entry layout based on State
   return (
-    <View style={{ flex: 1, backgroundColor: Theme.colors.background }}>
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       {appState === 'INITIALIZING' ? (
         <View style={styles.initializingContainer}>
-          <ActivityIndicator size="large" color={Theme.colors.primary} />
+          <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text style={styles.initializingText}>Loading Shiksha Wrapper...</Text>
         </View>
       ) : appState === 'NEEDS_CONSENT' ? (
@@ -710,7 +727,7 @@ function AppContent() {
         <LoginScreen onSuccess={handleLoginSuccess} />
       ) : (
         <View style={[styles.container, { paddingTop: insets.top }]}>
-          <StatusBar barStyle="light-content" />
+          <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
           {/* Screen Content Area with Native Gesture PagerView & Blur Target */}
           <BlurTargetView ref={blurTargetRef} style={styles.content}>
@@ -829,7 +846,7 @@ function AppContent() {
             </PagerView>
           </BlurTargetView>
 
-          {/* Bottom Black Gradient Scrim (Underneath Navigation Bar) */}
+          {/* Bottom Gradient Scrim (Underneath Navigation Bar) */}
           <View
             style={[
               styles.bottomGradientWrapper,
@@ -840,10 +857,26 @@ function AppContent() {
             <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
               <Defs>
                 <SvgLinearGradient id="bottomNavScrim" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <Stop offset="0%" stopColor={Theme.colors.black} stopOpacity="0" />
-                  <Stop offset="30%" stopColor={Theme.colors.black} stopOpacity="0.25" />
-                  <Stop offset="65%" stopColor={Theme.colors.black} stopOpacity="0.70" />
-                  <Stop offset="100%" stopColor={Theme.colors.black} stopOpacity="0.95" />
+                  <Stop
+                    offset="0%"
+                    stopColor={isDark ? theme.colors.black : theme.colors.background}
+                    stopOpacity="0"
+                  />
+                  <Stop
+                    offset="30%"
+                    stopColor={isDark ? theme.colors.black : theme.colors.background}
+                    stopOpacity={isDark ? '0.25' : '0.35'}
+                  />
+                  <Stop
+                    offset="65%"
+                    stopColor={isDark ? theme.colors.black : theme.colors.background}
+                    stopOpacity={isDark ? '0.70' : '0.78'}
+                  />
+                  <Stop
+                    offset="100%"
+                    stopColor={isDark ? theme.colors.black : theme.colors.background}
+                    stopOpacity="0.95"
+                  />
                 </SvgLinearGradient>
               </Defs>
               <Rect width="100%" height="100%" fill="url(#bottomNavScrim)" />
@@ -857,7 +890,7 @@ function AppContent() {
               activeTab={activeTab}
               tabNonce={tabNonce}
               hasUpdate={!!updateInfo?.hasUpdate}
-              bottomOffset={Math.max(16, insets.bottom + Theme.layout.navBarBaseBottom)}
+              bottomOffset={Math.max(16, insets.bottom + theme.layout.navBarBaseBottom)}
               blurTargetRef={blurTargetRef}
               onTabPress={handleTabPress}
             />
@@ -886,7 +919,7 @@ function AppContent() {
                   accessibilityLabel="Back"
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
-                  <Ionicons name="chevron-back" size={22} color={Theme.colors.textPrimary} />
+                  <Ionicons name="chevron-back" size={22} color={theme.colors.textPrimary} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Shiksha Portal</Text>
                 <TouchableOpacity
@@ -896,7 +929,7 @@ function AppContent() {
                   accessibilityLabel="Close portal"
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
-                  <Ionicons name="close" size={20} color={Theme.colors.textSecondary} />
+                  <Ionicons name="close" size={20} color={theme.colors.textSecondary} />
                 </TouchableOpacity>
               </View>
             )}
@@ -931,7 +964,7 @@ function AppContent() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => ({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -939,8 +972,8 @@ const styles = StyleSheet.create({
   initializingContainer: {
     flex: 1,
     backgroundColor: Theme.colors.background,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
   },
   initializingText: {
     color: Theme.colors.textSecondary,
@@ -949,16 +982,16 @@ const styles = StyleSheet.create({
   },
   header: {
     height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: Theme.spacing.padding,
     borderBottomWidth: 1,
     borderBottomColor: Theme.colors.border,
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: 'bold',
+    fontWeight: 'bold' as const,
     color: Theme.colors.textPrimary,
   },
   syncSpinner: {
@@ -968,52 +1001,52 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bottomGradientWrapper: {
-    position: 'absolute',
+    position: 'absolute' as const,
     bottom: 0,
     left: 0,
     right: 0,
     zIndex: 40,
   },
   navBarWrapper: {
-    position: 'absolute',
+    position: 'absolute' as const,
     bottom: 24,
     left: 0,
     right: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     backgroundColor: 'transparent',
     zIndex: 50,
   },
   navBarContainer: {
     width: 312,
-    maxWidth: '90%',
+    maxWidth: '90%' as const,
     borderRadius: Theme.radii.pill,
     shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.45,
+    shadowOpacity: Theme.isDark ? 0.45 : 0.14,
     shadowRadius: 20,
     elevation: 12,
   },
   navBar: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     backgroundColor: Platform.OS === 'ios' ? Theme.colors.navGlassIos : Theme.colors.navGlassAndroid,
     borderRadius: Theme.radii.pill,
     height: Theme.layout.navBarHeight,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    width: '100%' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 7,
     gap: 4,
     borderWidth: 1,
     borderColor: Theme.colors.borderGlass,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
   },
   navItem: {
     flex: 1,
     height: 52,
     borderRadius: Theme.radii.pill,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
   },
   activeNavItem: {
     backgroundColor: Theme.colors.primaryStrong,
@@ -1021,7 +1054,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.borderFocus,
   },
   portalOverlay: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: 0,
     left: 0,
     right: 0,
@@ -1033,13 +1066,13 @@ const styles = StyleSheet.create({
     opacity: 0,
     width: 0,
     height: 0,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
   },
   portalOverlayHeader: {
     height: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 14,
     borderBottomWidth: 1,
     borderBottomColor: Theme.colors.border,
@@ -1048,17 +1081,17 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: Theme.radii.icon,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
     backgroundColor: Theme.colors.surfaceGlass,
   },
   iconContainer: {
-    position: 'relative',
-    justifyContent: 'center',
-    alignItems: 'center',
+    position: 'relative' as const,
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
   },
   badgeDot: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: -1,
     right: -2,
     width: 6,

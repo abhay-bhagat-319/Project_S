@@ -1,3 +1,5 @@
+export type ThemeMode = 'dark' | 'light';
+
 /**
  * Converts a hex color (`#RGB`, `#RRGGBB`, or `#RRGGBBAA`) to an `rgba(...)` string
  * so translucent tints, borders, and scrims always derive from the central palette.
@@ -22,7 +24,51 @@ export function withAlpha(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${clamped})`;
 }
 
-const PALETTE = {
+interface Palette {
+  black: string;
+  canvas: string;
+  background: string;
+  surface: string;
+  surfaceRaised: string;
+  surfaceLight: string;
+  navGlassIos: string;
+  navGlassAndroid: string;
+  overlayDeep: string;
+
+  primary: string;
+  primaryDeep: string;
+  onPrimary: string;
+  lavender: string;
+  pink: string;
+  heart: string;
+  mint: string;
+  cyan: string;
+
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  textDark: string;
+
+  error: string;
+  errorDeep: string;
+  success: string;
+  successDeep: string;
+  warning: string;
+  warningSoft: string;
+  info: string;
+  infoFill: string;
+
+  switchTrackOff: string;
+  switchOutline: string;
+  switchThumbOff: string;
+  switchThumbOn: string;
+  switchOnIcon: string;
+  switchOffIcon: string;
+
+  brandWhatsapp: string;
+}
+
+const DARK_PALETTE: Palette = {
   // Core dark surfaces
   black: '#000000',
   canvas: '#121215',            // Deepest canvas, export SVG background, dark chips
@@ -37,6 +83,7 @@ const PALETTE = {
   // Brand & pastel accents
   primary: '#8B78FF',           // Primary violet
   primaryDeep: '#312E81',       // Deep indigo fill (background download pill)
+  onPrimary: '#FFFFFF',         // High-contrast foreground on solid brand/semantic buttons
   lavender: '#E2DCFF',          // Pastel lavender
   pink: '#F99FC6',              // Pastel pink
   heart: '#EC4899',             // Rose heart / sponsor accent
@@ -58,131 +105,210 @@ const PALETTE = {
   warningSoft: '#FEF08A',       // Soft yellow text on amber surfaces
   info: '#38BDF8',              // Info sky blue (strokes/accents)
   infoFill: '#0284C7',          // Solid info button background
-  switchTrackOff: '#767577',    // Inactive Switch track color
+
+  // Material 3 Switch tokens
+  switchTrackOff: '#2B2930',
+  switchOutline: '#938F99',
+  switchThumbOff: '#938F99',
+  switchThumbOn: '#FFFFFF',
+  switchOnIcon: '#4F3BC2',
+  switchOffIcon: '#2B2930',
+
   brandWhatsapp: '#25D366',     // Third-party WhatsApp logo green
-} as const;
+};
 
-export const Theme = {
-  colors: {
-    ...PALETTE,
+const LIGHT_PALETTE: Palette = {
+  // Core light surfaces
+  black: '#000000',
+  canvas: '#F4F4F8',            // Soft cool-neutral canvas
+  background: '#F5F5F9',        // App background
+  surface: '#FFFFFF',           // Elevated cards and bottom sheets
+  surfaceRaised: '#ECECF3',     // Tooltips, secondary elevated chips/buttons
+  surfaceLight: '#FFFFFF',      // Pure white surface
+  navGlassIos: '#FFFFFF',       // Bottom nav blur tint base (iOS)
+  navGlassAndroid: '#F6F6FA',   // Bottom nav blur tint base (Android)
+  overlayDeep: '#0F111A',       // Fullscreen lightbox backdrop base
 
-    // Structural dividers, glass fills & modal backdrops derived from PALETTE
-    border: withAlpha(PALETTE.textPrimary, 0.08),
-    borderSubtle: withAlpha(PALETTE.textPrimary, 0.06),
-    borderStrong: withAlpha(PALETTE.textPrimary, 0.14),
-    borderGlass: withAlpha(PALETTE.textPrimary, 0.22),
-    borderFocus: withAlpha(PALETTE.textPrimary, 0.24),
+  // Brand & accents tuned for contrast on light surfaces
+  primary: '#6D56F5',           // Crisp brand violet
+  primaryDeep: '#312E81',       // Deep indigo fill (background download pill)
+  onPrimary: '#FFFFFF',         // High-contrast foreground on solid brand/semantic buttons
+  lavender: '#5B47D6',          // Accessible deep violet accent for light backgrounds
+  pink: '#DB2777',              // Accessible rose-pink
+  heart: '#DB2777',             // Rose heart / sponsor accent
+  mint: '#16A34A',              // Crisp accessible mint/green
+  cyan: '#0891B2',              // Accessible cyan sync accent
 
-    surfaceGlassSubtle: withAlpha(PALETTE.textPrimary, 0.04),
-    surfaceGlass: withAlpha(PALETTE.textPrimary, 0.06),
-    surfaceGlassStrong: withAlpha(PALETTE.textPrimary, 0.10),
-    surfaceBorderRaised: '#3F4252',
+  // Text
+  textPrimary: '#14141A',       // Deep charcoal headings & body
+  textSecondary: '#5F606D',     // Subtitles, captions, inactive icons
+  textMuted: '#6E707D',         // Secondary SVG/axis labels
+  textDark: '#121318',          // Dark text on pastel cards
 
-    overlay: withAlpha(PALETTE.black, 0.65),
-    overlayStrong: withAlpha(PALETTE.black, 0.75),
-    overlayHeavy: withAlpha(PALETTE.overlayDeep, 0.94),
-    scrimSoft: withAlpha(PALETTE.black, 0.25),
+  // Semantic states
+  error: '#E5484D',             // Crisp danger red
+  errorDeep: '#BE123C',         // Deep crimson gradient stop
+  success: '#16A34A',           // Crisp success green
+  successDeep: '#047857',       // Deep emerald gradient stop / completed pill
+  warning: '#D97706',           // Accessible amber
+  warningSoft: '#92400E',       // Readable dark amber text on light amber fills
+  info: '#0284C7',              // Accessible sky blue
+  infoFill: '#0284C7',          // Solid info button background
 
-    navGlassIos: withAlpha(PALETTE.navGlassIos, 0.72),
-    navGlassAndroid: withAlpha(PALETTE.navGlassAndroid, 0.84),
+  // Material 3 Switch tokens
+  switchTrackOff: '#E6E0EC',
+  switchOutline: '#79747E',
+  switchThumbOff: '#79747E',
+  switchThumbOn: '#FFFFFF',
+  switchOnIcon: '#4F3BC2',
+  switchOffIcon: '#E6E0EC',
+
+  brandWhatsapp: '#16A34A',     // Accessible WhatsApp green on light surface
+};
+
+function buildColors(palette: Palette, mode: ThemeMode) {
+  const isDark = mode === 'dark';
+
+  return {
+    ...palette,
+
+    // Structural dividers, glass fills & modal backdrops derived from palette
+    border: withAlpha(palette.textPrimary, isDark ? 0.08 : 0.10),
+    borderSubtle: withAlpha(palette.textPrimary, isDark ? 0.06 : 0.07),
+    borderStrong: withAlpha(palette.textPrimary, isDark ? 0.14 : 0.16),
+    borderGlass: withAlpha(palette.textPrimary, isDark ? 0.22 : 0.12),
+    borderFocus: withAlpha(palette.textPrimary, isDark ? 0.24 : 0.18),
+
+    surfaceGlassSubtle: withAlpha(palette.textPrimary, isDark ? 0.04 : 0.03),
+    surfaceGlass: withAlpha(palette.textPrimary, isDark ? 0.06 : 0.05),
+    surfaceGlassStrong: withAlpha(palette.textPrimary, isDark ? 0.10 : 0.08),
+    surfaceBorderRaised: isDark ? '#3F4252' : '#D4D6E2',
+
+    overlay: withAlpha(palette.black, isDark ? 0.65 : 0.45),
+    overlayStrong: withAlpha(palette.black, isDark ? 0.75 : 0.55),
+    overlayHeavy: withAlpha(palette.overlayDeep, 0.94),
+    scrimSoft: withAlpha(palette.black, isDark ? 0.25 : 0.18),
+
+    navGlassIos: withAlpha(palette.navGlassIos, isDark ? 0.72 : 0.80),
+    navGlassAndroid: withAlpha(palette.navGlassAndroid, isDark ? 0.84 : 0.92),
 
     // Soft semantic & brand tints
-    primarySoft: withAlpha(PALETTE.primary, 0.15),
-    primaryMuted: withAlpha(PALETTE.primary, 0.22),
-    primaryBorder: withAlpha(PALETTE.primary, 0.35),
-    primaryStrong: withAlpha(PALETTE.primary, 0.90),
+    primarySoft: withAlpha(palette.primary, isDark ? 0.15 : 0.12),
+    primaryMuted: withAlpha(palette.primary, isDark ? 0.22 : 0.18),
+    primaryBorder: withAlpha(palette.primary, isDark ? 0.35 : 0.30),
+    primaryStrong: withAlpha(palette.primary, isDark ? 0.90 : 0.94),
 
-    successSoft: withAlpha(PALETTE.success, 0.15),
-    successBorder: withAlpha(PALETTE.success, 0.35),
+    successSoft: withAlpha(palette.success, isDark ? 0.15 : 0.12),
+    successBorder: withAlpha(palette.success, isDark ? 0.35 : 0.28),
 
-    errorSoft: withAlpha(PALETTE.error, 0.15),
-    errorBorder: withAlpha(PALETTE.error, 0.35),
+    errorSoft: withAlpha(palette.error, isDark ? 0.15 : 0.10),
+    errorBorder: withAlpha(palette.error, isDark ? 0.35 : 0.28),
 
-    warningSoftBg: withAlpha(PALETTE.warning, 0.14),
-    warningBorder: withAlpha(PALETTE.warning, 0.32),
+    warningSoftBg: withAlpha(palette.warning, isDark ? 0.14 : 0.12),
+    warningBorder: withAlpha(palette.warning, isDark ? 0.32 : 0.28),
 
-    infoSoft: withAlpha(PALETTE.info, 0.15),
-    infoBorder: withAlpha(PALETTE.info, 0.30),
+    infoSoft: withAlpha(palette.info, isDark ? 0.15 : 0.11),
+    infoBorder: withAlpha(palette.info, isDark ? 0.30 : 0.26),
 
-    heartSoft: withAlpha(PALETTE.heart, 0.15),
-    mintSoft: withAlpha('#D0F0E4', 0.12),
-  },
+    heartSoft: withAlpha(palette.heart, isDark ? 0.15 : 0.10),
+    mintSoft: withAlpha(isDark ? '#D0F0E4' : palette.mint, isDark ? 0.12 : 0.12),
+  };
+}
 
-  palettes: {
-    courses: [
-      '#97F5C9', // Soft Sage & Mint
-      '#96DAFF', // Soft Ice & Sky
-      '#C6BAFF', // Soft Iris & Lavender
-      '#FFC583', // Soft Apricot & Peach
-      '#FFE477', // Soft Amber
-      '#FF8B99', // Soft Rose & Blush
-      '#C7D2FE', // Soft Periwinkle
-      '#99F6E4', // Soft Aqua & Teal
-      '#C7FA69', // Soft Lime
-    ],
-    timetable: [
-      PALETTE.primary,
-      PALETTE.mint,
-      PALETTE.pink,
-      PALETTE.info,
-      PALETTE.warning,
-      '#FB7185',
-      '#A78BFA',
-      '#34D399',
-    ],
-    sync: [
-      PALETTE.primary,
-      PALETTE.cyan,
-      PALETTE.success,
-      PALETTE.lavender,
-    ],
-    // Authentic physical IISER Bhopal PVC ID card colors (exported SVG)
-    idCard: {
-      white: PALETTE.surfaceLight,
-      bgMid: '#F8FAFC',
-      bgEnd: '#EDF1F5',
-      border: '#CBD5E1',
-      placeholder: '#E5E7EB',
-      neutral: '#9CA3AF',
-      mutedText: '#6B7280',
-      addressLead: '#374151',
-      bodyDark: '#1F2937',
-      heading: '#111827',
-      greenStripe: '#0E8A44',
-      headerBlue: '#163D73',
-      headerRed: '#9E241B',
-      wordmarkBlue: '#1C54A8',
-      inkBlue: '#1E3A8A',
+function createThemeObject(mode: ThemeMode) {
+  const palette = mode === 'dark' ? DARK_PALETTE : LIGHT_PALETTE;
+
+  return {
+    mode,
+    isDark: mode === 'dark',
+    colors: buildColors(palette, mode),
+
+    palettes: {
+      courses: [
+        '#97F5C9', // Soft Sage & Mint
+        '#96DAFF', // Soft Ice & Sky
+        '#C6BAFF', // Soft Iris & Lavender
+        '#FFC583', // Soft Apricot & Peach
+        '#FFE477', // Soft Amber
+        '#FF8B99', // Soft Rose & Blush
+        '#C7D2FE', // Soft Periwinkle
+        '#99F6E4', // Soft Aqua & Teal
+        '#C7FA69', // Soft Lime
+      ],
+      timetable: [
+        palette.primary,
+        palette.mint,
+        palette.pink,
+        palette.info,
+        palette.warning,
+        '#FB7185',
+        '#A78BFA',
+        '#34D399',
+      ],
+      sync: [
+        palette.primary,
+        palette.cyan,
+        palette.success,
+        palette.lavender,
+      ],
+      // Authentic physical IISER Bhopal PVC ID card colors (exported SVG)
+      idCard: {
+        white: palette.surfaceLight,
+        bgMid: '#F8FAFC',
+        bgEnd: '#EDF1F5',
+        border: '#CBD5E1',
+        placeholder: '#E5E7EB',
+        neutral: '#9CA3AF',
+        mutedText: '#6B7280',
+        addressLead: '#374151',
+        bodyDark: '#1F2937',
+        heading: '#111827',
+        greenStripe: '#0E8A44',
+        headerBlue: '#163D73',
+        headerRed: '#9E241B',
+        wordmarkBlue: '#1C54A8',
+        inkBlue: '#1E3A8A',
+      },
     },
-  },
 
-  radii: {
-    none: 0,
-    xs: 3,      // Sheet grab handles, progress bars, tiny dots
-    sm: 6,      // Compact tags, checkboxes, small badges
-    md: 8,      // Inline chips, compact secondary badges
-    lg: 12,     // Inputs, compact tiles, preview boxes
-    xl: 14,     // Action buttons, banner rows, icon tiles
-    icon: 18,   // Circular header/action icon buttons
-    widget: 20, // Small widgets/cards
-    cardLg: 20, // Large cards (course cards, modals)
-    card: 20,   // Main cards and bottom sheets
-    avatar: 50, // Separate circular avatars and hero icon badges (kept round up to 100x100)
-    pill: 9999, // Separate fully rounded buttons, tags, and nav capsules
-    idCard: 32, // Separate physical CR-80 ID card corner radius (1000-unit SVG viewBox)
-  },
+    radii: {
+      none: 0,
+      xs: 3,      // Sheet grab handles, progress bars, tiny dots
+      sm: 6,      // Compact tags, checkboxes, small badges
+      md: 8,      // Inline chips, compact secondary badges
+      lg: 12,     // Inputs, compact tiles, preview boxes
+      xl: 14,     // Action buttons, banner rows, icon tiles
+      icon: 18,   // Circular header/action icon buttons
+      widget: 20, // Small widgets/cards
+      cardLg: 20, // Large cards (course cards, modals)
+      card: 20,   // Main cards and bottom sheets
+      avatar: 50, // Separate circular avatars and hero icon badges (kept round up to 100x100)
+      pill: 9999, // Separate fully rounded buttons, tags, and nav capsules
+      idCard: 32, // Separate physical CR-80 ID card corner radius (1000-unit SVG viewBox)
+    },
 
-  spacing: {
-    padding: 20,
-    gap: 16,
-    gapTight: 8,
-  },
+    spacing: {
+      padding: 20,
+      gap: 16,
+      gapTight: 8,
+    },
 
-  layout: {
-    navBarHeight: 66,
-    navBarBaseBottom: 14,
-    baseScrollBottomPadding: 104,
-  },
-} as const;
+    layout: {
+      navBarHeight: 66,
+      navBarBaseBottom: 14,
+      baseScrollBottomPadding: 104,
+    },
+  };
+}
 
-export type AppTheme = typeof Theme;
+export const DarkTheme = createThemeObject('dark');
+export const LightTheme = createThemeObject('light');
+
+export type AppTheme = ReturnType<typeof createThemeObject>;
+
+export function getTheme(mode: ThemeMode): AppTheme {
+  return mode === 'light' ? LightTheme : DarkTheme;
+}
+
+// Backward-compatible default static theme (dark)
+export const Theme: AppTheme = DarkTheme;

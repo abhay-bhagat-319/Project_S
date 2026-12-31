@@ -5,7 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { CalendarDots, Table, FileText, ClipboardText } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { ProfileData } from '../services/CacheService';
 import { MortarboardLogo } from '../components/MortarboardLogo';
 import StudentIdCardModal from './StudentIdCardModal';
@@ -31,6 +32,8 @@ export default function DashboardScreen({
   onRefresh,
   refreshing = false,
 }: DashboardScreenProps) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState<'passed' | 'failed'>('passed');
@@ -42,7 +45,7 @@ export default function DashboardScreen({
   if (!profileData) {
     return (
       <View style={styles.loadingContainer}>
-        <MortarboardLogo size={72} color={Theme.colors.primary} style={{ marginBottom: 16 }} />
+        <MortarboardLogo size={72} color={theme.colors.primary} style={{ marginBottom: 16 }} />
         <Text style={styles.loadingText}>No profile cache found. Swipe down to sync.</Text>
       </View>
     );
@@ -132,16 +135,16 @@ export default function DashboardScreen({
       style={styles.container}
       contentContainerStyle={[
         styles.scrollContent,
-        { paddingBottom: Theme.layout.baseScrollBottomPadding + insets.bottom }
+        { paddingBottom: theme.layout.baseScrollBottomPadding + insets.bottom }
       ]}
       refreshControl={
         onRefresh ? (
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={Theme.colors.primary}
-            colors={[Theme.colors.primary]}
-            progressBackgroundColor={Theme.colors.surface}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+            progressBackgroundColor={theme.colors.surface}
           />
         ) : undefined
       }
@@ -163,7 +166,7 @@ export default function DashboardScreen({
               defaultSource={require('../../assets/icon_purple.png')}
             />
           ) : (
-            <Ionicons name="person" size={44} color={Theme.colors.primary} />
+            <Ionicons name="person" size={44} color={theme.colors.primary} />
           )}
         </View>
         <View style={styles.profileDetails}>
@@ -171,13 +174,13 @@ export default function DashboardScreen({
           <Text style={styles.profileMeta}>Roll Number: {roll}</Text>
           <Text style={styles.profileMeta}>{dept}</Text>
           <View style={styles.badgeContainer}>
-            <View style={[styles.cpiBadge, { backgroundColor: Theme.colors.primary }]}>
+            <View style={[styles.cpiBadge, { backgroundColor: theme.colors.primary }]}>
               <Text style={styles.cpiBadgeText}>
                 CPI: {performance.length > 0 ? performance[performance.length - 1].cpi.toFixed(2) : 'N/A'}
               </Text>
             </View>
             <View style={styles.idCardHintPill}>
-              <Ionicons name="id-card-outline" size={12} color={Theme.colors.lavender} />
+              <Ionicons name="id-card-outline" size={12} color={theme.colors.lavender} />
               <Text style={styles.idCardHintText}>ID Card</Text>
             </View>
           </View>
@@ -194,7 +197,7 @@ export default function DashboardScreen({
           onPress={() => onOpenAcademicSchedules && onOpenAcademicSchedules()}
         >
           <View style={styles.quickActionIconContainer}>
-            <CalendarDots weight="duotone" size={26} color={Theme.colors.primary} />
+            <CalendarDots weight="duotone" size={26} color={theme.colors.primary} />
           </View>
           <View style={styles.quickActionLabelContainer}>
             <Text
@@ -215,7 +218,7 @@ export default function DashboardScreen({
           onPress={() => onOpenTimetable && onOpenTimetable()}
         >
           <View style={styles.quickActionIconContainer}>
-            <Table weight="duotone" size={26} color={Theme.colors.lavender} />
+            <Table weight="duotone" size={26} color={theme.colors.lavender} />
           </View>
           <View style={styles.quickActionLabelContainer}>
             <Text
@@ -236,7 +239,7 @@ export default function DashboardScreen({
           onPress={() => onOpenReports && onOpenReports()}
         >
           <View style={styles.quickActionIconContainer}>
-            <FileText weight="duotone" size={26} color={Theme.colors.pink} />
+            <FileText weight="duotone" size={26} color={theme.colors.pink} />
           </View>
           <View style={styles.quickActionLabelContainer}>
             <Text
@@ -257,7 +260,7 @@ export default function DashboardScreen({
           onPress={() => onNavigateToTab && onNavigateToTab('Attendance')}
         >
           <View style={styles.quickActionIconContainer}>
-            <ClipboardText weight="duotone" size={26} color={Theme.colors.mint} />
+            <ClipboardText weight="duotone" size={26} color={theme.colors.mint} />
           </View>
           <View style={styles.quickActionLabelContainer}>
             <Text
@@ -283,7 +286,7 @@ export default function DashboardScreen({
           activeOpacity={0.8}
         >
           <LinearGradient
-            colors={[Theme.colors.success, Theme.colors.successDeep]}
+            colors={[theme.colors.success, theme.colors.successDeep]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.progressBadge}
@@ -291,7 +294,7 @@ export default function DashboardScreen({
             <View style={styles.badgeTopRow}>
               <Text style={styles.badgeCount}>{passedCourses.length}</Text>
               <View style={styles.badgeIconContainer}>
-                <Ionicons name="checkmark-circle" size={18} color={Theme.colors.textPrimary} />
+                <Ionicons name="checkmark-circle" size={18} color={theme.colors.textPrimary} />
               </View>
             </View>
             <Text style={styles.badgeLabel} numberOfLines={1}>Passed Courses</Text>
@@ -305,7 +308,7 @@ export default function DashboardScreen({
           activeOpacity={0.8}
         >
           <LinearGradient
-            colors={[Theme.colors.error, Theme.colors.errorDeep]}
+            colors={[theme.colors.error, theme.colors.errorDeep]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.progressBadge}
@@ -313,7 +316,7 @@ export default function DashboardScreen({
             <View style={styles.badgeTopRow}>
               <Text style={styles.badgeCount}>{failedCourses.length}</Text>
               <View style={styles.badgeIconContainer}>
-                <Ionicons name="close-circle" size={18} color={Theme.colors.textPrimary} />
+                <Ionicons name="close-circle" size={18} color={theme.colors.textPrimary} />
               </View>
             </View>
             <Text style={styles.badgeLabel} numberOfLines={1}>Failed Courses</Text>
@@ -326,11 +329,11 @@ export default function DashboardScreen({
       <View style={styles.chartCard}>
         <View style={styles.chartLegend}>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: Theme.colors.primary }]} />
+            <View style={[styles.legendDot, { backgroundColor: theme.colors.primary }]} />
             <Text style={styles.legendText}>CPI (Cumulative)</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: Theme.colors.pink }]} />
+            <View style={[styles.legendDot, { backgroundColor: theme.colors.pink }]} />
             <Text style={styles.legendText}>SPI (Semester)</Text>
           </View>
         </View>
@@ -339,8 +342,8 @@ export default function DashboardScreen({
           <Svg width={screenWidth} height={chartHeight}>
             <Defs>
               <SvgLinearGradient id="cpiGrad" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0%" stopColor={Theme.colors.primary} stopOpacity={0.2} />
-                <Stop offset="100%" stopColor={Theme.colors.primary} stopOpacity={0.0} />
+                <Stop offset="0%" stopColor={theme.colors.primary} stopOpacity={0.2} />
+                <Stop offset="100%" stopColor={theme.colors.primary} stopOpacity={0.0} />
               </SvgLinearGradient>
             </Defs>
 
@@ -352,14 +355,14 @@ export default function DashboardScreen({
                   y1={getY(val)}
                   x2={screenWidth - paddingRight}
                   y2={getY(val)}
-                  stroke={Theme.colors.border}
+                  stroke={theme.colors.border}
                   strokeWidth="1"
                   strokeDasharray="4 4"
                 />
                 <SvgText
                   x={paddingLeft - 8}
                   y={getY(val) + 4}
-                  fill={Theme.colors.textSecondary}
+                  fill={theme.colors.textSecondary}
                   fontSize="10"
                   textAnchor="end"
                 >
@@ -382,14 +385,14 @@ export default function DashboardScreen({
                 <Polyline
                   points={spiPolylineString}
                   fill="none"
-                  stroke={Theme.colors.pink}
+                  stroke={theme.colors.pink}
                   strokeWidth="2.5"
                   strokeDasharray="2 2"
                 />
                 <Polyline
                   points={cpiPolylineString}
                   fill="none"
-                  stroke={Theme.colors.primary}
+                  stroke={theme.colors.primary}
                   strokeWidth="3.5"
                 />
               </>
@@ -402,7 +405,7 @@ export default function DashboardScreen({
                 cx={p.x}
                 cy={p.y}
                 r="4"
-                fill={Theme.colors.pink}
+                fill={theme.colors.pink}
               />
             ))}
             {pointsCPI.map((p, i) => (
@@ -411,8 +414,8 @@ export default function DashboardScreen({
                 cx={p.x}
                 cy={p.y}
                 r="5"
-                fill={Theme.colors.primary}
-                stroke={Theme.colors.background}
+                fill={theme.colors.primary}
+                stroke={theme.colors.background}
                 strokeWidth="1.5"
               />
             ))}
@@ -427,7 +430,7 @@ export default function DashboardScreen({
                   <SvgText
                     x={getX(i, performance.length)}
                     y={chartHeight - 14}
-                    fill={Theme.colors.textPrimary}
+                    fill={theme.colors.textPrimary}
                     fontSize="10"
                     textAnchor="middle"
                     fontWeight="500"
@@ -437,7 +440,7 @@ export default function DashboardScreen({
                   <SvgText
                     x={getX(i, performance.length)}
                     y={chartHeight - 2}
-                    fill={Theme.colors.textSecondary}
+                    fill={theme.colors.textSecondary}
                     fontSize="8"
                     textAnchor="middle"
                   >
@@ -480,7 +483,7 @@ export default function DashboardScreen({
                 {modalType === 'passed' ? 'Passed Courses' : 'Failed Courses'}
               </Text>
               <TouchableOpacity style={styles.closeBtn} onPress={handleDismissModal}>
-                <Ionicons name="close" size={24} color={Theme.colors.textPrimary} />
+                <Ionicons name="close" size={24} color={theme.colors.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -492,7 +495,7 @@ export default function DashboardScreen({
                   <Ionicons
                     name={modalType === 'passed' ? 'checkmark-circle' : 'alert-circle'}
                     size={20}
-                    color={modalType === 'passed' ? Theme.colors.success : Theme.colors.error}
+                    color={modalType === 'passed' ? theme.colors.success : theme.colors.error}
                   />
                   <Text style={styles.courseText}>{item}</Text>
                 </View>
@@ -519,7 +522,7 @@ export default function DashboardScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -557,7 +560,7 @@ const styles = StyleSheet.create({
     marginBottom: Theme.spacing.gap * 1.5,
     shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
     shadowRadius: 8,
     elevation: 4,
   },
@@ -704,7 +707,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
     shadowRadius: 8,
     elevation: 4,
   },
@@ -749,7 +752,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
     shadowRadius: 8,
     elevation: 4,
   },

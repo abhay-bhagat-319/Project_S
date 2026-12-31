@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet, Text, View, FlatList, RefreshControl, ScrollView,
-  TouchableOpacity, Modal, SafeAreaView, StatusBar, Animated, Dimensions, Switch,
+  TouchableOpacity, Modal, SafeAreaView, StatusBar, Animated, Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme, withAlpha } from '../Theme';
+import { AppTheme, withAlpha } from '../Theme';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import MaterialSwitch from '../components/MaterialSwitch';
 import { AttendanceItem, AttendanceRecord, AttendanceData } from '../services/CacheService';
 import {
   ADMIN_ABSENT_BUFFER,
@@ -77,6 +79,8 @@ export default function AttendanceScreen({
   isOffline,
 }: AttendanceScreenProps) {
   const insets = useSafeAreaInsets();
+  const { theme, isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [localBufferMode, setLocalBufferMode] = useState<AttendanceBufferMode>('true');
   const activeBufferMode = bufferMode ?? localBufferMode;
   const [whatIfByCourse, setWhatIfByCourse] = useState<Record<string, WhatIfDelta>>({});
@@ -190,16 +194,16 @@ export default function AttendanceScreen({
 
     return (
       <View style={styles.recordRow}>
-        <View style={[styles.recordIndicator, { backgroundColor: isPresent ? Theme.colors.success : Theme.colors.error }]} />
+        <View style={[styles.recordIndicator, { backgroundColor: isPresent ? theme.colors.success : theme.colors.error }]} />
         <View style={styles.recordTextContainer}>
           <Text style={styles.recordDateText}>{formatDateToDDMMYYYY(item.date)}</Text>
           <Text style={styles.recordSubText}>{isPresent ? 'Attended' : 'Missed class'}</Text>
         </View>
         <View style={[
           styles.recordBadge,
-          { backgroundColor: isPresent ? Theme.colors.successSoft : Theme.colors.errorSoft }
+          { backgroundColor: isPresent ? theme.colors.successSoft : theme.colors.errorSoft }
         ]}>
-          <Text style={[styles.recordStatusText, { color: isPresent ? Theme.colors.success : Theme.colors.error }]}>
+          <Text style={[styles.recordStatusText, { color: isPresent ? theme.colors.success : theme.colors.error }]}>
             {isPresent ? 'PRESENT' : 'ABSENT'}
           </Text>
         </View>
@@ -255,7 +259,7 @@ export default function AttendanceScreen({
     return (
       <View style={styles.stepperGrid}>
         <View style={styles.stepperBox}>
-          <Text style={[styles.stepperTitle, { color: Theme.colors.success }]}>Attend Next</Text>
+          <Text style={[styles.stepperTitle, { color: theme.colors.success }]}>Attend Next</Text>
           <View style={styles.stepperControls}>
             <TouchableOpacity
               style={[styles.stepBtn, !canDecAttend && styles.stepBtnDisabled]}
@@ -267,10 +271,10 @@ export default function AttendanceScreen({
               <Ionicons
                 name="remove"
                 size={14}
-                color={canDecAttend ? Theme.colors.textPrimary : Theme.colors.textSecondary}
+                color={canDecAttend ? theme.colors.textPrimary : theme.colors.textSecondary}
               />
             </TouchableOpacity>
-            <Text style={[styles.stepValue, delta.attend > 0 && { color: Theme.colors.success }]}>
+            <Text style={[styles.stepValue, delta.attend > 0 && { color: theme.colors.success }]}>
               {delta.attend > 0 ? `+${delta.attend}` : '0'}
             </Text>
             <TouchableOpacity
@@ -280,13 +284,13 @@ export default function AttendanceScreen({
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => stepWhatIf(courseCode, 'attend', 1)}
             >
-              <Ionicons name="add" size={14} color={Theme.colors.success} />
+              <Ionicons name="add" size={14} color={theme.colors.success} />
             </TouchableOpacity>
           </View>
         </View>
 
         <View style={styles.stepperBox}>
-          <Text style={[styles.stepperTitle, { color: Theme.colors.error }]}>Miss Next</Text>
+          <Text style={[styles.stepperTitle, { color: theme.colors.error }]}>Miss Next</Text>
           <View style={styles.stepperControls}>
             <TouchableOpacity
               style={[styles.stepBtn, !canDecMiss && styles.stepBtnDisabled]}
@@ -298,10 +302,10 @@ export default function AttendanceScreen({
               <Ionicons
                 name="remove"
                 size={14}
-                color={canDecMiss ? Theme.colors.textPrimary : Theme.colors.textSecondary}
+                color={canDecMiss ? theme.colors.textPrimary : theme.colors.textSecondary}
               />
             </TouchableOpacity>
-            <Text style={[styles.stepValue, delta.miss > 0 && { color: Theme.colors.error }]}>
+            <Text style={[styles.stepValue, delta.miss > 0 && { color: theme.colors.error }]}>
               {delta.miss > 0 ? `+${delta.miss}` : '0'}
             </Text>
             <TouchableOpacity
@@ -311,7 +315,7 @@ export default function AttendanceScreen({
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => stepWhatIf(courseCode, 'miss', 1)}
             >
-              <Ionicons name="add" size={14} color={Theme.colors.error} />
+              <Ionicons name="add" size={14} color={theme.colors.error} />
             </TouchableOpacity>
           </View>
         </View>
@@ -366,15 +370,15 @@ export default function AttendanceScreen({
               styles.percentContainer,
               {
                 borderColor: hasSim || bufferApplied > 0
-                  ? withAlpha(Theme.colors.primary, 0.5)
+                  ? withAlpha(theme.colors.primary, 0.5)
                   : isAbove
-                    ? withAlpha(Theme.colors.success, 0.3)
-                    : withAlpha(Theme.colors.error, 0.3),
+                    ? withAlpha(theme.colors.success, 0.3)
+                    : withAlpha(theme.colors.error, 0.3),
               },
             ]}>
               <Text style={[
                 styles.percentageText,
-                { color: isAbove ? Theme.colors.success : Theme.colors.error },
+                { color: isAbove ? theme.colors.success : theme.colors.error },
               ]}>
                 {percentage.toFixed(1)}%
               </Text>
@@ -396,11 +400,11 @@ export default function AttendanceScreen({
                   {
                     color: hasSim
                       ? deltaPct >= 0
-                        ? Theme.colors.success
-                        : Theme.colors.error
+                        ? theme.colors.success
+                        : theme.colors.error
                       : isAbove
-                        ? Theme.colors.success
-                        : Theme.colors.error,
+                        ? theme.colors.success
+                        : theme.colors.error,
                   },
                 ]}
               >
@@ -417,7 +421,7 @@ export default function AttendanceScreen({
               styles.progressBarFill,
               {
                 width: `${Math.min(100, percentage)}%`,
-                backgroundColor: isAbove ? Theme.colors.primary : Theme.colors.error,
+                backgroundColor: isAbove ? theme.colors.primary : theme.colors.error,
               },
             ]} />
             <View style={[styles.targetMarker, { left: '75%' }]} />
@@ -431,15 +435,15 @@ export default function AttendanceScreen({
             </View>
             <View style={styles.statBox}>
               <Text style={styles.statLabel}>Present</Text>
-              <Text style={[styles.statVal, { color: Theme.colors.success }]}>{projectedPresent}</Text>
+              <Text style={[styles.statVal, { color: theme.colors.success }]}>{projectedPresent}</Text>
             </View>
             <View style={styles.statBox}>
               <Text style={styles.statLabel}>Absent</Text>
-              <Text style={[styles.statVal, { color: Theme.colors.error }]}>{projectedAbsent}</Text>
+              <Text style={[styles.statVal, { color: theme.colors.error }]}>{projectedAbsent}</Text>
             </View>
             <View style={styles.statBox}>
               <Text style={styles.statLabel}>{isAbove ? 'Can Miss' : 'Need'}</Text>
-              <Text style={[styles.statVal, { color: isAbove ? Theme.colors.lavender : Theme.colors.error }]}>
+              <Text style={[styles.statVal, { color: isAbove ? theme.colors.lavender : theme.colors.error }]}>
                 {value} {value === 1 ? 'class' : 'classes'}
               </Text>
             </View>
@@ -451,7 +455,7 @@ export default function AttendanceScreen({
           <View style={styles.whatIfSection}>
             <View style={styles.whatIfHeader}>
               <View style={styles.whatIfHeaderLeft}>
-                <Ionicons name="calculator-outline" size={15} color={Theme.colors.primary} />
+                <Ionicons name="calculator-outline" size={15} color={theme.colors.primary} />
                 <Text style={styles.whatIfHeaderText}>What-If</Text>
                 <View
                   style={[
@@ -475,7 +479,7 @@ export default function AttendanceScreen({
                   activeOpacity={0.75}
                   onPress={() => resetWhatIf(item.courseCode)}
                 >
-                  <Ionicons name="refresh" size={13} color={Theme.colors.lavender} />
+                  <Ionicons name="refresh" size={13} color={theme.colors.lavender} />
                   <Text style={styles.resetPillText}>Reset</Text>
                 </TouchableOpacity>
               )}
@@ -487,13 +491,13 @@ export default function AttendanceScreen({
               <Ionicons
                 name={isAbove ? 'checkmark-circle-outline' : 'alert-circle-outline'}
                 size={16}
-                color={isAbove ? Theme.colors.primary : Theme.colors.error}
+                color={isAbove ? theme.colors.primary : theme.colors.error}
                 style={{ marginRight: 8 }}
               />
               <Text
                 style={[
                   styles.whatIfAdviceText,
-                  { color: isAbove ? Theme.colors.textSecondary : Theme.colors.error },
+                  { color: isAbove ? theme.colors.textSecondary : theme.colors.error },
                 ]}
               >
                 {message}
@@ -515,7 +519,7 @@ export default function AttendanceScreen({
             <Text style={styles.cardFooterText} numberOfLines={1}>
               {recordsCount > 0 ? `View ${recordsCount} class logs & history` : 'View detailed attendance metrics'}
             </Text>
-            <Ionicons name="chevron-forward" size={14} color={Theme.colors.primary} />
+            <Ionicons name="chevron-forward" size={14} color={theme.colors.primary} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -529,7 +533,7 @@ export default function AttendanceScreen({
             <Ionicons
               name={isExpanded ? 'chevron-up' : 'calculator-outline'}
               size={13}
-              color={isExpanded || hasSim ? Theme.colors.lavender : Theme.colors.textSecondary}
+              color={isExpanded || hasSim ? theme.colors.lavender : theme.colors.textSecondary}
             />
             <Text
               style={[
@@ -563,7 +567,7 @@ export default function AttendanceScreen({
     <View style={styles.container}>
       {attendanceData && (
         <View style={styles.syncBanner}>
-          <Ionicons name="sync-outline" size={14} color={Theme.colors.textSecondary} />
+          <Ionicons name="sync-outline" size={14} color={theme.colors.textSecondary} />
           <Text style={styles.syncBannerText}>Cached from {formattedSyncTime()}</Text>
         </View>
       )}
@@ -579,8 +583,8 @@ export default function AttendanceScreen({
                 {
                   color:
                     activeBufferMode === 'admin'
-                      ? Theme.colors.primary
-                      : Theme.colors.textSecondary,
+                      ? theme.colors.primary
+                      : theme.colors.textSecondary,
                 },
               ]}
             >
@@ -602,13 +606,11 @@ export default function AttendanceScreen({
             accessibilityRole="button"
             accessibilityLabel="Buffer calculation info and risks"
           >
-            <Ionicons name="information-circle-outline" size={20} color={Theme.colors.lavender} />
+            <Ionicons name="information-circle-outline" size={20} color={theme.colors.lavender} />
           </TouchableOpacity>
-          <Switch
+          <MaterialSwitch
             value={activeBufferMode === 'admin'}
             onValueChange={(enabled) => handleSelectMode(enabled ? 'admin' : 'true')}
-            trackColor={{ false: Theme.colors.switchTrackOff, true: Theme.colors.primary }}
-            thumbColor={Theme.colors.textPrimary}
             accessibilityLabel="Toggle between true and admin 3-class buffer attendance values"
           />
         </View>
@@ -623,35 +625,35 @@ export default function AttendanceScreen({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={[Theme.colors.primary]}
-            tintColor={Theme.colors.primary}
-            progressBackgroundColor={Theme.colors.surface}
+            colors={[theme.colors.primary]}
+            tintColor={theme.colors.primary}
+            progressBackgroundColor={theme.colors.surface}
           />
         }
         ListEmptyComponent={
           <ScrollView
             contentContainerStyle={[
               styles.emptyContainer,
-              { paddingBottom: Theme.layout.baseScrollBottomPadding + insets.bottom }
+              { paddingBottom: theme.layout.baseScrollBottomPadding + insets.bottom }
             ]}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={onRefresh}
-                colors={[Theme.colors.primary]}
-                tintColor={Theme.colors.primary}
-                progressBackgroundColor={Theme.colors.surface}
+                colors={[theme.colors.primary]}
+                tintColor={theme.colors.primary}
+                progressBackgroundColor={theme.colors.surface}
               />
             }
           >
-            <Ionicons name="calendar-outline" size={54} color={Theme.colors.textSecondary} />
+            <Ionicons name="calendar-outline" size={54} color={theme.colors.textSecondary} />
             <Text style={styles.emptyTitle}>No Attendance Data</Text>
             <Text style={styles.emptySub}>Swipe down to sync portal data.</Text>
           </ScrollView>
         }
         contentContainerStyle={[
           styles.listContent,
-          { paddingBottom: Theme.layout.baseScrollBottomPadding + insets.bottom }
+          { paddingBottom: theme.layout.baseScrollBottomPadding + insets.bottom }
         ]}
       />
 
@@ -680,7 +682,7 @@ export default function AttendanceScreen({
               { transform: [{ translateY: slideAnim }] },
             ]}
           >
-            <StatusBar barStyle="light-content" />
+            <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
             {/* Handle */}
             <View style={styles.sheetHandle} />
@@ -695,7 +697,7 @@ export default function AttendanceScreen({
                 ) : null}
               </View>
               <TouchableOpacity onPress={handleCloseModal} style={styles.closeBtn}>
-                <Ionicons name="close-circle" size={26} color={Theme.colors.textSecondary} />
+                <Ionicons name="close-circle" size={26} color={theme.colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -707,13 +709,13 @@ export default function AttendanceScreen({
                   <Text style={styles.metricLbl}>Classes</Text>
                 </View>
                 <View style={styles.metricCard}>
-                  <Text style={[styles.metricVal, { color: Theme.colors.success }]}>
+                  <Text style={[styles.metricVal, { color: theme.colors.success }]}>
                     {selectedMetrics.effectivePresent}
                   </Text>
                   <Text style={styles.metricLbl}>Present</Text>
                 </View>
                 <View style={styles.metricCard}>
-                  <Text style={[styles.metricVal, { color: Theme.colors.error }]}>
+                  <Text style={[styles.metricVal, { color: theme.colors.error }]}>
                     {selectedMetrics.effectiveAbsent}
                   </Text>
                   <Text style={styles.metricLbl}>Absent</Text>
@@ -721,7 +723,7 @@ export default function AttendanceScreen({
                 <View style={styles.metricCard}>
                   <Text style={[
                     styles.metricVal,
-                    { color: selectedMetrics.isAbove ? Theme.colors.success : Theme.colors.error }
+                    { color: selectedMetrics.isAbove ? theme.colors.success : theme.colors.error }
                   ]}>
                     {selectedMetrics.percentage.toFixed(1)}%
                   </Text>
@@ -734,15 +736,15 @@ export default function AttendanceScreen({
             {selectedMetrics && (
               <View style={[
                 styles.modalAdviceBox,
-                { backgroundColor: selectedMetrics.isAbove ? withAlpha(Theme.colors.primary, 0.12) : withAlpha(Theme.colors.error, 0.12) }
+                { backgroundColor: selectedMetrics.isAbove ? withAlpha(theme.colors.primary, 0.12) : withAlpha(theme.colors.error, 0.12) }
               ]}>
                 <Ionicons
                   name={selectedMetrics.isAbove ? "shield-checkmark" : "warning"}
                   size={20}
-                  color={selectedMetrics.isAbove ? Theme.colors.primary : Theme.colors.error}
+                  color={selectedMetrics.isAbove ? theme.colors.primary : theme.colors.error}
                   style={{ marginRight: 10, marginTop: 2 }}
                 />
-                <Text style={[styles.modalAdviceText, { color: selectedMetrics.isAbove ? Theme.colors.textPrimary : Theme.colors.error }]}>
+                <Text style={[styles.modalAdviceText, { color: selectedMetrics.isAbove ? theme.colors.textPrimary : theme.colors.error }]}>
                   {selectedMetrics.message}
                 </Text>
               </View>
@@ -783,7 +785,7 @@ export default function AttendanceScreen({
               ]}
               ListEmptyComponent={
                 <View style={styles.noRecordsBox}>
-                  <Ionicons name="document-text-outline" size={40} color={Theme.colors.textSecondary} />
+                  <Ionicons name="document-text-outline" size={40} color={theme.colors.textSecondary} />
                   <Text style={styles.noRecordsTitle}>No Session Records</Text>
                   <Text style={styles.noRecordsSub}>
                     {selectedCourse?.records && selectedCourse.records.length > 0
@@ -814,14 +816,14 @@ export default function AttendanceScreen({
           <View style={styles.infoCard}>
             <View style={styles.infoHeader}>
               <View style={styles.infoTitleRow}>
-                <Ionicons name="information-circle" size={22} color={Theme.colors.primary} />
+                <Ionicons name="information-circle" size={22} color={theme.colors.primary} />
                 <Text style={styles.infoTitle}>Admin 3-Class Buffer</Text>
               </View>
               <TouchableOpacity
                 onPress={() => setBufferInfoVisible(false)}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Ionicons name="close-circle" size={24} color={Theme.colors.textSecondary} />
+                <Ionicons name="close-circle" size={24} color={theme.colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -841,7 +843,7 @@ export default function AttendanceScreen({
 
             <View style={styles.riskBox}>
               <View style={styles.riskHeader}>
-                <Ionicons name="warning" size={16} color={Theme.colors.error} />
+                <Ionicons name="warning" size={16} color={theme.colors.error} />
                 <Text style={styles.riskTitle}>Risks & Important Cautions</Text>
               </View>
               <Text style={styles.riskBody}>
@@ -869,7 +871,7 @@ export default function AttendanceScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Theme: AppTheme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Theme.colors.background },
   listContent: { padding: Theme.spacing.padding, paddingTop: 10, paddingBottom: 40 },
 
@@ -878,7 +880,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
     paddingVertical: 8, paddingHorizontal: Theme.spacing.padding,
   },
-  bannerText: { color: Theme.colors.textPrimary, fontSize: 12, fontWeight: 'bold', marginLeft: 8 },
+  bannerText: { color: Theme.colors.onPrimary, fontSize: 12, fontWeight: 'bold', marginLeft: 8 },
   campusBanner: {
     backgroundColor: Theme.colors.warningSoftBg,
     borderBottomWidth: 1,
@@ -958,9 +960,9 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
     shadowRadius: 8,
-    elevation: 4,
+    elevation: Theme.isDark ? 4 : 2,
   },
   warningCard: { borderColor: Theme.colors.error, borderWidth: 1.5 },
   simulatedCard: { borderColor: withAlpha(Theme.colors.primary, 0.55), borderWidth: 1.5 },
@@ -1013,7 +1015,7 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: withAlpha(Theme.colors.black, 0.2),
+    backgroundColor: Theme.isDark ? withAlpha(Theme.colors.black, 0.2) : Theme.colors.canvas,
     borderRadius: Theme.radii.widget,
     padding: 12,
     marginBottom: 12,
@@ -1096,7 +1098,7 @@ const styles = StyleSheet.create({
   },
   stepperBox: {
     flex: 1,
-    backgroundColor: withAlpha(Theme.colors.black, 0.22),
+    backgroundColor: Theme.isDark ? withAlpha(Theme.colors.black, 0.22) : Theme.colors.canvas,
     borderRadius: Theme.radii.widget,
     paddingVertical: 11,
     paddingHorizontal: 10,
@@ -1268,7 +1270,7 @@ const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: Theme.colors.primary, borderColor: Theme.colors.primary },
   chipText: { fontSize: 12, color: Theme.colors.textSecondary, fontWeight: '600' },
-  chipTextActive: { color: Theme.colors.textPrimary },
+  chipTextActive: { color: Theme.colors.onPrimary },
 
   // Records List
   recordsListContainer: { paddingHorizontal: 16, paddingBottom: 20 },
@@ -1375,7 +1377,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   infoCloseBtnText: {
-    color: Theme.colors.textPrimary,
+    color: Theme.colors.onPrimary,
     fontSize: 13,
     fontWeight: '700',
   },
