@@ -165,10 +165,11 @@ export const Theme = {
     xl: 14,     // Action buttons, banner rows, icon tiles
     icon: 18,   // Circular header/action icon buttons
     widget: 20, // Small widgets/cards
-    cardLg: 24, // Large cards (course cards, modals)
-    card: 28,   // Main cards and bottom sheets
-    avatar: 40, // Large hero icon circles and avatars
-    pill: 9999, // Fully rounded buttons, tags, and capsules
+    cardLg: 20, // Large cards (course cards, modals)
+    card: 20,   // Main cards and bottom sheets
+    avatar: 50, // Separate circular avatars and hero icon badges (kept round up to 100x100)
+    pill: 9999, // Separate fully rounded buttons, tags, and nav capsules
+    idCard: 32, // Separate physical CR-80 ID card corner radius (1000-unit SVG viewBox)
   },
 
   spacing: {

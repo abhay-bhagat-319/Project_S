@@ -464,7 +464,7 @@ export default function StudentIdCardModal({
     outputRange: [0.96, 1],
     extrapolate: 'clamp',
   });
-  const cardCornerRadius = Math.round((previewSize.width * 32) / 1000);
+  const cardCornerRadius = Math.round((previewSize.width * Theme.radii.idCard) / 1000);
 
   return (
     <Modal

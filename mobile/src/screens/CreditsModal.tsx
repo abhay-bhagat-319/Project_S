@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   creatorAvatar: {
     width: 50,
     height: 50,
-    borderRadius: Theme.radii.cardLg,
+    borderRadius: Theme.radii.avatar,
     borderWidth: 2,
     borderColor: Theme.colors.primary,
   },

@@ -83,7 +83,7 @@ interface StudentIdCardSvgProps {
   idPrefix?: string;
 }
 
-const CARD_RX = 32;
+const CARD_RX = Theme.radii.idCard;
 
 const CardFrontLayer = ({
   profile,
