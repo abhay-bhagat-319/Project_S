@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, TouchableOpacity, ActivityIndicator, Linking } 
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { ScraperService } from '../services/ScraperService';
 import { ReportsService } from '../services/ReportsService';
 import { SessionLifecycleManager } from '../services/SessionLifecycleManager';
@@ -437,7 +437,7 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
         {isCampusError && (
           <View style={[styles.fallbackContainer, StyleSheet.absoluteFill, { backgroundColor: Theme.colors.background }]}>
             <View style={styles.fallbackShieldIcon}>
-              <Ionicons name="cloud-offline-outline" size={44} color="#f59e0b" />
+              <Ionicons name="cloud-offline-outline" size={44} color={Theme.colors.warning} />
             </View>
             <Text style={styles.fallbackTitle}>Unable to Reach Shiksha</Text>
             <Text style={styles.fallbackSubtitle}>
@@ -452,10 +452,10 @@ const PortalWebviewScreen = forwardRef<PortalWebviewHandle, PortalWebviewScreenP
                 activeOpacity={0.7}
               >
                 {isRetrying ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
+                  <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
                 ) : (
                   <>
-                    <Ionicons name="refresh" size={18} color="#ffffff" style={{ marginRight: 8 }} />
+                    <Ionicons name="refresh" size={18} color={Theme.colors.textPrimary} style={{ marginRight: 8 }} />
                     <Text style={styles.primaryActionBtnText}>Retry Connection</Text>
                   </>
                 )}
@@ -488,8 +488,8 @@ const styles = StyleSheet.create({
   navBtn: {
     width: 34,
     height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: Theme.radii.icon,
+    backgroundColor: Theme.colors.border,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 6,
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    backgroundColor: withAlpha(Theme.colors.black, 0.3),
     borderRadius: Theme.radii.pill,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -515,10 +515,10 @@ const styles = StyleSheet.create({
   },
   progressBarTrack: {
     height: 2.5,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.05),
     width: '100%',
     marginTop: 6,
-    borderRadius: 1.5,
+    borderRadius: Theme.radii.xs,
     overflow: 'hidden',
   },
   progressBarFill: {
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
   },
   webview: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: Theme.colors.surfaceLight,
   },
   fallbackContainer: {
     flex: 1,
@@ -543,10 +543,10 @@ const styles = StyleSheet.create({
   fallbackShieldIcon: {
     width: 80,
     height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+    borderRadius: Theme.radii.avatar,
+    backgroundColor: withAlpha(Theme.colors.warning, 0.12),
     borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.3)',
+    borderColor: withAlpha(Theme.colors.warning, 0.3),
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,
@@ -574,13 +574,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0284c7',
+    backgroundColor: Theme.colors.infoFill,
     height: 48,
     borderRadius: Theme.radii.pill,
     marginBottom: 12,
   },
   primaryActionBtnText: {
-    color: '#ffffff',
+    color: Theme.colors.textPrimary,
     fontSize: 15,
     fontWeight: 'bold',
   },

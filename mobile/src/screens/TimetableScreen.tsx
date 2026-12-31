@@ -20,7 +20,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import type Svg from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import TimetableExportSvg, {
   computeExportLayout,
   ExportOrientation,
@@ -315,7 +315,7 @@ export default function TimetableScreen({
     setFormColor(
       prefill?.color ||
         (type === 'break'
-          ? '#FBBF24'
+          ? Theme.colors.warning
           : DEFAULT_TIMETABLE_PALETTE[
               allEntries.length % DEFAULT_TIMETABLE_PALETTE.length
             ])
@@ -726,7 +726,7 @@ export default function TimetableScreen({
                     ? { backgroundColor: isSelected ? Theme.colors.textDark : Theme.colors.primary }
                     : hasClasses
                     ? {
-                        backgroundColor: isSelected ? 'rgba(18,19,24,0.35)' : 'rgba(255,255,255,0.22)',
+                        backgroundColor: isSelected ? withAlpha(Theme.colors.textDark, 0.35) : Theme.colors.borderGlass,
                       }
                     : { backgroundColor: 'transparent' },
                 ]}
@@ -898,7 +898,7 @@ export default function TimetableScreen({
                         {
                           borderColor:
                             entry.type === 'break'
-                              ? 'rgba(251, 191, 36, 0.5)'
+                              ? withAlpha(Theme.colors.warning, 0.5)
                               : accent,
                         },
                       ]}
@@ -931,7 +931,7 @@ export default function TimetableScreen({
                         <Ionicons
                           name="restaurant-outline"
                           size={15}
-                          color={'#FBBF24'}
+                          color={Theme.colors.warning}
                           style={{ marginRight: 8 }}
                         />
                         <Text style={styles.breakTitle} numberOfLines={1} ellipsizeMode="tail">
@@ -992,11 +992,11 @@ export default function TimetableScreen({
                                 styles.attPill,
                                 {
                                   backgroundColor: att.isAbove
-                                    ? 'rgba(76, 217, 100, 0.14)'
-                                    : 'rgba(255, 94, 94, 0.16)',
+                                    ? withAlpha(Theme.colors.success, 0.14)
+                                    : withAlpha(Theme.colors.error, 0.16),
                                   borderColor: att.isAbove
-                                    ? 'rgba(76, 217, 100, 0.32)'
-                                    : 'rgba(255, 94, 94, 0.35)',
+                                    ? withAlpha(Theme.colors.success, 0.32)
+                                    : Theme.colors.errorBorder,
                                 },
                               ]}
                             >
@@ -1005,8 +1005,8 @@ export default function TimetableScreen({
                                   styles.attPillText,
                                   {
                                     color: att.isAbove
-                                      ? Theme.colors.successGreen
-                                      : Theme.colors.dangerRed,
+                                      ? Theme.colors.success
+                                      : Theme.colors.error,
                                   },
                                 ]}
                               >
@@ -1146,7 +1146,7 @@ export default function TimetableScreen({
                         if (t.key === 'break') {
                           setFormCode('LUNCH');
                           if (!formTitle || formTitle === '') setFormTitle('Lunch Break');
-                          setFormColor('#FBBF24');
+                          setFormColor(Theme.colors.warning);
                         } else if (formCode === 'LUNCH') {
                           setFormCode('');
                           if (formTitle === 'Lunch Break') setFormTitle('');
@@ -1558,8 +1558,8 @@ const styles = StyleSheet.create({
   backButton: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderRadius: Theme.radii.icon,
+    backgroundColor: Theme.colors.surfaceGlass,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1599,7 +1599,7 @@ const styles = StyleSheet.create({
   circleActionBtn: {
     width: 38,
     height: 38,
-    borderRadius: 19,
+    borderRadius: Theme.radii.icon,
     backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1639,7 +1639,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: 10,
-    borderRadius: 16,
+    borderRadius: Theme.radii.xl,
     backgroundColor: Theme.colors.surface,
     borderWidth: 1,
     borderColor: Theme.colors.border,
@@ -1660,7 +1660,7 @@ const styles = StyleSheet.create({
   dayDot: {
     width: 5,
     height: 5,
-    borderRadius: 2.5,
+    borderRadius: Theme.radii.xs,
     marginTop: 5,
   },
   daySubheader: {
@@ -1689,9 +1689,9 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   unslottedBanner: {
-    backgroundColor: 'rgba(139, 120, 255, 0.1)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.1),
     borderWidth: 1,
-    borderColor: 'rgba(139, 120, 255, 0.28)',
+    borderColor: withAlpha(Theme.colors.primary, 0.28),
     borderRadius: Theme.radii.widget,
     padding: 12,
     marginHorizontal: Theme.spacing.padding,
@@ -1714,7 +1714,7 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: Theme.colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(139, 120, 255, 0.4)',
+    borderColor: withAlpha(Theme.colors.primary, 0.4),
     borderRadius: Theme.radii.pill,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -1752,18 +1752,18 @@ const styles = StyleSheet.create({
   axisLineTop: {
     width: 2,
     height: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: Theme.colors.surfaceGlassStrong,
   },
   axisLineBottom: {
     width: 2,
     flex: 1,
     minHeight: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: Theme.colors.surfaceGlassStrong,
   },
   nodeCompleted: {
     width: 18,
     height: 18,
-    borderRadius: 9,
+    borderRadius: Theme.radii.md,
     borderWidth: 1.5,
     justifyContent: 'center',
     alignItems: 'center',
@@ -1771,23 +1771,23 @@ const styles = StyleSheet.create({
   nodeOngoingOuter: {
     width: 18,
     height: 18,
-    borderRadius: 9,
+    borderRadius: Theme.radii.md,
     borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(139, 120, 255, 0.15)',
+    backgroundColor: Theme.colors.primarySoft,
   },
   nodeOngoingInner: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: Theme.radii.xs,
   },
   nodeUpcoming: {
     width: 12,
     height: 12,
-    borderRadius: 6,
+    borderRadius: Theme.radii.sm,
     borderWidth: 2,
-    backgroundColor: '#151518',
+    backgroundColor: Theme.colors.canvas,
     marginVertical: 3,
   },
   cardCol: {
@@ -1804,7 +1804,7 @@ const styles = StyleSheet.create({
   nowLineBar: {
     flex: 1,
     height: 2,
-    borderRadius: 1,
+    borderRadius: Theme.radii.xs,
   },
   nowLabel: {
     fontSize: 10,
@@ -1837,7 +1837,7 @@ const styles = StyleSheet.create({
   codeBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: Theme.radii.sm,
   },
   codeBadgeText: {
     fontSize: 11,
@@ -1900,10 +1900,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(251, 191, 36, 0.08)',
+    backgroundColor: withAlpha(Theme.colors.warning, 0.08),
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.22)',
-    borderRadius: 14,
+    borderColor: withAlpha(Theme.colors.warning, 0.22),
+    borderRadius: Theme.radii.xl,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
@@ -1921,12 +1921,12 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: '#FDE68A',
+    color: Theme.colors.warningSoft,
   },
   breakTimeText: {
     flexShrink: 0,
     fontSize: 11,
-    color: 'rgba(253, 230, 138, 0.75)',
+    color: withAlpha(Theme.colors.warningSoft, 0.75),
     fontWeight: '600',
   },
   editIconActions: {
@@ -1943,7 +1943,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Theme.colors.border,
     marginTop: 8,
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0,
     shadowRadius: 0,
@@ -1986,12 +1986,12 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: Theme.colors.overlay,
   },
   modalContainer: {
     backgroundColor: Theme.colors.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: Theme.radii.card,
+    borderTopRightRadius: Theme.radii.card,
     paddingHorizontal: Theme.spacing.padding,
     paddingTop: 10,
     borderTopWidth: 1,
@@ -2002,7 +2002,7 @@ const styles = StyleSheet.create({
   sheetHandle: {
     width: 44,
     height: 5,
-    borderRadius: 3,
+    borderRadius: Theme.radii.xs,
     backgroundColor: Theme.colors.border,
     alignSelf: 'center',
     marginBottom: 12,
@@ -2021,8 +2021,8 @@ const styles = StyleSheet.create({
   modalCloseBtn: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: Theme.radii.xl,
+    backgroundColor: Theme.colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -2035,13 +2035,13 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: Theme.colors.surfaceGlass,
     borderWidth: 1,
     borderColor: Theme.colors.border,
     alignItems: 'center',
   },
   typeChipActive: {
-    backgroundColor: 'rgba(139, 120, 255, 0.22)',
+    backgroundColor: Theme.colors.primaryMuted,
     borderColor: Theme.colors.primary,
   },
   typeChipText: {
@@ -2063,12 +2063,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: Theme.colors.surfaceGlass,
     borderWidth: 1,
     borderColor: Theme.colors.border,
   },
   quickCourseChipActive: {
-    backgroundColor: 'rgba(139, 120, 255, 0.22)',
+    backgroundColor: Theme.colors.primaryMuted,
     borderColor: Theme.colors.primary,
   },
   quickCourseChipText: {
@@ -2082,10 +2082,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   textInput: {
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: Theme.colors.scrimSoft,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    borderRadius: 12,
+    borderRadius: Theme.radii.lg,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -2099,9 +2099,9 @@ const styles = StyleSheet.create({
   modalDayChip: {
     flex: 1,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: Theme.radii.md,
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: Theme.colors.surfaceGlass,
     borderWidth: 1,
     borderColor: Theme.colors.border,
   },
@@ -2130,17 +2130,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: Theme.colors.scrimSoft,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    borderRadius: 12,
+    borderRadius: Theme.radii.lg,
     padding: 4,
   },
   stepperBtn: {
     paddingHorizontal: 8,
     paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: Theme.radii.md,
+    backgroundColor: Theme.colors.border,
   },
   stepperBtnText: {
     fontSize: 11,
@@ -2156,12 +2156,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: Theme.colors.surfaceGlass,
     borderWidth: 1,
     borderColor: Theme.colors.border,
   },
   presetChipActive: {
-    backgroundColor: 'rgba(139, 120, 255, 0.22)',
+    backgroundColor: Theme.colors.primaryMuted,
     borderColor: Theme.colors.primary,
   },
   presetChipText: {
@@ -2181,11 +2181,11 @@ const styles = StyleSheet.create({
   swatch: {
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: Theme.radii.xl,
   },
   swatchActive: {
     borderWidth: 2.5,
-    borderColor: '#FFFFFF',
+    borderColor: Theme.colors.textPrimary,
   },
   modalFooter: {
     flexDirection: 'row',
@@ -2196,9 +2196,9 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255, 94, 94, 0.14)',
+    backgroundColor: withAlpha(Theme.colors.error, 0.14),
     borderWidth: 1,
-    borderColor: 'rgba(255, 94, 94, 0.35)',
+    borderColor: Theme.colors.errorBorder,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -2213,7 +2213,7 @@ const styles = StyleSheet.create({
   modalSaveBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
   },
   exportModalOverlay: {
     flex: 1,
@@ -2224,7 +2224,7 @@ const styles = StyleSheet.create({
   exportCard: {
     width: '100%',
     backgroundColor: Theme.colors.surface,
-    borderRadius: 24,
+    borderRadius: Theme.radii.cardLg,
     padding: 16,
     borderWidth: 1,
     borderColor: Theme.colors.border,
@@ -2247,7 +2247,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 8,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: Theme.colors.surfaceGlass,
     borderWidth: 1,
     borderColor: Theme.colors.border,
   },
@@ -2265,11 +2265,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   exportPreviewFrame: {
-    borderRadius: 14,
+    borderRadius: Theme.radii.xl,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    backgroundColor: '#121215',
+    borderColor: Theme.colors.surfaceGlassStrong,
+    backgroundColor: Theme.colors.canvas,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
@@ -2282,7 +2282,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: Theme.colors.border,
     borderWidth: 1,
     borderColor: Theme.colors.border,
     flexDirection: 'row',

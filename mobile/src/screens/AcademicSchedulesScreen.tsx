@@ -14,7 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import {
   AcademicDocsService,
   AcademicDoc,
@@ -406,7 +406,7 @@ export default function AcademicSchedulesScreen({ onBack }: AcademicSchedulesScr
               javaScriptEnabled={true}
               domStorageEnabled={true}
               scalesPageToFit={true}
-              style={{ flex: 1, backgroundColor: '#ffffff' }}
+              style={{ flex: 1, backgroundColor: Theme.colors.surfaceLight }}
             />
           )}
         </View>
@@ -434,13 +434,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: Theme.colors.borderSubtle,
   },
   backButton: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: Theme.radii.icon,
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.05),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -453,8 +453,8 @@ const styles = StyleSheet.create({
   refreshHeaderBtn: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: Theme.radii.icon,
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.05),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: Theme.radii.pill,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: Theme.colors.borderSubtle,
   },
   tabChipActive: {
     backgroundColor: Theme.colors.lavender,
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     borderRadius: Theme.radii.widget,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -552,16 +552,16 @@ const styles = StyleSheet.create({
   cachedBadge: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(208, 240, 228, 0.12)',
+    borderRadius: Theme.radii.xl,
+    backgroundColor: Theme.colors.mintSoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
   openArrow: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: Theme.radii.xl,
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.05),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -590,9 +590,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(139, 120, 255, 0.16)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.16),
     borderWidth: 1,
-    borderColor: 'rgba(139, 120, 255, 0.4)',
+    borderColor: withAlpha(Theme.colors.primary, 0.4),
   },
   findClassesInlineText: {
     fontSize: 12,
@@ -606,9 +606,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(96, 204, 119, 0.14)',
+    backgroundColor: withAlpha(Theme.colors.mint, 0.14),
     borderWidth: 1,
-    borderColor: 'rgba(96, 204, 119, 0.35)',
+    borderColor: withAlpha(Theme.colors.mint, 0.35),
   },
   freeRoomsInlineText: {
     fontSize: 12,

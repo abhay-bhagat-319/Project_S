@@ -12,6 +12,7 @@ import Svg, {
   Stop,
   Text as SvgText,
 } from 'react-native-svg';
+import { Theme } from '../Theme';
 import { IISERB_CREST_DATA_URI } from '../assets/iiserbCrest';
 import { ProfileData, StudentIdCardPrefs } from '../services/CacheService';
 import { encodeCode128 } from '../utils/Code128';
@@ -37,12 +38,13 @@ export {
   resolveIdProgramLabel,
 };
 
-const GREEN_STRIPE = '#0E8A44';
-const HEADER_BLUE = '#163D73';
-const HEADER_RED = '#9E241B';
-const WORDMARK_BLUE = '#1C54A8';
-const BODY_DARK = '#1F2937';
-const MUTED_TEXT = '#6B7280';
+const ID_CARD_COLORS = Theme.palettes.idCard;
+const GREEN_STRIPE = ID_CARD_COLORS.greenStripe;
+const HEADER_BLUE = ID_CARD_COLORS.headerBlue;
+const HEADER_RED = ID_CARD_COLORS.headerRed;
+const WORDMARK_BLUE = ID_CARD_COLORS.wordmarkBlue;
+const BODY_DARK = ID_CARD_COLORS.bodyDark;
+const MUTED_TEXT = ID_CARD_COLORS.mutedText;
 
 const HEADER_X1 = 232;
 const HEADER_X2 = 968;
@@ -262,7 +264,7 @@ const CardFrontLayer = ({
           y1={164}
           x2={HEADER_X2}
           y2={164}
-          stroke="#9CA3AF"
+          stroke={ID_CARD_COLORS.neutral}
           strokeWidth={1.6}
         />
 
@@ -278,11 +280,11 @@ const CardFrontLayer = ({
           />
         ) : (
           <G>
-            <Rect x={102} y={244} width={206} height={248} fill="#E5E7EB" />
-            <Rect x={172} y={292} width={66} height={66} rx={33} fill="#9CA3AF" />
+            <Rect x={102} y={244} width={206} height={248} fill={ID_CARD_COLORS.placeholder} />
+            <Rect x={172} y={292} width={66} height={66} rx={33} fill={ID_CARD_COLORS.neutral} />
             <Path
               d="M142 454 C142 400, 268 400, 268 454 Z"
-              fill="#9CA3AF"
+              fill={ID_CARD_COLORS.neutral}
             />
           </G>
         )}
@@ -298,7 +300,7 @@ const CardFrontLayer = ({
         <SvgText
           x={542}
           y={282}
-          fill="#111827"
+          fill={ID_CARD_COLORS.heading}
           fontFamily={CARD_FONT}
           fontSize={nameFontSize}
           fontWeight="400"
@@ -316,7 +318,7 @@ const CardFrontLayer = ({
         <SvgText
           x={542}
           y={346}
-          fill="#111827"
+          fill={ID_CARD_COLORS.heading}
           fontFamily={CARD_FONT}
           fontSize={progFontSize}
           fontWeight="400"
@@ -349,7 +351,7 @@ const CardFrontLayer = ({
             y1={414}
             x2={804}
             y2={414}
-            stroke="#CBD5E1"
+            stroke={ID_CARD_COLORS.border}
             strokeWidth={1.5}
             strokeDasharray="6 4"
           />
@@ -365,7 +367,7 @@ const CardFrontLayer = ({
         <SvgText
           x={542}
           y={474}
-          fill={profile.dob ? '#111827' : MUTED_TEXT}
+          fill={profile.dob ? ID_CARD_COLORS.heading : MUTED_TEXT}
           fontFamily={CARD_FONT}
           fontSize={profile.dob ? 30 : 24}
           fontStyle={profile.dob ? 'normal' : 'italic'}
@@ -382,7 +384,7 @@ const CardFrontLayer = ({
                 key={`sig-${idx}`}
                 d={d}
                 fill="none"
-                stroke="#1E3A8A"
+                stroke={ID_CARD_COLORS.inkBlue}
                 strokeWidth={3.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -406,7 +408,7 @@ const CardFrontLayer = ({
         <SvgText
           x={768}
           y={566}
-          fill="#9CA3AF"
+          fill={ID_CARD_COLORS.neutral}
           fontFamily={CARD_FONT}
           fontSize={16}
           fontStyle="italic"
@@ -435,7 +437,7 @@ const CardFrontLayer = ({
         height={ID_CARD_H - 1.5}
         rx={CARD_RX}
         fill="none"
-        stroke="#CBD5E1"
+        stroke={ID_CARD_COLORS.border}
         strokeWidth={1.5}
       />
     </G>
@@ -493,7 +495,7 @@ const CardBackLayer = ({
         <SvgText
           x={76}
           y={186}
-          fill={profile.emergencyContact ? '#111827' : MUTED_TEXT}
+          fill={profile.emergencyContact ? ID_CARD_COLORS.heading : MUTED_TEXT}
           fontFamily={CARD_FONT}
           fontSize={profile.emergencyContact ? 27 : 22}
           fontStyle={profile.emergencyContact ? 'normal' : 'italic'}
@@ -544,7 +546,7 @@ const CardBackLayer = ({
           y={barcodeBoxY - 6}
           width={barcodeBoxW}
           height={barcodeBoxH + 12}
-          fill="#FFFFFF"
+          fill={ID_CARD_COLORS.white}
           rx={4}
         />
         {encoded.bars.map((bar, idx) => (
@@ -554,15 +556,15 @@ const CardBackLayer = ({
             y={barcodeBoxY}
             width={bar.width * moduleW}
             height={barcodeBoxH}
-            fill="#111827"
+            fill={ID_CARD_COLORS.heading}
           />
         ))}
 
         {/* Bottom Return Address (lowered and spanning full card width) */}
-        <SvgText x={76} y={468} fill="#374151" fontFamily={CARD_FONT} fontSize={23} fontWeight="400">
+        <SvgText x={76} y={468} fill={ID_CARD_COLORS.addressLead} fontFamily={CARD_FONT} fontSize={23} fontWeight="400">
           If found, please return to:
         </SvgText>
-        <SvgText x={76} y={524} fill="#111827" fontFamily={CARD_FONT} fontSize={24} fontWeight="400">
+        <SvgText x={76} y={524} fill={ID_CARD_COLORS.heading} fontFamily={CARD_FONT} fontSize={24} fontWeight="400">
           Office, Academic Affairs
         </SvgText>
         <SvgText x={76} y={562} fill={BODY_DARK} fontFamily={CARD_FONT} fontSize={24} fontWeight="400">
@@ -590,7 +592,7 @@ const CardBackLayer = ({
         height={ID_CARD_H - 1.5}
         rx={CARD_RX}
         fill="none"
-        stroke="#CBD5E1"
+        stroke={ID_CARD_COLORS.border}
         strokeWidth={1.5}
       />
     </G>
@@ -616,9 +618,9 @@ const StudentIdCardSvg = forwardRef<Svg, StudentIdCardSvgProps>(
             x2="1"
             y2="1"
           >
-            <Stop offset="0%" stopColor="#FFFFFF" />
-            <Stop offset="55%" stopColor="#F8FAFC" />
-            <Stop offset="100%" stopColor="#EDF1F5" />
+            <Stop offset="0%" stopColor={ID_CARD_COLORS.white} />
+            <Stop offset="55%" stopColor={ID_CARD_COLORS.bgMid} />
+            <Stop offset="100%" stopColor={ID_CARD_COLORS.bgEnd} />
           </SvgLinearGradient>
 
           <ClipPath id={`${idPrefix}_front_clip`}>

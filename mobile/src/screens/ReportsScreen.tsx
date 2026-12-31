@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { ReportsService } from '../services/ReportsService';
 import { ReportItem } from '../services/CacheService';
 
@@ -255,13 +255,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: Theme.colors.borderSubtle,
   },
   headerButton: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: Theme.radii.icon,
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.05),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     borderRadius: Theme.radii.widget,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -332,16 +332,16 @@ const styles = StyleSheet.create({
   cachedBadge: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(208, 240, 228, 0.12)',
+    borderRadius: Theme.radii.xl,
+    backgroundColor: Theme.colors.mintSoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
   openArrow: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderRadius: Theme.radii.xl,
+    backgroundColor: Theme.colors.surfaceGlassSubtle,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -365,8 +365,8 @@ const styles = StyleSheet.create({
   emptyIconCircle: {
     width: 80,
     height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderRadius: Theme.radii.avatar,
+    backgroundColor: Theme.colors.surfaceGlassSubtle,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   emptyRefreshBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
   },
   offlineBanner: {
     backgroundColor: Theme.colors.error,
@@ -407,15 +407,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: Theme.spacing.padding,
   },
   bannerText: {
-    color: '#ffffff',
+    color: Theme.colors.textPrimary,
     fontSize: 12,
     fontWeight: 'bold',
     marginLeft: 8,
   },
   campusBanner: {
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: Theme.colors.warningSoftBg,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(245, 158, 11, 0.3)',
+    borderBottomColor: Theme.colors.warningBorder,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Theme.spacing.padding,
   },
   campusBannerText: {
-    color: '#f59e0b',
+    color: Theme.colors.warning,
     fontSize: 11,
     fontWeight: '600',
     marginLeft: 6,

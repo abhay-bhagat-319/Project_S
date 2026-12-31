@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Theme } from '../Theme';
 import { AttendanceBufferMode } from '../utils/AttendanceCalc';
 
 const parseAttendanceBufferMode = (
@@ -92,16 +93,7 @@ export interface TimetableData {
   hasCustomEdits: boolean;
 }
 
-export const DEFAULT_TIMETABLE_PALETTE = [
-  '#8B78FF',
-  '#60CC77',
-  '#F99FC6',
-  '#38BDF8',
-  '#FBBF24',
-  '#FB7185',
-  '#A78BFA',
-  '#34D399',
-];
+export const DEFAULT_TIMETABLE_PALETTE: string[] = [...Theme.palettes.timetable];
 
 export function buildDefaultLunchEntries(): TimetableEntry[] {
   return [0, 1, 2, 3, 4].map((dayIndex) => ({
@@ -112,7 +104,7 @@ export function buildDefaultLunchEntries(): TimetableEntry[] {
     courseCode: 'LUNCH',
     courseTitle: 'Lunch Break',
     type: 'break',
-    color: '#FBBF24',
+    color: Theme.colors.warning,
     source: 'default',
   }));
 }

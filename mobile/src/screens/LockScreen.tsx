@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   iconCircle: {
     width: 100,
     height: 100,
-    borderRadius: 50,
+    borderRadius: Theme.radii.avatar,
     backgroundColor: Theme.colors.surface,
     justifyContent: 'center',
     alignItems: 'center',

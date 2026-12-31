@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { AppConfig } from '../constants/Config';
 import { MortarboardLogo } from '../components/MortarboardLogo';
 import { LifetimePingService } from '../services/LifetimePingService';
@@ -147,7 +147,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
 
             <View style={styles.bulletRow}>
               <View style={styles.bulletIconWrap}>
-                <Ionicons name="heart" size={16} color="#ec4899" />
+                <Ionicons name="heart" size={16} color={Theme.colors.heart} />
               </View>
               <Text style={styles.bulletText}>
                 <Text style={styles.emphasis}>How to take it further:</Text>{' '}
@@ -222,7 +222,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
           accessibilityState={{ checked }}
         >
           <View style={[styles.checkboxBox, checked && styles.checkboxBoxChecked]}>
-            {checked && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
+            {checked && <Ionicons name="checkmark" size={16} color={Theme.colors.textPrimary} />}
           </View>
           <Text style={styles.checkboxText}>
             I understand that tapping &ldquo;OK, I understand&rdquo; sends one anonymized ping solely
@@ -247,7 +247,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
           accessibilityState={{ disabled: !checked || submitting }}
         >
           {submitting ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
           ) : (
             <>
               <Text
@@ -261,7 +261,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
               <Ionicons
                 name="arrow-forward"
                 size={18}
-                color={checked ? '#FFFFFF' : Theme.colors.textSecondary}
+                color={checked ? Theme.colors.textPrimary : Theme.colors.textSecondary}
                 style={{ marginLeft: 8 }}
               />
             </>
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   logoBadge: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: Theme.radii.avatar,
     backgroundColor: Theme.colors.surface,
     borderWidth: 1,
     borderColor: Theme.colors.border,
@@ -305,9 +305,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(139, 120, 255, 0.14)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.14),
     borderWidth: 1,
-    borderColor: 'rgba(139, 120, 255, 0.3)',
+    borderColor: withAlpha(Theme.colors.primary, 0.3),
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: Theme.radii.pill,
@@ -363,8 +363,8 @@ const styles = StyleSheet.create({
   bulletIconWrap: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: Theme.radii.xl,
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.05),
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 1,
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   inspectBox: {
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.03),
     borderRadius: Theme.radii.widget,
     borderWidth: 1,
     borderColor: Theme.colors.border,
@@ -413,9 +413,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(139, 120, 255, 0.14)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.14),
     borderWidth: 1,
-    borderColor: 'rgba(139, 120, 255, 0.28)',
+    borderColor: withAlpha(Theme.colors.primary, 0.28),
   },
   inspectChipText: {
     fontSize: 12,
@@ -434,13 +434,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   checkboxCardChecked: {
-    borderColor: 'rgba(139, 120, 255, 0.55)',
-    backgroundColor: 'rgba(139, 120, 255, 0.08)',
+    borderColor: withAlpha(Theme.colors.primary, 0.55),
+    backgroundColor: withAlpha(Theme.colors.primary, 0.08),
   },
   checkboxBox: {
     width: 22,
     height: 22,
-    borderRadius: 6,
+    borderRadius: Theme.radii.sm,
     borderWidth: 1.5,
     borderColor: Theme.colors.textSecondary,
     justifyContent: 'center',
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
   },
   confirmBtnText: {
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     fontSize: 16,
     fontWeight: 'bold',
   },

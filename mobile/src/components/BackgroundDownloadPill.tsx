@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { UpdateService } from '../services/UpdateService';
 
 interface BackgroundDownloadPillProps {
@@ -112,9 +112,9 @@ export default React.memo(function BackgroundDownloadPill({
       >
         <View style={styles.iconWrapper}>
           {isComplete ? (
-            <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
+            <Ionicons name="checkmark-circle" size={18} color={Theme.colors.textPrimary} />
           ) : (
-            <ActivityIndicator size="small" color="#ffffff" />
+            <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
           )}
         </View>
 
@@ -141,7 +141,7 @@ export default React.memo(function BackgroundDownloadPill({
             onPress={handleDismiss}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="close" size={16} color="rgba(255, 255, 255, 0.7)" />
+            <Ionicons name="close" size={16} color={withAlpha(Theme.colors.textPrimary, 0.7)} />
           </TouchableOpacity>
         )}
       </TouchableOpacity>
@@ -164,8 +164,8 @@ const styles = StyleSheet.create({
     maxWidth: 380,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 16,
-    shadowColor: '#000',
+    borderRadius: Theme.radii.xl,
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
     shadowRadius: 10,
@@ -173,18 +173,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   downloadingContainer: {
-    backgroundColor: '#312e81',
+    backgroundColor: Theme.colors.primaryDeep,
     borderColor: Theme.colors.primary,
   },
   completeContainer: {
-    backgroundColor: '#15803d',
-    borderColor: '#22c55e',
+    backgroundColor: Theme.colors.successDeep,
+    borderColor: Theme.colors.success,
   },
   iconWrapper: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderRadius: Theme.radii.xl,
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.2),
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
@@ -193,24 +193,24 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   titleText: {
-    color: '#ffffff',
+    color: Theme.colors.textPrimary,
     fontSize: 13,
     fontWeight: '700',
   },
   subtitleText: {
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: withAlpha(Theme.colors.textPrimary, 0.8),
     fontSize: 11,
     marginTop: 1,
   },
   percentBadge: {
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: Theme.colors.scrimSoft,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 10,
+    borderRadius: Theme.radii.md,
     marginLeft: 8,
   },
   percentText: {
-    color: '#ffffff',
+    color: Theme.colors.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },

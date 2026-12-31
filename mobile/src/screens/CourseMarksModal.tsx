@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { ChartBar, X, ArrowsClockwise, WifiSlash, ClipboardText } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { CacheService, CourseMarksData } from '../services/CacheService';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -231,7 +231,7 @@ export default function CourseMarksModal({
 
                 {offlineError && (
                   <View style={styles.offlineBanner}>
-                    <WifiSlash size={14} color="#fbbf24" style={{ marginRight: 6 }} />
+                    <WifiSlash size={14} color={Theme.colors.warning} style={{ marginRight: 6 }} />
                     <Text style={styles.offlineBannerText}>
                       Offline — showing cached marks
                     </Text>
@@ -261,7 +261,7 @@ export default function CourseMarksModal({
             </ScrollView>
           ) : offlineError ? (
             <View style={styles.placeholderCard}>
-              <WifiSlash weight="duotone" size={40} color="#fbbf24" />
+              <WifiSlash weight="duotone" size={40} color={Theme.colors.warning} />
               <Text style={styles.placeholderTitle}>Campus Network Required</Text>
               <Text style={styles.placeholderSubtitle}>{offlineError}</Text>
             </View>
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: Theme.colors.overlay,
   },
   modalDismiss: {
     flex: 1,
@@ -317,10 +317,10 @@ const styles = StyleSheet.create({
     width: '100%',
     maxHeight: '85%',
     backgroundColor: Theme.colors.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
+    borderTopLeftRadius: Theme.radii.card,
+    borderTopRightRadius: Theme.radii.card,
+    borderBottomLeftRadius: Theme.radii.none,
+    borderBottomRightRadius: Theme.radii.none,
     paddingHorizontal: Theme.spacing.padding,
     paddingTop: 10,
     borderTopWidth: 1,
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   sheetHandle: {
     width: 44,
     height: 5,
-    borderRadius: 3,
+    borderRadius: Theme.radii.xs,
     backgroundColor: Theme.colors.border,
     alignSelf: 'center',
     marginBottom: 14,
@@ -350,8 +350,8 @@ const styles = StyleSheet.create({
   iconBadge: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(139, 120, 255, 0.15)',
+    borderRadius: Theme.radii.icon,
+    backgroundColor: Theme.colors.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -368,8 +368,8 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: Theme.radii.xl,
+    backgroundColor: Theme.colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -415,17 +415,17 @@ const styles = StyleSheet.create({
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(251, 191, 36, 0.12)',
+    backgroundColor: withAlpha(Theme.colors.warning, 0.12),
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.3)',
-    borderRadius: 8,
+    borderColor: withAlpha(Theme.colors.warning, 0.3),
+    borderRadius: Theme.radii.md,
     paddingHorizontal: 10,
     paddingVertical: 6,
     marginBottom: 8,
   },
   offlineBannerText: {
     fontSize: 12,
-    color: '#fbbf24',
+    color: Theme.colors.warning,
     fontWeight: '600',
   },
   componentRow: {
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
   },
   componentRowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: Theme.colors.borderSubtle,
   },
   componentLeft: {
     flex: 1,
@@ -462,10 +462,10 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   scorePill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: Theme.colors.border,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: Theme.radii.xs,
   },
   scorePillText: {
     fontSize: 10,
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(139, 120, 255, 0.2)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.2),
     borderWidth: 1,
     borderColor: Theme.colors.primary,
     borderRadius: Theme.radii.pill,
@@ -513,16 +513,16 @@ const styles = StyleSheet.create({
   wipBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(234, 179, 8, 0.2)',
+    backgroundColor: withAlpha(Theme.colors.warning, 0.2),
     borderWidth: 1,
-    borderColor: 'rgba(234, 179, 8, 0.4)',
+    borderColor: withAlpha(Theme.colors.warning, 0.4),
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: Theme.radii.md,
     marginBottom: 4,
   },
   wipBadgeText: {
-    color: '#fef08a',
+    color: Theme.colors.warningSoft,
     fontSize: 12,
     fontWeight: '700',
   },

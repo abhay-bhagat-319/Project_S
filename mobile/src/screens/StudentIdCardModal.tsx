@@ -20,7 +20,7 @@ import * as Sharing from 'expo-sharing';
 import Svg, { Line, Path } from 'react-native-svg';
 import type SvgType from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import StudentIdCardSvg, {
   getIdCardDimensions,
   IdCardSide,
@@ -521,9 +521,9 @@ export default function StudentIdCardModal({
                     accessibilityLabel="Share ID card PNG"
                   >
                     {exportBusy === 'share' ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
+                      <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
                     ) : (
-                      <Ionicons name="share-social-outline" size={24} color="#FFFFFF" />
+                      <Ionicons name="share-social-outline" size={24} color={Theme.colors.textPrimary} />
                     )}
                   </TouchableOpacity>
 
@@ -535,9 +535,9 @@ export default function StudentIdCardModal({
                     accessibilityLabel="Download ID card PNG"
                   >
                     {exportBusy === 'save' ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
+                      <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
                     ) : (
-                      <Ionicons name="download-outline" size={24} color="#FFFFFF" />
+                      <Ionicons name="download-outline" size={24} color={Theme.colors.textPrimary} />
                     )}
                   </TouchableOpacity>
 
@@ -548,7 +548,7 @@ export default function StudentIdCardModal({
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     accessibilityLabel="Edit ID card details and signature"
                   >
-                    <Ionicons name="create-outline" size={24} color="#FFFFFF" />
+                    <Ionicons name="create-outline" size={24} color={Theme.colors.textPrimary} />
                   </TouchableOpacity>
                 </View>
 
@@ -558,7 +558,7 @@ export default function StudentIdCardModal({
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   accessibilityLabel="Close ID card viewer"
                 >
-                  <Ionicons name="close" size={28} color="#FFFFFF" />
+                  <Ionicons name="close" size={28} color={Theme.colors.textPrimary} />
                 </TouchableOpacity>
               </Animated.View>
 
@@ -745,7 +745,7 @@ export default function StudentIdCardModal({
                     onPress={onRefreshProfile}
                   >
                     {refreshing ? (
-                      <ActivityIndicator size="small" color="#fff" />
+                      <ActivityIndicator size="small" color={Theme.colors.textPrimary} />
                     ) : (
                       <Text style={styles.syncNowText}>Sync</Text>
                     )}
@@ -836,7 +836,7 @@ export default function StudentIdCardModal({
                         y1={SIG_PAD_H - 14}
                         x2={SIG_PAD_W - 12}
                         y2={SIG_PAD_H - 14}
-                        stroke="rgba(255,255,255,0.16)"
+                        stroke={withAlpha(Theme.colors.textPrimary, 0.16)}
                         strokeWidth={1}
                         strokeDasharray="4 4"
                       />
@@ -845,7 +845,7 @@ export default function StudentIdCardModal({
                           key={`pad-${i}`}
                           d={d}
                           fill="none"
-                          stroke="#93C5FD"
+                          stroke={Theme.colors.info}
                           strokeWidth={2.8}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -855,7 +855,7 @@ export default function StudentIdCardModal({
                         <Path
                           d={activeStroke}
                           fill="none"
-                          stroke="#93C5FD"
+                          stroke={Theme.colors.info}
                           strokeWidth={2.8}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -884,7 +884,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(5, 6, 10, 0.94)',
+    backgroundColor: Theme.colors.overlayHeavy,
   },
   overlayContent: {
     flex: 1,
@@ -935,18 +935,18 @@ const styles = StyleSheet.create({
   },
   cardShadeOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#000000',
+    backgroundColor: Theme.colors.black,
   },
   cardShadowFrame: {
-    borderRadius: 12,
-    shadowColor: '#000',
+    borderRadius: Theme.radii.lg,
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.45,
     shadowRadius: 18,
     elevation: 10,
   },
   flipHint: {
-    color: 'rgba(255, 255, 255, 0.78)',
+    color: withAlpha(Theme.colors.textPrimary, 0.78),
     fontSize: 12,
     marginTop: 12,
   },
@@ -957,7 +957,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     padding: 4,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    backgroundColor: Theme.colors.borderStrong,
     gap: 4,
   },
   sidePill: {
@@ -970,12 +970,12 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.primary,
   },
   sidePillText: {
-    color: 'rgba(255, 255, 255, 0.82)',
+    color: withAlpha(Theme.colors.textPrimary, 0.82),
     fontSize: 12,
     fontWeight: '600',
   },
   sidePillTextActive: {
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     fontWeight: '700',
   },
   syncNudge: {
@@ -989,7 +989,7 @@ const styles = StyleSheet.create({
     borderRadius: Theme.radii.widget,
     backgroundColor: Theme.colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(139, 120, 255, 0.45)',
+    borderColor: withAlpha(Theme.colors.primary, 0.45),
   },
   syncNudgeTitle: {
     color: Theme.colors.lavender,
@@ -1009,7 +1009,7 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.primary,
   },
   syncNowText: {
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -1021,7 +1021,7 @@ const styles = StyleSheet.create({
     borderRadius: Theme.radii.widget,
     backgroundColor: Theme.colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
+    borderColor: Theme.colors.borderStrong,
   },
   fieldLabel: {
     color: Theme.colors.textSecondary,
@@ -1039,13 +1039,13 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: Theme.radii.pill,
-    backgroundColor: '#15161B',
+    backgroundColor: Theme.colors.canvas,
     borderWidth: 1,
     borderColor: Theme.colors.border,
     alignItems: 'center',
   },
   optionChipActive: {
-    backgroundColor: '#2B244D',
+    backgroundColor: Theme.colors.primaryDeep,
     borderColor: Theme.colors.primary,
   },
   optionChipText: {
@@ -1071,7 +1071,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: Theme.radii.pill,
-    backgroundColor: '#2A2A32',
+    backgroundColor: Theme.colors.surfaceRaised,
   },
   sigActionText: {
     color: Theme.colors.lavender,
@@ -1082,17 +1082,17 @@ const styles = StyleSheet.create({
     width: SIG_PAD_W,
     height: SIG_PAD_H,
     alignSelf: 'center',
-    backgroundColor: '#121318',
-    borderRadius: 12,
+    backgroundColor: Theme.colors.textDark,
+    borderRadius: Theme.radii.lg,
     borderWidth: 1,
-    borderColor: 'rgba(139, 120, 255, 0.35)',
+    borderColor: Theme.colors.primaryBorder,
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
   },
   sigPlaceholder: {
     position: 'absolute',
-    color: 'rgba(255,255,255,0.35)',
+    color: withAlpha(Theme.colors.textPrimary, 0.35),
     fontSize: 12,
     fontStyle: 'italic',
   },

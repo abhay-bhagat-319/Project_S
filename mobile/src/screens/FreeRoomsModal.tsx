@@ -16,7 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import {
   DOAA_DAY_CODES,
   DoaaCourseCatalogData,
@@ -1014,7 +1014,7 @@ export default function FreeRoomsModal({
             <Ionicons
               name="search-outline"
               size={15}
-              color={activeTab === 'classes' ? '#FFFFFF' : Theme.colors.textSecondary}
+              color={activeTab === 'classes' ? Theme.colors.textPrimary : Theme.colors.textSecondary}
             />
             <Text style={[styles.modeTabText, activeTab === 'classes' && styles.modeTabTextActive]}>
               All Classes
@@ -1027,7 +1027,7 @@ export default function FreeRoomsModal({
             <Ionicons
               name="business-outline"
               size={15}
-              color={activeTab === 'rooms' ? '#FFFFFF' : Theme.colors.textSecondary}
+              color={activeTab === 'rooms' ? Theme.colors.textPrimary : Theme.colors.textSecondary}
             />
             <Text style={[styles.modeTabText, activeTab === 'rooms' && styles.modeTabTextActive]}>
               Free Rooms
@@ -1125,7 +1125,7 @@ export default function FreeRoomsModal({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#151518',
+    backgroundColor: Theme.colors.canvas,
   },
   header: {
     flexDirection: 'row',
@@ -1139,7 +1139,7 @@ const styles = StyleSheet.create({
   iconBtn: {
     width: 38,
     height: 38,
-    borderRadius: 19,
+    borderRadius: Theme.radii.icon,
     backgroundColor: Theme.colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1189,7 +1189,7 @@ const styles = StyleSheet.create({
     color: Theme.colors.textSecondary,
   },
   modeTabTextActive: {
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
   },
   classFiltersBlock: {
     paddingHorizontal: 16,
@@ -1226,7 +1226,7 @@ const styles = StyleSheet.create({
     maxWidth: 170,
   },
   dropdownTriggerActive: {
-    backgroundColor: 'rgba(139, 120, 255, 0.18)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.18),
     borderColor: Theme.colors.primary,
   },
   dropdownTriggerText: {
@@ -1256,9 +1256,9 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     height: 24,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(249, 159, 198, 0.12)',
+    backgroundColor: withAlpha(Theme.colors.pink, 0.12),
     borderWidth: 1,
-    borderColor: 'rgba(249, 159, 198, 0.35)',
+    borderColor: withAlpha(Theme.colors.pink, 0.35),
   },
   clearBtnText: {
     fontSize: 11,
@@ -1275,12 +1275,12 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: Theme.colors.overlay,
   },
   dropdownSheet: {
     backgroundColor: Theme.colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: Theme.radii.cardLg,
+    borderTopRightRadius: Theme.radii.cardLg,
     borderTopWidth: 1,
     borderColor: Theme.colors.border,
     paddingHorizontal: 20,
@@ -1307,7 +1307,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingHorizontal: 12,
     height: 38,
-    borderRadius: 12,
+    borderRadius: Theme.radii.lg,
     backgroundColor: Theme.colors.surface,
     borderWidth: 1,
     borderColor: Theme.colors.border,
@@ -1321,7 +1321,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 11,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: Theme.colors.borderSubtle,
   },
   dropdownOptionText: {
     flex: 1,
@@ -1359,7 +1359,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dropdownDoneBtnText: {
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1376,10 +1376,10 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 12,
-    backgroundColor: 'rgba(139,120,255,0.14)',
+    borderRadius: Theme.radii.lg,
+    backgroundColor: withAlpha(Theme.colors.primary, 0.14),
     borderWidth: 1,
-    borderColor: 'rgba(139,120,255,0.28)',
+    borderColor: withAlpha(Theme.colors.primary, 0.28),
   },
   inspectBannerText: {
     flex: 1,
@@ -1403,7 +1403,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     padding: 14,
     gap: 8,
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0,
     shadowRadius: 0,
@@ -1433,7 +1433,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(139,120,255,0.16)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.16),
   },
   buildingBadgeText: {
     fontSize: 11,
@@ -1451,14 +1451,14 @@ const styles = StyleSheet.create({
     borderRadius: Theme.radii.pill,
   },
   statusFree: {
-    backgroundColor: 'rgba(96,204,119,0.16)',
+    backgroundColor: withAlpha(Theme.colors.mint, 0.16),
     borderWidth: 1,
-    borderColor: 'rgba(96,204,119,0.4)',
+    borderColor: withAlpha(Theme.colors.mint, 0.4),
   },
   statusBusy: {
-    backgroundColor: 'rgba(255,94,94,0.14)',
+    backgroundColor: withAlpha(Theme.colors.error, 0.14),
     borderWidth: 1,
-    borderColor: 'rgba(255,94,94,0.35)',
+    borderColor: Theme.colors.errorBorder,
   },
   statusPillText: {
     fontSize: 11,
@@ -1476,17 +1476,17 @@ const styles = StyleSheet.create({
   },
   hourCell: {
     height: 28,
-    borderRadius: 8,
+    borderRadius: Theme.radii.md,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
   },
   hourCellFree: {
-    backgroundColor: 'rgba(96,204,119,0.16)',
-    borderColor: 'rgba(96,204,119,0.35)',
+    backgroundColor: withAlpha(Theme.colors.mint, 0.16),
+    borderColor: withAlpha(Theme.colors.mint, 0.35),
   },
   hourCellBusy: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: Theme.colors.surfaceGlass,
     borderColor: Theme.colors.border,
   },
   hourCellSelected: {
@@ -1524,7 +1524,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(139,120,255,0.18)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.18),
   },
   batchBadgeText: {
     fontSize: 11,
@@ -1538,12 +1538,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   kindLecture: {
-    backgroundColor: 'rgba(96,204,119,0.12)',
-    borderColor: 'rgba(96,204,119,0.35)',
+    backgroundColor: withAlpha(Theme.colors.mint, 0.12),
+    borderColor: withAlpha(Theme.colors.mint, 0.35),
   },
   kindLab: {
-    backgroundColor: 'rgba(249,159,198,0.12)',
-    borderColor: 'rgba(249,159,198,0.35)',
+    backgroundColor: withAlpha(Theme.colors.pink, 0.12),
+    borderColor: withAlpha(Theme.colors.pink, 0.35),
   },
   kindPillText: {
     fontSize: 11,
@@ -1585,8 +1585,8 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderRadius: Theme.radii.md,
+    backgroundColor: Theme.colors.surfaceGlass,
   },
   courseMetaText: {
     fontSize: 12,
@@ -1603,8 +1603,8 @@ const styles = StyleSheet.create({
   cohortTag: {
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 6,
-    backgroundColor: 'rgba(226,220,255,0.08)',
+    borderRadius: Theme.radii.sm,
+    backgroundColor: withAlpha(Theme.colors.lavender, 0.08),
   },
   cohortTagText: {
     fontSize: 10,
@@ -1639,7 +1639,7 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.primary,
   },
   retryBtnText: {
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     fontWeight: '700',
     fontSize: 14,
   },

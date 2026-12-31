@@ -10,12 +10,7 @@ interface SyncProgressIndicatorProps {
 
 const rawSpinnerJson = require('../../assets/lottie/loading_spinner.json');
 
-const PALETTE = [
-  Theme.colors.primary,  // Primary Purple (#8B78FF)
-  '#06B6D4',             // Cyan (#06B6D4)
-  Theme.colors.success,  // Emerald Green (#4CD964)
-  Theme.colors.lavender, // Pastel Lavender (#E2DCFF)
-];
+const PALETTE = Theme.palettes.sync;
 
 export const SyncProgressIndicator: React.FC<SyncProgressIndicatorProps> = ({
   size = 28,

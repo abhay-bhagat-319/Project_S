@@ -20,9 +20,9 @@ const MAX_RASTER_DIM = 4096;
 const MAX_RASTER_PIXELS = 14_000_000;
 
 const DAY_SHORT = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-const CANVAS_BG = '#121215';
-const BAND_EVEN = '#1A1A21';
-const BAND_ODD = '#131318';
+const CANVAS_BG = Theme.colors.canvas;
+const BAND_EVEN = Theme.colors.surface;
+const BAND_ODD = Theme.colors.canvas;
 
 const OUTER_PAD_X = 12;
 const OUTER_PAD_TOP = 12;
@@ -54,7 +54,7 @@ interface TimetableExportSvgProps {
  * Strips any 8-digit CSS alpha suffix (`#RRGGBBAA` -> `#RRGGBB`) because
  * Android's native SVG parser treats 8-digit hex strings as `#AARRGGBB`.
  */
-function normalizeHex6(color: string | undefined, fallback = Theme.colors.primary): string {
+function normalizeHex6(color: string | undefined, fallback: string = Theme.colors.primary): string {
   const raw = (color || fallback).trim();
   if (/^#[0-9a-fA-F]{8}$/.test(raw)) {
     return raw.slice(0, 7);
@@ -358,9 +358,9 @@ function renderEntryBlock(
           y={y}
           width={w}
           height={h}
-          rx={12}
-          fill="#1A1A20"
-          stroke="#FFFFFF"
+          rx={Theme.radii.lg}
+          fill={Theme.colors.surface}
+          stroke={Theme.colors.textPrimary}
           strokeOpacity={0.13}
           strokeWidth={1}
           strokeDasharray="6 5"
@@ -368,7 +368,7 @@ function renderEntryBlock(
         <SvgText
           x={x + w / 2}
           y={y + h / 2 + 5.5}
-          fill="#E2DCFF"
+          fill={Theme.colors.lavender}
           fontSize={breakFont}
           fontWeight="700"
           textAnchor="middle"
@@ -427,7 +427,7 @@ function renderEntryBlock(
 
   return (
     <G key={entry.id}>
-      <Rect x={x} y={y} width={w} height={h} rx={12} fill="#1C1C23" />
+      <Rect x={x} y={y} width={w} height={h} rx={Theme.radii.lg} fill={Theme.colors.surface} />
       <Rect
         x={x}
         y={y}
@@ -456,7 +456,7 @@ function renderEntryBlock(
           key={`${entry.id}-t-${lIdx}`}
           x={x + padX}
           y={titleTopBaselineY + lIdx * lineStep}
-          fill="#FFFFFF"
+          fill={Theme.colors.textPrimary}
           fontSize={titleFontSize}
           fontWeight="600"
         >
@@ -472,16 +472,16 @@ function renderEntryBlock(
             width={roomBadgeW}
             height={roomPillH}
             rx={roomPillH / 2}
-            fill="#121216"
+            fill={Theme.colors.canvas}
             fillOpacity={0.88}
-            stroke="#FFFFFF"
+            stroke={Theme.colors.textPrimary}
             strokeOpacity={0.16}
             strokeWidth={0.9}
           />
           <SvgText
             x={x + padX + roomBadgeW / 2}
             y={roomBaselineY}
-            fill="#FFFFFF"
+            fill={Theme.colors.textPrimary}
             fontSize={roomFontSize}
             fontWeight="800"
             textAnchor="middle"
@@ -563,7 +563,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
                 key={`hdr-day-${col.dayIndex}`}
                 x={col.x + col.width / 2}
                 y={layout.gridTop - 11}
-                fill="#FFFFFF"
+                fill={Theme.colors.textPrimary}
                 fontSize={18}
                 fontWeight="800"
                 letterSpacing={0.6}
@@ -603,7 +603,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
               rx={16}
               ry={16}
               fill="none"
-              stroke="#FFFFFF"
+              stroke={Theme.colors.textPrimary}
               strokeOpacity={0.09}
               strokeWidth={1.2}
             />
@@ -614,7 +614,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
               y1={layout.gridTop}
               x2={layout.gridLeft}
               y2={layout.gridBottom}
-              stroke="#FFFFFF"
+              stroke={Theme.colors.textPrimary}
               strokeOpacity={0.08}
               strokeWidth={1}
             />
@@ -625,7 +625,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
                 y1={layout.gridTop}
                 x2={col.x}
                 y2={layout.gridBottom}
-                stroke="#FFFFFF"
+                stroke={Theme.colors.textPrimary}
                 strokeOpacity={0.065}
                 strokeWidth={1}
               />
@@ -645,7 +645,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
                       y1={y}
                       x2={layout.gridRight}
                       y2={y}
-                      stroke="#FFFFFF"
+                      stroke={Theme.colors.textPrimary}
                       strokeOpacity={0.06}
                       strokeWidth={1}
                       strokeDasharray="4 6"
@@ -654,7 +654,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
                   <SvgText
                     x={layout.gridLeft - 9}
                     y={labelY}
-                    fill="#B8B8C2"
+                    fill={Theme.colors.textMuted}
                     fontSize={14}
                     fontWeight="700"
                     textAnchor="end"
@@ -697,7 +697,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
                   key={`hdr-time-${h}`}
                   x={isLast ? x - 6 : x + 3}
                   y={layout.gridTop - 9}
-                  fill="#B8B8C2"
+                  fill={Theme.colors.textMuted}
                   fontSize={15}
                   fontWeight="700"
                   textAnchor={isLast ? 'end' : 'start'}
@@ -737,7 +737,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
               rx={16}
               ry={16}
               fill="none"
-              stroke="#FFFFFF"
+              stroke={Theme.colors.textPrimary}
               strokeOpacity={0.09}
               strokeWidth={1.2}
             />
@@ -747,7 +747,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
               y1={layout.gridTop}
               x2={layout.gridLeft}
               y2={layout.gridBottom}
-              stroke="#FFFFFF"
+              stroke={Theme.colors.textPrimary}
               strokeOpacity={0.08}
               strokeWidth={1}
             />
@@ -761,7 +761,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
                   y1={layout.gridTop}
                   x2={x}
                   y2={layout.gridBottom}
-                  stroke="#FFFFFF"
+                  stroke={Theme.colors.textPrimary}
                   strokeOpacity={0.06}
                   strokeWidth={1}
                   strokeDasharray="4 6"
@@ -776,7 +776,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
                 y1={row.y - H_ROW_GAP / 2}
                 x2={layout.gridRight}
                 y2={row.y - H_ROW_GAP / 2}
-                stroke="#FFFFFF"
+                stroke={Theme.colors.textPrimary}
                 strokeOpacity={0.065}
                 strokeWidth={1}
               />
@@ -790,7 +790,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
                   <SvgText
                     x={OUTER_PAD_X + H_DAY_COL_W / 2}
                     y={rowCenterY + 6.5}
-                    fill="#FFFFFF"
+                    fill={Theme.colors.textPrimary}
                     fontSize={19}
                     fontWeight="800"
                     letterSpacing={0.6}
@@ -831,7 +831,7 @@ const TimetableExportSvg = forwardRef<Svg, TimetableExportSvgProps>(
           <SvgText
             x={wmStartX + 37}
             y={footerCenterY + 6}
-            fill="#E2DCFF"
+            fill={Theme.colors.lavender}
             fontSize={17}
             fontWeight="800"
             letterSpacing={0.6}

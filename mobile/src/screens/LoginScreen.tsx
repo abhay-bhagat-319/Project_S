@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { SessionLifecycleManager } from '../services/SessionLifecycleManager';
 
 interface LoginScreenProps {
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: Theme.radii.avatar,
     backgroundColor: Theme.colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
@@ -168,10 +168,10 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   campusNoticeCard: {
-    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    backgroundColor: withAlpha(Theme.colors.warning, 0.1),
     borderRadius: Theme.radii.card,
     borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.3)',
+    borderColor: withAlpha(Theme.colors.warning, 0.3),
     padding: 16,
     marginBottom: 20,
   },
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   campusNoticeTitle: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#f59e0b',
+    color: Theme.colors.warning,
   },
   campusNoticeText: {
     fontSize: 13,
@@ -205,13 +205,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0284c7',
+    backgroundColor: Theme.colors.infoFill,
     paddingVertical: 9,
     paddingHorizontal: 12,
     borderRadius: Theme.radii.widget,
   },
   vpnActionBtnText: {
-    color: '#ffffff',
+    color: Theme.colors.textPrimary,
     fontSize: 13,
     fontWeight: '600',
   },

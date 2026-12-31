@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { AttendanceItem, AttendanceRecord, AttendanceData } from '../services/CacheService';
 import {
   ADMIN_ABSENT_BUFFER,
@@ -197,7 +197,7 @@ export default function AttendanceScreen({
         </View>
         <View style={[
           styles.recordBadge,
-          { backgroundColor: isPresent ? 'rgba(76, 217, 100, 0.15)' : 'rgba(255, 94, 94, 0.15)' }
+          { backgroundColor: isPresent ? Theme.colors.successSoft : Theme.colors.errorSoft }
         ]}>
           <Text style={[styles.recordStatusText, { color: isPresent ? Theme.colors.success : Theme.colors.error }]}>
             {isPresent ? 'PRESENT' : 'ABSENT'}
@@ -366,10 +366,10 @@ export default function AttendanceScreen({
               styles.percentContainer,
               {
                 borderColor: hasSim || bufferApplied > 0
-                  ? 'rgba(139, 120, 255, 0.5)'
+                  ? withAlpha(Theme.colors.primary, 0.5)
                   : isAbove
-                    ? 'rgba(76, 217, 100, 0.3)'
-                    : 'rgba(255, 94, 94, 0.3)',
+                    ? withAlpha(Theme.colors.success, 0.3)
+                    : withAlpha(Theme.colors.error, 0.3),
               },
             ]}>
               <Text style={[
@@ -607,7 +607,7 @@ export default function AttendanceScreen({
           <Switch
             value={activeBufferMode === 'admin'}
             onValueChange={(enabled) => handleSelectMode(enabled ? 'admin' : 'true')}
-            trackColor={{ false: '#767577', true: Theme.colors.primary }}
+            trackColor={{ false: Theme.colors.switchTrackOff, true: Theme.colors.primary }}
             thumbColor={Theme.colors.textPrimary}
             accessibilityLabel="Toggle between true and admin 3-class buffer attendance values"
           />
@@ -734,7 +734,7 @@ export default function AttendanceScreen({
             {selectedMetrics && (
               <View style={[
                 styles.modalAdviceBox,
-                { backgroundColor: selectedMetrics.isAbove ? 'rgba(139, 120, 255, 0.12)' : 'rgba(255, 94, 94, 0.12)' }
+                { backgroundColor: selectedMetrics.isAbove ? withAlpha(Theme.colors.primary, 0.12) : withAlpha(Theme.colors.error, 0.12) }
               ]}>
                 <Ionicons
                   name={selectedMetrics.isAbove ? "shield-checkmark" : "warning"}
@@ -878,11 +878,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
     paddingVertical: 8, paddingHorizontal: Theme.spacing.padding,
   },
-  bannerText: { color: '#ffffff', fontSize: 12, fontWeight: 'bold', marginLeft: 8 },
+  bannerText: { color: Theme.colors.textPrimary, fontSize: 12, fontWeight: 'bold', marginLeft: 8 },
   campusBanner: {
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: Theme.colors.warningSoftBg,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(245, 158, 11, 0.3)',
+    borderBottomColor: Theme.colors.warningBorder,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Theme.spacing.padding,
   },
   campusBannerText: {
-    color: '#f59e0b',
+    color: Theme.colors.warning,
     fontSize: 11,
     fontWeight: '600',
     marginLeft: 6,
@@ -956,14 +956,14 @@ const styles = StyleSheet.create({
     marginBottom: Theme.spacing.gap,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 4,
   },
   warningCard: { borderColor: Theme.colors.error, borderWidth: 1.5 },
-  simulatedCard: { borderColor: 'rgba(139, 120, 255, 0.55)', borderWidth: 1.5 },
+  simulatedCard: { borderColor: withAlpha(Theme.colors.primary, 0.55), borderWidth: 1.5 },
   simCompareRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1006,14 +1006,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: 2,
     marginLeft: -1,
-    backgroundColor: 'rgba(255, 255, 255, 0.75)',
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.75),
     zIndex: 2,
   },
 
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(0,0,0,0.2)',
+    backgroundColor: withAlpha(Theme.colors.black, 0.2),
     borderRadius: Theme.radii.widget,
     padding: 12,
     marginBottom: 12,
@@ -1034,7 +1034,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.08)',
+    borderTopColor: Theme.colors.border,
   },
   whatIfHeader: {
     flexDirection: 'row',
@@ -1058,13 +1058,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.07),
     borderWidth: 1,
     borderColor: Theme.colors.border,
   },
   whatIfModeBadgeAdmin: {
-    backgroundColor: 'rgba(139, 120, 255, 0.18)',
-    borderColor: 'rgba(139, 120, 255, 0.42)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.18),
+    borderColor: withAlpha(Theme.colors.primary, 0.42),
   },
   whatIfModeBadgeText: {
     fontSize: 10,
@@ -1081,9 +1081,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(139, 120, 255, 0.2)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.2),
     borderWidth: 1,
-    borderColor: 'rgba(139, 120, 255, 0.35)',
+    borderColor: Theme.colors.primaryBorder,
   },
   resetPillText: {
     fontSize: 12,
@@ -1096,7 +1096,7 @@ const styles = StyleSheet.create({
   },
   stepperBox: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.22)',
+    backgroundColor: withAlpha(Theme.colors.black, 0.22),
     borderRadius: Theme.radii.widget,
     paddingVertical: 11,
     paddingHorizontal: 10,
@@ -1116,20 +1116,20 @@ const styles = StyleSheet.create({
   stepBtn: {
     width: 26,
     height: 26,
-    borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: Theme.radii.lg,
+    backgroundColor: Theme.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: Theme.colors.border,
   },
   stepBtnAttend: {
-    backgroundColor: 'rgba(76, 217, 100, 0.16)',
-    borderColor: 'rgba(76, 217, 100, 0.35)',
+    backgroundColor: withAlpha(Theme.colors.success, 0.16),
+    borderColor: Theme.colors.successBorder,
   },
   stepBtnMiss: {
-    backgroundColor: 'rgba(255, 94, 94, 0.16)',
-    borderColor: 'rgba(255, 94, 94, 0.35)',
+    backgroundColor: withAlpha(Theme.colors.error, 0.16),
+    borderColor: Theme.colors.errorBorder,
   },
   stepBtnDisabled: {
     opacity: 0.3,
@@ -1161,7 +1161,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.1)',
+    borderTopColor: Theme.colors.surfaceGlassStrong,
     gap: 10,
   },
   cardFooterLink: {
@@ -1183,13 +1183,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: Theme.colors.surfaceGlass,
     borderWidth: 1,
     borderColor: Theme.colors.border,
   },
   whatIfToggleBtnActive: {
-    backgroundColor: 'rgba(139, 120, 255, 0.18)',
-    borderColor: 'rgba(139, 120, 255, 0.45)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.18),
+    borderColor: withAlpha(Theme.colors.primary, 0.45),
   },
   whatIfToggleText: {
     fontSize: 11,
@@ -1207,17 +1207,17 @@ const styles = StyleSheet.create({
 
   // Bottom Sheet Modal
   modalOverlay: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.65)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: Theme.colors.overlay },
   modalDismiss: { flex: 1 },
   modalSheet: {
     backgroundColor: Theme.colors.surface,
-    borderTopLeftRadius: 28, borderTopRightRadius: 28,
-    borderBottomLeftRadius: 0, borderBottomRightRadius: 0,
+    borderTopLeftRadius: Theme.radii.card, borderTopRightRadius: Theme.radii.card,
+    borderBottomLeftRadius: Theme.radii.none, borderBottomRightRadius: Theme.radii.none,
     maxHeight: '85%', minHeight: '60%',
     width: '100%',
   },
   sheetHandle: {
-    width: 44, height: 5, borderRadius: 3,
+    width: 44, height: 5, borderRadius: Theme.radii.xs,
     backgroundColor: Theme.colors.border,
     alignSelf: 'center', marginTop: 10, marginBottom: 12,
   },
@@ -1268,15 +1268,15 @@ const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: Theme.colors.primary, borderColor: Theme.colors.primary },
   chipText: { fontSize: 12, color: Theme.colors.textSecondary, fontWeight: '600' },
-  chipTextActive: { color: '#fff' },
+  chipTextActive: { color: Theme.colors.textPrimary },
 
   // Records List
   recordsListContainer: { paddingHorizontal: 16, paddingBottom: 20 },
   recordRow: {
     flexDirection: 'row', alignItems: 'center',
-    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)',
+    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Theme.colors.borderSubtle,
   },
-  recordIndicator: { width: 8, height: 8, borderRadius: 4, marginRight: 12 },
+  recordIndicator: { width: 8, height: 8, borderRadius: Theme.radii.xs, marginRight: 12 },
   recordTextContainer: { flex: 1 },
   recordDateText: { fontSize: 14, color: Theme.colors.textPrimary, fontWeight: '600' },
   recordSubText: { fontSize: 11, color: Theme.colors.textSecondary, marginTop: 2 },
@@ -1296,7 +1296,7 @@ const styles = StyleSheet.create({
   },
   infoBackdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+    backgroundColor: withAlpha(Theme.colors.black, 0.72),
   },
   infoCard: {
     width: '100%',
@@ -1344,10 +1344,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   riskBox: {
-    backgroundColor: 'rgba(255, 94, 94, 0.1)',
+    backgroundColor: withAlpha(Theme.colors.error, 0.1),
     borderRadius: Theme.radii.widget,
     borderWidth: 1,
-    borderColor: 'rgba(255, 94, 94, 0.28)',
+    borderColor: withAlpha(Theme.colors.error, 0.28),
     padding: 12,
     gap: 6,
     marginBottom: 16,
@@ -1375,7 +1375,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   infoCloseBtnText: {
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     fontSize: 13,
     fontWeight: '700',
   },

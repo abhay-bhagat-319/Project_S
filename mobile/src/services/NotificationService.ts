@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Application from 'expo-application';
+import { Theme } from '../Theme';
 
 const UPDATE_NOTIFICATION_CHANNEL_ID = 'app-updates';
 const UPDATE_NOTIFICATION_ID = 'project-s-app-update';
@@ -64,7 +65,7 @@ export class NotificationService {
           description: 'Notifications for new version updates and installations',
           importance: Notifications.AndroidImportance.HIGH,
           vibrationPattern: [0, 250, 250, 250],
-          lightColor: '#6366F1',
+          lightColor: Theme.colors.primary,
           showBadge: true,
         });
       }
@@ -172,7 +173,7 @@ export class NotificationService {
           },
           ...(Platform.OS === 'android' ? { channelId: UPDATE_NOTIFICATION_CHANNEL_ID } : { sound: true }),
           priority: Notifications.AndroidNotificationPriority.HIGH,
-          color: '#6366F1',
+          color: Theme.colors.primary,
         },
         trigger: null, // Send immediately
       });
@@ -206,7 +207,7 @@ export class NotificationService {
           },
           ...(Platform.OS === 'android' ? { channelId: UPDATE_NOTIFICATION_CHANNEL_ID } : { sound: true }),
           priority: Notifications.AndroidNotificationPriority.DEFAULT,
-          color: '#6366F1',
+          color: Theme.colors.primary,
         },
         trigger: null,
       });

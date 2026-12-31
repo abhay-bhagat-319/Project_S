@@ -9,7 +9,7 @@ import { BlurView, BlurTargetView } from 'expo-blur';
 
 import PagerView from 'react-native-pager-view';
 
-import { Theme } from './src/Theme';
+import { Theme, withAlpha } from './src/Theme';
 import { SecureStorageService } from './src/services/SecureStorageService';
 import { CacheService, ProfileData, AttendanceData, CourseDetail, TimetableData } from './src/services/CacheService';
 import { AttendanceBufferMode } from './src/utils/AttendanceCalc';
@@ -164,8 +164,8 @@ const BottomNavBar = React.memo(
                       isActive={isActive}
                       size={27}
                       speed={speed}
-                      activeColor="#FFFFFF"
-                      inactiveColor="#FFFFFF"
+                      activeColor={Theme.colors.textPrimary}
+                      inactiveColor={Theme.colors.textPrimary}
                       triggerNonce={tabNonce[tab]}
                     />
                     {showBadge && <View style={styles.badgeDot} />}
@@ -840,10 +840,10 @@ function AppContent() {
             <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
               <Defs>
                 <SvgLinearGradient id="bottomNavScrim" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <Stop offset="0%" stopColor="#000000" stopOpacity="0" />
-                  <Stop offset="30%" stopColor="#000000" stopOpacity="0.25" />
-                  <Stop offset="65%" stopColor="#000000" stopOpacity="0.70" />
-                  <Stop offset="100%" stopColor="#000000" stopOpacity="0.95" />
+                  <Stop offset="0%" stopColor={Theme.colors.black} stopOpacity="0" />
+                  <Stop offset="30%" stopColor={Theme.colors.black} stopOpacity="0.25" />
+                  <Stop offset="65%" stopColor={Theme.colors.black} stopOpacity="0.70" />
+                  <Stop offset="100%" stopColor={Theme.colors.black} stopOpacity="0.95" />
                 </SvgLinearGradient>
               </Defs>
               <Rect width="100%" height="100%" fill="url(#bottomNavScrim)" />
@@ -988,7 +988,7 @@ const styles = StyleSheet.create({
     width: 312,
     maxWidth: '90%',
     borderRadius: Theme.radii.pill,
-    shadowColor: '#000000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.45,
     shadowRadius: 20,
@@ -996,7 +996,7 @@ const styles = StyleSheet.create({
   },
   navBar: {
     flexDirection: 'row',
-    backgroundColor: Platform.OS === 'ios' ? 'rgba(28, 30, 40, 0.72)' : 'rgba(26, 28, 38, 0.84)',
+    backgroundColor: Platform.OS === 'ios' ? Theme.colors.navGlassIos : Theme.colors.navGlassAndroid,
     borderRadius: Theme.radii.pill,
     height: Theme.layout.navBarHeight,
     width: '100%',
@@ -1005,7 +1005,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     gap: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
+    borderColor: Theme.colors.borderGlass,
     overflow: 'hidden',
   },
   navItem: {
@@ -1016,9 +1016,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   activeNavItem: {
-    backgroundColor: 'rgba(139, 120, 255, 0.90)',
+    backgroundColor: Theme.colors.primaryStrong,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
+    borderColor: Theme.colors.borderFocus,
   },
   portalOverlay: {
     position: 'absolute',
@@ -1026,7 +1026,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#151515',
+    backgroundColor: Theme.colors.background,
     zIndex: 60,
   },
   portalOverlayHidden: {
@@ -1047,10 +1047,10 @@ const styles = StyleSheet.create({
   portalBackButton: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: Theme.radii.icon,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: Theme.colors.surfaceGlass,
   },
   iconContainer: {
     position: 'relative',
@@ -1063,8 +1063,8 @@ const styles = StyleSheet.create({
     right: -2,
     width: 6,
     height: 6,
-    borderRadius: 4.5,
-    backgroundColor: '#ffbf00ff', // Vibrant yellow notification dot
+    borderRadius: Theme.radii.pill,
+    backgroundColor: Theme.colors.warning,
     borderWidth: 0,
     borderColor: Theme.colors.surface,
   },

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import LottieView from 'lottie-react-native';
+import { Theme } from '../Theme';
 import { getCachedRecoloredLottie } from '../utils/lottieColor';
 
 interface InteractiveTabIconProps {
@@ -19,8 +20,8 @@ export const InteractiveTabIcon: React.FC<InteractiveTabIconProps> = ({
   cacheKey,
   isActive,
   size = 26,
-  activeColor = '#FFFFFF',
-  inactiveColor = '#FFFFFF',
+  activeColor = Theme.colors.textPrimary,
+  inactiveColor = Theme.colors.textPrimary,
   speed = 1.0,
   triggerNonce = 0,
 }) => {

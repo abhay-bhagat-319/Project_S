@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { CalendarDots, Table, FileText, ClipboardText } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { ProfileData } from '../services/CacheService';
 import { MortarboardLogo } from '../components/MortarboardLogo';
 import StudentIdCardModal from './StudentIdCardModal';
@@ -283,7 +283,7 @@ export default function DashboardScreen({
           activeOpacity={0.8}
         >
           <LinearGradient
-            colors={['#10B981', '#059669']}
+            colors={[Theme.colors.success, Theme.colors.successDeep]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.progressBadge}
@@ -291,7 +291,7 @@ export default function DashboardScreen({
             <View style={styles.badgeTopRow}>
               <Text style={styles.badgeCount}>{passedCourses.length}</Text>
               <View style={styles.badgeIconContainer}>
-                <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
+                <Ionicons name="checkmark-circle" size={18} color={Theme.colors.textPrimary} />
               </View>
             </View>
             <Text style={styles.badgeLabel} numberOfLines={1}>Passed Courses</Text>
@@ -305,7 +305,7 @@ export default function DashboardScreen({
           activeOpacity={0.8}
         >
           <LinearGradient
-            colors={['#F43F5E', '#E11D48']}
+            colors={[Theme.colors.error, Theme.colors.errorDeep]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.progressBadge}
@@ -313,7 +313,7 @@ export default function DashboardScreen({
             <View style={styles.badgeTopRow}>
               <Text style={styles.badgeCount}>{failedCourses.length}</Text>
               <View style={styles.badgeIconContainer}>
-                <Ionicons name="close-circle" size={18} color="#FFFFFF" />
+                <Ionicons name="close-circle" size={18} color={Theme.colors.textPrimary} />
               </View>
             </View>
             <Text style={styles.badgeLabel} numberOfLines={1}>Failed Courses</Text>
@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Theme.colors.border,
     marginBottom: Theme.spacing.gap * 1.5,
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
   avatarContainer: {
     width: 80,
     height: 80,
-    borderRadius: 40,
+    borderRadius: Theme.radii.avatar,
     backgroundColor: Theme.colors.background,
     overflow: 'hidden',
     justifyContent: 'center',
@@ -613,9 +613,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(139, 120, 255, 0.16)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.16),
     borderWidth: 1,
-    borderColor: 'rgba(139, 120, 255, 0.35)',
+    borderColor: Theme.colors.primaryBorder,
   },
   idCardHintText: {
     color: Theme.colors.lavender,
@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     minHeight: 68,
     position: 'relative',
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
     shadowRadius: 3,
@@ -677,17 +677,17 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -5,
     right: -3,
-    backgroundColor: '#282A35',
+    backgroundColor: Theme.colors.surfaceRaised,
     borderWidth: 1,
-    borderColor: '#3F4252',
+    borderColor: Theme.colors.surfaceBorderRaised,
     paddingHorizontal: 5,
     paddingVertical: 1.5,
-    borderRadius: 7,
+    borderRadius: Theme.radii.sm,
     zIndex: 10,
     elevation: 3,
   },
   soonPillText: {
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     fontSize: 8,
     fontWeight: '700',
     textTransform: 'uppercase',
@@ -702,7 +702,7 @@ const styles = StyleSheet.create({
     width: '48%',
     borderRadius: Theme.radii.widget,
     overflow: 'hidden',
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -724,19 +724,19 @@ const styles = StyleSheet.create({
   badgeIconContainer: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    borderRadius: Theme.radii.xl,
+    backgroundColor: Theme.colors.borderGlass,
     justifyContent: 'center',
     alignItems: 'center',
   },
   badgeCount: {
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     fontSize: 24,
     fontWeight: '800',
     letterSpacing: -0.5,
   },
   badgeLabel: {
-    color: 'rgba(255, 255, 255, 0.95)',
+    color: withAlpha(Theme.colors.textPrimary, 0.95),
     fontSize: 12,
     fontWeight: '600',
     letterSpacing: 0.2,
@@ -747,7 +747,7 @@ const styles = StyleSheet.create({
     paddingVertical: Theme.spacing.padding,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -766,7 +766,7 @@ const styles = StyleSheet.create({
   legendDot: {
     width: 10,
     height: 10,
-    borderRadius: 5,
+    borderRadius: Theme.radii.sm,
     marginRight: 6,
   },
   legendText: {
@@ -782,7 +782,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: Theme.colors.overlay,
   },
   modalDismiss: {
     flex: 1,
@@ -790,7 +790,7 @@ const styles = StyleSheet.create({
   sheetHandle: {
     width: 44,
     height: 5,
-    borderRadius: 3,
+    borderRadius: Theme.radii.xs,
     backgroundColor: Theme.colors.border,
     alignSelf: 'center',
     marginBottom: 14,
@@ -800,8 +800,8 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.surface,
     borderTopLeftRadius: Theme.radii.card,
     borderTopRightRadius: Theme.radii.card,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
+    borderBottomLeftRadius: Theme.radii.none,
+    borderBottomRightRadius: Theme.radii.none,
     maxHeight: '60%',
     minHeight: '40%',
     paddingHorizontal: Theme.spacing.padding,

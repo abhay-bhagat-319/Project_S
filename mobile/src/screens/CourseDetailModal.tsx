@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: Theme.colors.overlay,
   },
   backdropPressable: {
     flex: 1,
@@ -341,8 +341,8 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.surface,
     borderTopLeftRadius: Theme.radii.card,
     borderTopRightRadius: Theme.radii.card,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
+    borderBottomLeftRadius: Theme.radii.none,
+    borderBottomRightRadius: Theme.radii.none,
     maxHeight: SCREEN_HEIGHT * 0.85,
     borderTopWidth: 1,
     borderLeftWidth: 1,
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   dragIndicator: {
     width: 44,
     height: 4,
-    borderRadius: 2,
+    borderRadius: Theme.radii.xs,
     backgroundColor: Theme.colors.border,
   },
   header: {
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
     borderRadius: Theme.radii.pill,
   },
   codeBadgeText: {
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     fontWeight: 'bold',
     fontSize: 12,
   },
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: Theme.radii.xl,
     backgroundColor: Theme.colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
   bulletDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: Theme.radii.xs,
     backgroundColor: Theme.colors.primary,
     marginTop: 7,
     marginRight: 10,

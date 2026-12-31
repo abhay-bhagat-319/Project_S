@@ -1,5 +1,6 @@
 import React from 'react';
 import Svg, { G, Path, SvgProps } from 'react-native-svg';
+import { Theme } from '../../Theme';
 
 interface TimetableIconProps extends SvgProps {
   size?: number;
@@ -8,7 +9,7 @@ interface TimetableIconProps extends SvgProps {
 
 export const TimetableIcon: React.FC<TimetableIconProps> = ({
   size = 28,
-  color = '#FFFFFF',
+  color = Theme.colors.textPrimary,
   style,
   ...props
 }) => {

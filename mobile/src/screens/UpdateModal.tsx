@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { UpdateInfo, UpdateService } from '../services/UpdateService';
 
 interface UpdateModalProps {
@@ -268,15 +268,15 @@ export default function UpdateModal({
                     <Text style={styles.latestVersionText}>v{updateInfo.latestVersion}</Text>
                   </View>
                   {updateInfo.apkArchitecture === 'arm64-v8a' && (
-                    <View style={[styles.sizeBadge, { backgroundColor: 'rgba(99, 102, 241, 0.15)' }]}>
+                    <View style={[styles.sizeBadge, { backgroundColor: Theme.colors.primarySoft }]}>
                       <Ionicons name="hardware-chip-outline" size={11} color={Theme.colors.primary} style={{ marginRight: 3 }} />
                       <Text style={[styles.sizeBadgeText, { color: Theme.colors.primary }]}>ARM64</Text>
                     </View>
                   )}
                   {isApkCached ? (
-                    <View style={[styles.sizeBadge, { backgroundColor: 'rgba(34, 197, 94, 0.15)' }]}>
-                      <Ionicons name="checkmark-done" size={12} color="#22c55e" style={{ marginRight: 3 }} />
-                      <Text style={[styles.sizeBadgeText, { color: '#22c55e' }]}>Downloaded</Text>
+                    <View style={[styles.sizeBadge, { backgroundColor: Theme.colors.successSoft }]}>
+                      <Ionicons name="checkmark-done" size={12} color={Theme.colors.success} style={{ marginRight: 3 }} />
+                      <Text style={[styles.sizeBadgeText, { color: Theme.colors.success }]}>Downloaded</Text>
                     </View>
                   ) : updateInfo.apkSizeFormatted ? (
                     <View style={styles.sizeBadge}>
@@ -350,7 +350,7 @@ export default function UpdateModal({
           {/* Error Banner */}
           {status === 'ERROR' && (
             <View style={styles.errorCard}>
-              <Ionicons name="alert-circle" size={18} color="#ef4444" style={{ marginRight: 8 }} />
+              <Ionicons name="alert-circle" size={18} color={Theme.colors.error} style={{ marginRight: 8 }} />
               <Text style={styles.errorText} numberOfLines={2}>
                 {errorMessage}
               </Text>
@@ -372,7 +372,7 @@ export default function UpdateModal({
               >
                 {isDownloading ? (
                   <View style={styles.btnRow}>
-                    <ActivityIndicator size="small" color="#ffffff" style={{ marginRight: 8 }} />
+                    <ActivityIndicator size="small" color={Theme.colors.textPrimary} style={{ marginRight: 8 }} />
                     <Text style={styles.primaryBtnText}>Downloading ({Math.round(progress * 100)}%)...</Text>
                   </View>
                 ) : (
@@ -380,7 +380,7 @@ export default function UpdateModal({
                     <Ionicons
                       name={isApkCached ? 'shield-checkmark-outline' : 'cloud-download-outline'}
                       size={18}
-                      color="#ffffff"
+                      color={Theme.colors.textPrimary}
                       style={{ marginRight: 6 }}
                     />
                     <Text style={styles.primaryBtnText}>
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.70)',
+    backgroundColor: withAlpha(Theme.colors.black, 0.7),
   },
   modalDismiss: {
     flex: 1,
@@ -462,8 +462,8 @@ const styles = StyleSheet.create({
   modalContainer: {
     width: '100%',
     backgroundColor: Theme.colors.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: Theme.radii.card,
+    borderTopRightRadius: Theme.radii.card,
     paddingHorizontal: Theme.spacing.padding,
     paddingTop: 10,
     borderTopWidth: 1,
@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
   sheetHandle: {
     width: 44,
     height: 5,
-    borderRadius: 3,
+    borderRadius: Theme.radii.xs,
     backgroundColor: Theme.colors.border,
     alignSelf: 'center',
     marginBottom: 14,
@@ -494,13 +494,13 @@ const styles = StyleSheet.create({
   iconBadge: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    backgroundColor: 'rgba(99, 102, 241, 0.15)',
+    borderRadius: Theme.radii.lg,
+    backgroundColor: Theme.colors.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
     borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.3)',
+    borderColor: withAlpha(Theme.colors.primary, 0.3),
   },
   titleWrapper: {
     flex: 1,
@@ -519,12 +519,12 @@ const styles = StyleSheet.create({
   versionBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: Theme.colors.surfaceGlass,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: Theme.radii.sm,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: withAlpha(Theme.colors.textPrimary, 0.12),
   },
   currentVersionText: {
     fontSize: 11,
@@ -540,10 +540,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginLeft: 8,
-    backgroundColor: 'rgba(165, 180, 252, 0.1)',
+    backgroundColor: withAlpha(Theme.colors.lavender, 0.1),
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: Theme.radii.sm,
   },
   sizeBadgeText: {
     fontSize: 11,
@@ -553,12 +553,12 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: 32,
     height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: Theme.radii.xl,
+    backgroundColor: Theme.colors.border,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: withAlpha(Theme.colors.textPrimary, 0.12),
   },
   releaseNameText: {
     fontSize: 14,
@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
   },
   changelogCard: {
     backgroundColor: Theme.colors.background,
-    borderRadius: 14,
+    borderRadius: Theme.radii.xl,
     padding: 12,
     borderWidth: 1,
     borderColor: Theme.colors.border,
@@ -597,11 +597,11 @@ const styles = StyleSheet.create({
   },
   progressSection: {
     marginBottom: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.05),
     padding: 12,
-    borderRadius: 12,
+    borderRadius: Theme.radii.lg,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.10)',
+    borderColor: Theme.colors.surfaceGlassStrong,
   },
   progressInfoRow: {
     flexDirection: 'row',
@@ -625,36 +625,36 @@ const styles = StyleSheet.create({
   },
   progressBarTrack: {
     height: 6,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: Theme.radii.xs,
+    backgroundColor: Theme.colors.border,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
     backgroundColor: Theme.colors.primary,
-    borderRadius: 3,
+    borderRadius: Theme.radii.xs,
   },
   errorCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderRadius: 10,
+    backgroundColor: withAlpha(Theme.colors.error, 0.1),
+    borderRadius: Theme.radii.md,
     padding: 10,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.25)',
+    borderColor: withAlpha(Theme.colors.error, 0.25),
   },
   errorText: {
     flex: 1,
     fontSize: 12,
-    color: '#ef4444',
+    color: Theme.colors.error,
   },
   infoBox: {
-    backgroundColor: 'rgba(99, 102, 241, 0.08)',
-    borderRadius: 12,
+    backgroundColor: withAlpha(Theme.colors.primary, 0.08),
+    borderRadius: Theme.radii.lg,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.25)',
+    borderColor: withAlpha(Theme.colors.primary, 0.25),
     marginBottom: 12,
   },
   infoHeaderRow: {
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: 46,
-    borderRadius: 13,
+    borderRadius: Theme.radii.lg,
   },
   primaryBtn: {
     backgroundColor: Theme.colors.primary,
@@ -702,11 +702,11 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   downloadingBtn: {
-    backgroundColor: 'rgba(99, 102, 241, 0.85)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.85),
   },
   installBtn: {
-    backgroundColor: '#16a34a', // Green for instant install
-    shadowColor: '#16a34a',
+    backgroundColor: Theme.colors.successDeep, // Green for instant install
+    shadowColor: Theme.colors.successDeep,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -715,7 +715,7 @@ const styles = StyleSheet.create({
   tertiaryActionBtn: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: withAlpha(Theme.colors.textPrimary, 0.12),
   },
   tertiaryActionBtnText: {
     fontSize: 13,
@@ -732,7 +732,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#ffffff',
+    color: Theme.colors.textPrimary,
   },
   gitHubLink: {
     flexDirection: 'row',

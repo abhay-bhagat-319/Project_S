@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, Switch, TextInput, TouchableOpacity, ActivityIn
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { SecureStorageService } from '../services/SecureStorageService';
 import { CacheService } from '../services/CacheService';
 import { SessionLifecycleManager } from '../services/SessionLifecycleManager';
@@ -233,7 +233,7 @@ export default function SettingsScreen({
           <Switch
             value={biometricsEnabled}
             onValueChange={handleToggleBiometrics}
-            trackColor={{ false: '#767577', true: Theme.colors.primary }}
+            trackColor={{ false: Theme.colors.switchTrackOff, true: Theme.colors.primary }}
             thumbColor={Theme.colors.textPrimary}
           />
         </View>
@@ -343,7 +343,7 @@ export default function SettingsScreen({
               </Text>
               {hasUpdate && (
                 <View style={styles.updateAvailablePill}>
-                  {/*<Ionicons name="sparkles" size={11} color="#fef08a" style={{ marginRight: 3 }} />*/}
+                  {/*<Ionicons name="sparkles" size={11} color={Theme.colors.warningSoft} style={{ marginRight: 3 }} />*/}
                   <Text style={styles.updateAvailablePillText}>
                     {updateInfo?.latestVersion
                       ? updateInfo.isCached
@@ -354,7 +354,7 @@ export default function SettingsScreen({
                 </View>
               )}
             </View>
-            <Text style={[styles.settingDescription, hasUpdate && { color: '#ded278ff' }]}>
+            <Text style={[styles.settingDescription, hasUpdate && { color: Theme.colors.warningSoft }]}>
               {hasUpdate
                 ? updateInfo?.isCached
                   ? 'Downloaded & verified — tap to install now'
@@ -363,11 +363,11 @@ export default function SettingsScreen({
             </Text>
           </View>
           {checkingUpdate ? (
-            <ActivityIndicator size="small" color={hasUpdate ? '#eab308' : Theme.colors.primary} />
+            <ActivityIndicator size="small" color={hasUpdate ? Theme.colors.warning : Theme.colors.primary} />
           ) : (
             <DownloadV2Icon
               size={22}
-              color={hasUpdate ? "#eab308" : Theme.colors.primary}
+              color={hasUpdate ? Theme.colors.warning : Theme.colors.primary}
             />
           )}
         </TouchableOpacity>
@@ -381,7 +381,7 @@ export default function SettingsScreen({
             <Text style={styles.settingLabel}>WhatsApp Feedback Group</Text>
             <Text style={styles.settingDescription}>Report bugs, suggest features & chat with devs</Text>
           </View>
-          <Ionicons name="logo-whatsapp" size={20} color="#25D366" />
+          <Ionicons name="logo-whatsapp" size={20} color={Theme.colors.brandWhatsapp} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -409,7 +409,7 @@ export default function SettingsScreen({
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={styles.settingLabel}>Project Credits & Contributors</Text>
               <View style={styles.heartPill}>
-                <Ionicons name="heart" size={10} color="#ec4899" />
+                <Ionicons name="heart" size={10} color={Theme.colors.heart} />
               </View>
             </View>
             <Text style={styles.settingDescription}>Meet the maintainers and open-source contributors</Text>
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     paddingHorizontal: Theme.spacing.padding,
     marginBottom: Theme.spacing.gap * 1.5,
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -573,12 +573,12 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   versionBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: Theme.colors.border,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: Theme.radii.md,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: withAlpha(Theme.colors.textPrimary, 0.12),
   },
   versionBadgeText: {
     color: Theme.colors.lavender,
@@ -586,41 +586,41 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   sizePill: {
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    backgroundColor: withAlpha(Theme.colors.error, 0.12),
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: Theme.radii.sm,
     marginLeft: 8,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.25)',
+    borderColor: withAlpha(Theme.colors.error, 0.25),
   },
   sizePillText: {
-    color: '#f87171',
+    color: Theme.colors.error,
     fontSize: 11,
     fontWeight: '700',
   },
   highlightedUpdateText: {
-    color: '#fef08a',
+    color: Theme.colors.warningSoft,
     fontWeight: '700',
   },
   updateAvailablePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(234, 179, 8, 0.25)',
+    backgroundColor: withAlpha(Theme.colors.warning, 0.25),
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: Theme.radii.sm,
     marginLeft: 8,
     borderWidth: 1,
-    borderColor: 'rgba(234, 179, 8, 0.4)',
+    borderColor: withAlpha(Theme.colors.warning, 0.4),
   },
   updateAvailablePillText: {
-    color: '#fef08a',
+    color: Theme.colors.warningSoft,
     fontSize: 11,
     fontWeight: '700',
   },
   heartPill: {
-    backgroundColor: 'rgba(236, 72, 153, 0.15)',
+    backgroundColor: Theme.colors.heartSoft,
     paddingHorizontal: 6,
     paddingVertical: 3,
     borderRadius: Theme.radii.pill,

@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { ContributorsService, Contributor, CREATOR_PROFILE } from '../services/ContributorsService';
 import { AppConfig } from '../constants/Config';
 
@@ -129,7 +129,7 @@ export default function CreditsModal({ visible, onClose }: CreditsModalProps) {
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
               <View style={styles.heartIconBadge}>
-                <Ionicons name="heart" size={18} color="#ec4899" />
+                <Ionicons name="heart" size={18} color={Theme.colors.heart} />
               </View>
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <Text style={styles.modalTitle}>Project Credits</Text>
@@ -161,7 +161,7 @@ export default function CreditsModal({ visible, onClose }: CreditsModalProps) {
                 />
                 <View style={styles.creatorInfo}>
                   <View style={styles.creatorBadge}>
-                    <Ionicons name="star" size={11} color="#f59e0b" style={{ marginRight: 3 }} />
+                    <Ionicons name="star" size={11} color={Theme.colors.warning} style={{ marginRight: 3 }} />
                     <Text style={styles.creatorBadgeText}>Lead Maintainer</Text>
                   </View>
                   <Text style={styles.creatorName}>{CREATOR_PROFILE.name}</Text>
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    backgroundColor: Theme.colors.overlayStrong,
   },
   backdropPressable: {
     flex: 1,
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     backgroundColor: Theme.colors.border,
-    borderRadius: 2,
+    borderRadius: Theme.radii.xs,
   },
   header: {
     flexDirection: 'row',
@@ -296,8 +296,8 @@ const styles = StyleSheet.create({
   heartIconBadge: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(236, 72, 153, 0.15)',
+    borderRadius: Theme.radii.icon,
+    backgroundColor: Theme.colors.heartSoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   closeBtn: {
     padding: 6,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.05),
   },
   scrollArea: {
     flexGrow: 0,
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.surface,
     borderRadius: Theme.radii.card,
     borderWidth: 1,
-    borderColor: 'rgba(168, 85, 247, 0.3)',
+    borderColor: withAlpha(Theme.colors.primary, 0.3),
     padding: 16,
     marginBottom: 20,
   },
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   creatorAvatar: {
     width: 50,
     height: 50,
-    borderRadius: 25,
+    borderRadius: Theme.radii.cardLg,
     borderWidth: 2,
     borderColor: Theme.colors.primary,
   },
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   creatorBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: withAlpha(Theme.colors.warning, 0.15),
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: Theme.radii.pill,
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   creatorBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#fbbf24',
+    color: Theme.colors.warning,
     textTransform: 'uppercase',
   },
   creatorName: {
@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   countPill: {
-    backgroundColor: 'rgba(168, 85, 247, 0.15)',
+    backgroundColor: Theme.colors.primarySoft,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: Theme.radii.pill,
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   contributorAvatar: {
     width: 38,
     height: 38,
-    borderRadius: 19,
+    borderRadius: Theme.radii.icon,
     backgroundColor: Theme.colors.background,
   },
   contributorInfo: {
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   commitsPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(168, 85, 247, 0.12)',
+    backgroundColor: withAlpha(Theme.colors.primary, 0.12),
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: Theme.radii.pill,
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
   contributeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: Theme.colors.border,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: Theme.radii.pill,

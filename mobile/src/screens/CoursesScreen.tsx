@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { UserCircle, Info, ChartBar, ThumbsUp, BookOpen } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Theme } from '../Theme';
+import { Theme, withAlpha } from '../Theme';
 import { CourseDetail, CourseSRSStatus, Course } from '../services/CacheService';
 import { getCourseDetailFor } from '../utils/courseCatalog';
 import CourseDetailModal from './CourseDetailModal';
@@ -20,17 +20,7 @@ interface CoursesScreenProps {
 }
 
 // 10 subtle, high-legibility solid pastel colors for course code badges
-const COURSE_PASTEL_COLORS: string[] = [
-  '#97f5c9ff', // Soft Sage & Mint
-  '#96daffff', // Soft Ice & Sky
-  '#c6baffff', // Soft Iris & Lavender
-  '#FFC583', // Soft Apricot & Peach
-  '#ffe477ff', // Soft Amber
-  '#ff8b99ff', // Soft Rose & Blush
-  '#C7D2FE', // Soft Periwinkle
-  '#99F6E4', // Soft Aqua & Teal
-  '#c7fa69ff', // Soft Lime
-];
+const COURSE_PASTEL_COLORS: string[] = [...Theme.palettes.courses];
 
 export default function CoursesScreen({
   courses,
@@ -101,7 +91,7 @@ export default function CoursesScreen({
               {/* Title & Instructor */}
               <Text style={styles.courseTitle}>{item.courseTitle}</Text>
               <View style={styles.instructorRow}>
-                <UserCircle weight="duotone" size={15} color="rgba(255, 255, 255, 0.65)" />
+                <UserCircle weight="duotone" size={15} color={withAlpha(Theme.colors.textPrimary, 0.65)} />
                 <Text style={styles.instructorText} numberOfLines={1}>
                   {item.instructor || 'Instructor Not Assigned'}
                 </Text>
@@ -114,7 +104,7 @@ export default function CoursesScreen({
                   onPress={() => handleOpenInfo(item)}
                   activeOpacity={0.75}
                 >
-                  <Info weight="duotone" size={15} color="#FFFFFF" />
+                  <Info weight="duotone" size={15} color={Theme.colors.textPrimary} />
                   <Text style={styles.actionButtonText} numberOfLines={1}>Course Info</Text>
                 </TouchableOpacity>
 
@@ -123,7 +113,7 @@ export default function CoursesScreen({
                   onPress={() => handleOpenMarks(item)}
                   activeOpacity={0.75}
                 >
-                  <ChartBar weight="duotone" size={15} color="#FFFFFF" />
+                  <ChartBar weight="duotone" size={15} color={Theme.colors.textPrimary} />
                   <Text style={styles.actionButtonText} numberOfLines={1}>Marks</Text>
                 </TouchableOpacity>
 
@@ -138,7 +128,7 @@ export default function CoursesScreen({
                   disabled={!onOpenSrs}
                   activeOpacity={0.75}
                 >
-                  <ThumbsUp weight="duotone" size={15} color="#FFFFFF" />
+                  <ThumbsUp weight="duotone" size={15} color={Theme.colors.textPrimary} />
                   <Text style={styles.actionButtonText} numberOfLines={1}>SRS</Text>
                 </TouchableOpacity>
               </View>
@@ -201,12 +191,12 @@ const styles = StyleSheet.create({
   },
   courseCard: {
     backgroundColor: Theme.colors.surface,
-    borderRadius: 24,
+    borderRadius: Theme.radii.cardLg,
     padding: 16,
     marginBottom: Theme.spacing.gap,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -224,12 +214,12 @@ const styles = StyleSheet.create({
     borderRadius: Theme.radii.pill,
     alignSelf: 'flex-start',
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.06)',
+    borderColor: withAlpha(Theme.colors.black, 0.06),
   },
   courseCode: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0F172A',
+    color: Theme.colors.textDark,
     letterSpacing: 0.5,
   },
   headerRightBadges: {
@@ -241,20 +231,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4.5,
     borderRadius: Theme.radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: Theme.colors.surfaceGlass,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: Theme.colors.border,
   },
   metaChipText: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.82)',
+    color: withAlpha(Theme.colors.textPrimary, 0.82),
     letterSpacing: 0.2,
   },
   courseTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     marginBottom: 5,
     lineHeight: 24,
   },
@@ -266,7 +256,7 @@ const styles = StyleSheet.create({
   instructorText: {
     fontSize: 13,
     fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.65)', // Improved contrast & readability
+    color: withAlpha(Theme.colors.textPrimary, 0.65), // Improved contrast & readability
     marginLeft: 6,
     flex: 1,
   },
@@ -275,22 +265,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.09)',
+    borderTopColor: withAlpha(Theme.colors.textPrimary, 0.09),
     paddingTop: 15,
   },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.09)', // Prominent elevated glass surface
+    backgroundColor: withAlpha(Theme.colors.textPrimary, 0.09), // Prominent elevated glass surface
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)', // Crisp structural border
+    borderColor: withAlpha(Theme.colors.textPrimary, 0.18), // Crisp structural border
     paddingVertical: 10,
     paddingLeft: 8, // Optical alignment: 2px less padding on leading icon side
     paddingRight: 10, // Full padding on trailing text side
     borderRadius: Theme.radii.pill,
     gap: 6,
-    shadowColor: '#000',
+    shadowColor: Theme.colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 3,
@@ -313,7 +303,7 @@ const styles = StyleSheet.create({
   actionButtonText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: Theme.colors.textPrimary,
     letterSpacing: 0.2,
   },
   emptyContainer: {
