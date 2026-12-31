@@ -34,8 +34,8 @@ export const Theme = {
   },
 
   layout: {
-    navBarHeight: 60,
-    navBarBaseBottom: 12,
-    baseScrollBottomPadding: 96,
+    navBarHeight: 66,
+    navBarBaseBottom: 14,
+    baseScrollBottomPadding: 104,
   }
 };

@@ -40,13 +40,12 @@ import SyncProgressIndicator from './src/components/SyncProgressIndicator';
 const profileLottie = require('./assets/lottie/profile.json');
 const attendanceLottie = require('./assets/lottie/attendance.json');
 const coursesLottie = require('./assets/lottie/book_courses.json');
-const portalLottie = require('./assets/lottie/globe.json');
 const settingsLottie = require('./assets/lottie/settings.json');
 
 type AppState = 'INITIALIZING' | 'NEEDS_CONSENT' | 'NEEDS_LOGIN' | 'LOCKED' | 'LOGGED_IN';
-type TabName = 'Profile' | 'Attendance' | 'Courses' | 'Portal' | 'Settings';
+type TabName = 'Profile' | 'Attendance' | 'Courses' | 'Settings';
 
-const TABS: TabName[] = ['Profile', 'Attendance', 'Courses', 'Portal', 'Settings'];
+const TABS: TabName[] = ['Profile', 'Attendance', 'Courses', 'Settings'];
 const getTabIndex = (tab: TabName): number => Math.max(0, TABS.indexOf(tab));
 const getTabFromIndex = (index: number): TabName =>
   TABS[Math.max(0, Math.min(TABS.length - 1, index))] ?? 'Profile';
@@ -79,7 +78,7 @@ const TabHeader = React.memo(
     return (
       <View style={styles.header}>
         <Text style={styles.headerTitle}>
-          {displayTab === 'Courses' ? 'My Courses' : displayTab === 'Portal' ? 'Shiksha Portal' : displayTab}
+          {displayTab === 'Courses' ? 'My Courses' : displayTab}
         </Text>
         {syncActive && (
           <View style={styles.syncSpinner}>
@@ -99,6 +98,18 @@ interface BottomNavBarProps {
   blurTargetRef: React.RefObject<React.ComponentRef<typeof BlurTargetView> | null>;
   onTabPress: (tab: TabName) => void;
 }
+
+const NAV_ITEMS: Array<{
+  tab: TabName;
+  source: any;
+  cacheKey: string;
+  speed?: number;
+}> = [
+  { tab: 'Profile', source: profileLottie, cacheKey: 'profile' },
+  { tab: 'Attendance', source: attendanceLottie, cacheKey: 'attendance' },
+  { tab: 'Courses', source: coursesLottie, cacheKey: 'courses', speed: 2.0 },
+  { tab: 'Settings', source: settingsLottie, cacheKey: 'settings', speed: 1.0 },
+];
 
 const BottomNavBar = React.memo(
   forwardRef<TabPreviewHandle, BottomNavBarProps>(function BottomNavBar(
@@ -122,101 +133,46 @@ const BottomNavBar = React.memo(
     );
 
     return (
-      <View style={[styles.navBarWrapper, { bottom: bottomOffset }]}>
+      <View style={[styles.navBarWrapper, { bottom: bottomOffset }]} pointerEvents="box-none">
         <View style={styles.navBarContainer}>
           <BlurView
-            intensity={50}
-            tint={Platform.OS === 'ios' ? 'systemThickMaterialDark' : 'dark'}
+            intensity={75}
+            tint={Platform.OS === 'ios' ? 'systemChromeMaterialDark' : 'dark'}
             blurMethod="dimezisBlurView"
             blurTarget={blurTargetRef}
-            blurReductionFactor={1.5}
+            blurReductionFactor={2}
             style={styles.navBar}
           >
-            <TouchableOpacity
-              style={[styles.navItem, displayTab === 'Profile' && styles.activeNavItem]}
-              onPress={() => onTabPress('Profile')}
-              activeOpacity={0.7}
-            >
-              <InteractiveTabIcon
-                source={profileLottie}
-                cacheKey="profile"
-                isActive={displayTab === 'Profile'}
-                size={26}
-                activeColor="#FFFFFF"
-                inactiveColor="#FFFFFF"
-                triggerNonce={tabNonce.Profile}
-              />
-            </TouchableOpacity>
+            {NAV_ITEMS.map(({ tab, source, cacheKey, speed }) => {
+              const isActive = displayTab === tab;
+              const showBadge = tab === 'Settings' && hasUpdate;
 
-            <TouchableOpacity
-              style={[styles.navItem, displayTab === 'Attendance' && styles.activeNavItem]}
-              onPress={() => onTabPress('Attendance')}
-              activeOpacity={0.7}
-            >
-              <InteractiveTabIcon
-                source={attendanceLottie}
-                cacheKey="attendance"
-                isActive={displayTab === 'Attendance'}
-                size={26}
-                activeColor="#FFFFFF"
-                inactiveColor="#FFFFFF"
-                triggerNonce={tabNonce.Attendance}
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.navItem, displayTab === 'Courses' && styles.activeNavItem]}
-              onPress={() => onTabPress('Courses')}
-              activeOpacity={0.7}
-            >
-              <InteractiveTabIcon
-                source={coursesLottie}
-                cacheKey="courses"
-                isActive={displayTab === 'Courses'}
-                size={26}
-                speed={2.0}
-                activeColor="#FFFFFF"
-                inactiveColor="#FFFFFF"
-                triggerNonce={tabNonce.Courses}
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.navItem, displayTab === 'Portal' && styles.activeNavItem]}
-              onPress={() => onTabPress('Portal')}
-              activeOpacity={0.7}
-            >
-              <InteractiveTabIcon
-                source={portalLottie}
-                cacheKey="globe_lock"
-                isActive={displayTab === 'Portal'}
-                size={26}
-                speed={2.0}
-                activeColor="#FFFFFF"
-                inactiveColor="#FFFFFF"
-                triggerNonce={tabNonce.Portal}
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.navItem, displayTab === 'Settings' && styles.activeNavItem]}
-              onPress={() => onTabPress('Settings')}
-              activeOpacity={0.7}
-            >
-              <View style={styles.iconContainer}>
-                <InteractiveTabIcon
-                  source={settingsLottie}
-                  cacheKey="settings"
-                  isActive={displayTab === 'Settings'}
-                  size={26}
-                  speed={1.0}
-                  activeColor="#FFFFFF"
-                  inactiveColor="#FFFFFF"
-                  triggerNonce={tabNonce.Settings}
-                />
-                {hasUpdate && <View style={styles.badgeDot} />}
-              </View>
-            </TouchableOpacity>
+              return (
+                <TouchableOpacity
+                  key={tab}
+                  style={[styles.navItem, isActive && styles.activeNavItem]}
+                  onPress={() => onTabPress(tab)}
+                  activeOpacity={0.75}
+                  accessibilityRole="tab"
+                  accessibilityLabel={tab}
+                  accessibilityState={{ selected: isActive }}
+                >
+                  <View style={styles.iconContainer}>
+                    <InteractiveTabIcon
+                      source={source}
+                      cacheKey={cacheKey}
+                      isActive={isActive}
+                      size={27}
+                      speed={speed}
+                      activeColor="#FFFFFF"
+                      inactiveColor="#FFFFFF"
+                      triggerNonce={tabNonce[tab]}
+                    />
+                    {showBadge && <View style={styles.badgeDot} />}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </BlurView>
         </View>
       </View>
@@ -242,10 +198,10 @@ function AppContent() {
     Profile: 0,
     Attendance: 0,
     Courses: 0,
-    Portal: 0,
     Settings: 0,
   });
   const [subScreen, setSubScreen] = useState<'academic_schedules' | 'reports' | 'timetable' | null>(null);
+  const [portalOverlayVisible, setPortalOverlayVisible] = useState(false);
   const pagerRef = useRef<PagerView>(null);
   const blurTargetRef = useRef<React.ComponentRef<typeof BlurTargetView>>(null);
 
@@ -303,14 +259,13 @@ function AppContent() {
         return true;
       }
 
-      // 4. If on Portal tab, check if WebView has back history
-      if (activeTab === 'Portal') {
+      // 4. If SRS/Portal overlay is open, check if WebView has back history or close it
+      if (portalOverlayVisible) {
         const handledByWebview = portalWebviewRef.current?.handleBackPress();
         if (handledByWebview) {
           return true;
         }
-        // If webview cannot go back, switch to Profile tab
-        handleTabPress('Profile');
+        setPortalOverlayVisible(false);
         return true;
       }
 
@@ -336,7 +291,7 @@ function AppContent() {
 
     const backSubscription = BackHandler.addEventListener('hardwareBackPress', handleBackPress);
     return () => backSubscription.remove();
-  }, [appState, updateModalVisible, subScreen, activeTab]);
+  }, [appState, updateModalVisible, subScreen, portalOverlayVisible, activeTab]);
 
   useEffect(() => {
     bootstrapApp();
@@ -677,6 +632,7 @@ function AppContent() {
     setAttendanceBufferMode('true');
     setCredentials(null);
     setSubScreen(null);
+    setPortalOverlayVisible(false);
     activeTabRef.current = 'Profile';
     previewTabRef.current = 'Profile';
     headerRef.current?.setPreviewTab('Profile');
@@ -694,7 +650,7 @@ function AppContent() {
   const handleOpenSrs = (courseCode: string) => {
     const srsUrl = `https://shiksha.iiserb.ac.in/secure/studentSRS/${encodeURIComponent(courseCode)}`;
     setPortalTargetUrl(srsUrl);
-    handleTabPress('Portal');
+    setPortalOverlayVisible(true);
   };
 
   const handleTabPress = useCallback((tab: TabName) => {
@@ -714,7 +670,7 @@ function AppContent() {
     setActiveTab(tab);
   }, []);
 
-  const isPagerScrollEnabled = activeTab !== 'Portal' && subScreen === null;
+  const isPagerScrollEnabled = subScreen === null && !portalOverlayVisible;
 
   const handlePageScroll = useCallback((e: any) => {
     const { position, offset } = e.nativeEvent;
@@ -774,7 +730,7 @@ function AppContent() {
               onPageScroll={handlePageScroll}
               onPageSelected={handlePageSelected}
               scrollEnabled={isPagerScrollEnabled}
-              offscreenPageLimit={4}
+              offscreenPageLimit={3}
               overScrollMode="always"
             >
               {/* Tab 0: Profile / Dashboard */}
@@ -839,18 +795,7 @@ function AppContent() {
                 />
               </View>
 
-              {/* Tab 3: Portal */}
-              <View key="portal_page" style={styles.pageContainer}>
-                <PortalWebviewScreen
-                  ref={portalWebviewRef}
-                  credentials={credentials}
-                  isActive={activeTab === 'Portal'}
-                  targetUrl={portalTargetUrl}
-                  onClearTargetUrl={() => setPortalTargetUrl(null)}
-                />
-              </View>
-
-              {/* Tab 4: Settings */}
+              {/* Tab 3: Settings */}
               <View key="settings_page" style={styles.pageContainer}>
                 <SettingsScreen
                   onLogout={handleLogoutSuccess}
@@ -902,16 +847,64 @@ function AppContent() {
             </Svg>
           </View>
 
-          {/* Custom Floating Glassmorphic Pill 5-Item Bottom Navigation Bar */}
-          <BottomNavBar
-            ref={navBarRef}
-            activeTab={activeTab}
-            tabNonce={tabNonce}
-            hasUpdate={!!updateInfo?.hasUpdate}
-            bottomOffset={Math.max(16, insets.bottom + Theme.layout.navBarBaseBottom)}
-            blurTargetRef={blurTargetRef}
-            onTabPress={handleTabPress}
-          />
+          {/* Custom Floating Apple Liquid Glass Pill 4-Item Bottom Navigation Bar */}
+          {!portalOverlayVisible && (
+            <BottomNavBar
+              ref={navBarRef}
+              activeTab={activeTab}
+              tabNonce={tabNonce}
+              hasUpdate={!!updateInfo?.hasUpdate}
+              bottomOffset={Math.max(16, insets.bottom + Theme.layout.navBarBaseBottom)}
+              blurTargetRef={blurTargetRef}
+              onTabPress={handleTabPress}
+            />
+          )}
+
+          {/* Hidden/overlay Portal WebView kept mounted for SRS links, PDF fallback, and logout cookie purge */}
+          <View
+            style={[
+              styles.portalOverlay,
+              { paddingTop: insets.top },
+              !portalOverlayVisible && styles.portalOverlayHidden,
+            ]}
+            pointerEvents={portalOverlayVisible ? 'auto' : 'none'}
+          >
+            {portalOverlayVisible && (
+              <View style={styles.portalOverlayHeader}>
+                <TouchableOpacity
+                  style={styles.portalBackButton}
+                  onPress={() => {
+                    const handledByWebview = portalWebviewRef.current?.handleBackPress();
+                    if (!handledByWebview) {
+                      setPortalOverlayVisible(false);
+                    }
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Back"
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Ionicons name="chevron-back" size={22} color={Theme.colors.textPrimary} />
+                </TouchableOpacity>
+                <Text style={styles.headerTitle}>Shiksha Portal</Text>
+                <TouchableOpacity
+                  style={styles.portalBackButton}
+                  onPress={() => setPortalOverlayVisible(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close portal"
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Ionicons name="close" size={20} color={Theme.colors.textSecondary} />
+                </TouchableOpacity>
+              </View>
+            )}
+            <PortalWebviewScreen
+              ref={portalWebviewRef}
+              credentials={credentials}
+              isActive={portalOverlayVisible}
+              targetUrl={portalTargetUrl}
+              onClearTargetUrl={() => setPortalTargetUrl(null)}
+            />
+          </View>
         </View>
       )}
 
@@ -981,15 +974,16 @@ const styles = StyleSheet.create({
   navBarWrapper: {
     position: 'absolute',
     bottom: 24,
-    left: 16,
-    right: 16,
+    left: 0,
+    right: 0,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
     zIndex: 50,
   },
   navBarContainer: {
-    width: '100%',
+    width: 312,
+    maxWidth: '90%',
     borderRadius: Theme.radii.pill,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 10 },
@@ -999,33 +993,61 @@ const styles = StyleSheet.create({
   },
   navBar: {
     flexDirection: 'row',
-    backgroundColor: Platform.OS === 'ios' ? 'rgba(40, 44, 58, 0.42)' : 'rgba(26, 29, 40, 0.55)',
+    backgroundColor: Platform.OS === 'ios' ? 'rgba(28, 30, 40, 0.72)' : 'rgba(26, 28, 38, 0.84)',
     borderRadius: Theme.radii.pill,
-    height: 60,
+    height: Theme.layout.navBarHeight,
     width: '100%',
     alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingHorizontal: 6,
-    borderWidth: 1.2,
-    borderColor: 'rgba(255, 255, 255, 0.20)',
+    justifyContent: 'space-between',
+    paddingHorizontal: 7,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
     overflow: 'hidden',
   },
   navItem: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    flex: 1,
+    height: 52,
+    borderRadius: Theme.radii.pill,
     justifyContent: 'center',
     alignItems: 'center',
   },
   activeNavItem: {
-    backgroundColor: Theme.colors.primary,
-    shadowColor: Theme.colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.45,
-    shadowRadius: 8,
-    elevation: 4,
+    backgroundColor: 'rgba(139, 120, 255, 0.90)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
+    borderColor: 'rgba(255, 255, 255, 0.24)',
+  },
+  portalOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#151515',
+    zIndex: 60,
+  },
+  portalOverlayHidden: {
+    opacity: 0,
+    width: 0,
+    height: 0,
+    overflow: 'hidden',
+  },
+  portalOverlayHeader: {
+    height: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: Theme.colors.border,
+  },
+  portalBackButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   iconContainer: {
     position: 'relative',

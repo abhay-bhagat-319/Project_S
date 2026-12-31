@@ -14,7 +14,7 @@ const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface DashboardScreenProps {
   profileData: ProfileData | null;
-  onNavigateToTab?: (tab: 'Profile' | 'Attendance' | 'Courses' | 'Portal' | 'Settings') => void;
+  onNavigateToTab?: (tab: 'Profile' | 'Attendance' | 'Courses' | 'Settings') => void;
   onOpenAcademicSchedules?: () => void;
   onOpenReports?: () => void;
   onOpenTimetable?: () => void;
