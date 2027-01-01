@@ -504,11 +504,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     borderRadius: Theme.radii.widget,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
-    shadowRadius: 8,
-    elevation: 4,
   },
   cardContent: {
     flexDirection: 'row',

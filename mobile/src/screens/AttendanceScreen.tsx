@@ -958,11 +958,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     marginBottom: Theme.spacing.gap,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
-    shadowRadius: 8,
-    elevation: Theme.isDark ? 4 : 2,
   },
   warningCard: { borderColor: Theme.colors.error, borderWidth: 1.5 },
   simulatedCard: { borderColor: withAlpha(Theme.colors.primary, 0.55), borderWidth: 1.5 },
@@ -1270,7 +1265,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
   },
   chipActive: { backgroundColor: Theme.colors.primary, borderColor: Theme.colors.primary },
   chipText: { fontSize: 12, color: Theme.colors.textSecondary, fontWeight: '600' },
-  chipTextActive: { color: Theme.colors.onPrimary },
+  chipTextActive: { color: Theme.colors.textDark },
 
   // Records List
   recordsListContainer: { paddingHorizontal: 16, paddingBottom: 20 },
@@ -1377,7 +1372,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     alignItems: 'center',
   },
   infoCloseBtnText: {
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontSize: 13,
     fontWeight: '700',
   },

@@ -638,7 +638,7 @@ export default function TimetableScreen({
           <Ionicons
             name="business-outline"
             size={15}
-            color={pressedAction === 'rooms' ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
+            color={pressedAction === 'rooms' ? theme.colors.textDark : theme.colors.textSecondary}
           />
           <Text
             style={[
@@ -663,7 +663,7 @@ export default function TimetableScreen({
             <Ionicons
               name="arrow-undo-outline"
               size={17}
-              color={pressedAction === 'reset' ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
+              color={pressedAction === 'reset' ? theme.colors.textDark : theme.colors.textSecondary}
             />
           </TouchableOpacity>
 
@@ -682,7 +682,7 @@ export default function TimetableScreen({
             <Ionicons
               name={editMode ? 'checkmark' : 'create-outline'}
               size={17}
-              color={editMode || pressedAction === 'edit' ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
+              color={editMode || pressedAction === 'edit' ? theme.colors.textDark : theme.colors.textSecondary}
             />
           </TouchableOpacity>
 
@@ -698,7 +698,7 @@ export default function TimetableScreen({
             <Ionicons
               name="share-social-outline"
               size={17}
-              color={pressedAction === 'export' ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
+              color={pressedAction === 'export' ? theme.colors.textDark : theme.colors.textSecondary}
             />
           </TouchableOpacity>
         </View>
@@ -726,10 +726,10 @@ export default function TimetableScreen({
                 style={[
                   styles.dayDot,
                   isToday
-                    ? { backgroundColor: isSelected ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.primary }
+                    ? { backgroundColor: isSelected ? theme.colors.textDark : theme.colors.primary }
                     : hasClasses
                     ? {
-                        backgroundColor: isSelected ? withAlpha(theme.isDark ? theme.colors.textDark : theme.colors.onPrimary, 0.35) : theme.colors.borderGlass,
+                        backgroundColor: isSelected ? withAlpha(theme.colors.textDark, 0.35) : theme.colors.borderGlass,
                       }
                     : { backgroundColor: 'transparent' },
                 ]}
@@ -754,7 +754,7 @@ export default function TimetableScreen({
           <Ionicons
             name="add-circle-outline"
             size={19}
-            color={editorVisible || pressedAction === 'add' ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
+            color={editorVisible || pressedAction === 'add' ? theme.colors.textDark : theme.colors.textSecondary}
           />
           <Text
             style={[
@@ -1440,7 +1440,7 @@ export default function TimetableScreen({
                       <Ionicons
                         name="phone-portrait-outline"
                         size={15}
-                        color={active ? (theme.isDark ? theme.colors.textDark : theme.colors.onPrimary) : theme.colors.textSecondary}
+                        color={active ? theme.colors.textDark : theme.colors.textSecondary}
                         style={
                           mode === 'horizontal'
                             ? { transform: [{ rotate: '-90deg' }], marginRight: 2 }
@@ -1512,13 +1512,13 @@ export default function TimetableScreen({
                   activeOpacity={0.85}
                 >
                   {exportBusy === 'save' ? (
-                    <ActivityIndicator size="small" color={theme.isDark ? theme.colors.textDark : theme.colors.onPrimary} />
+                    <ActivityIndicator size="small" color={theme.colors.textDark} />
                   ) : (
                     <>
                       <Ionicons
                         name="download-outline"
                         size={17}
-                        color={theme.isDark ? theme.colors.textDark : theme.colors.onPrimary}
+                        color={theme.colors.textDark}
                       />
                       <Text style={styles.exportPrimaryBtnText}>Save PNG</Text>
                     </>
@@ -1629,7 +1629,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     borderColor: Theme.colors.primary,
   },
   actionPillTextActive: {
-    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontWeight: '700',
   },
   dayStripContainer: {
@@ -1657,7 +1657,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     color: Theme.colors.textSecondary,
   },
   dayPillTextSelected: {
-    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontWeight: '700',
   },
   dayDot: {
@@ -1946,11 +1946,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     borderWidth: 1,
     borderColor: Theme.colors.border,
     marginTop: 8,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    elevation: 0,
   },
   emptyTitle: {
     fontSize: 16,
@@ -2118,7 +2113,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     color: Theme.colors.textSecondary,
   },
   modalDayChipTextActive: {
-    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontWeight: '700',
   },
   timeSteppersRow: {
@@ -2216,7 +2211,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
   modalSaveBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
   },
   exportModalOverlay: {
     flex: 1,
@@ -2264,7 +2259,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     color: Theme.colors.textSecondary,
   },
   exportToggleTextActive: {
-    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontWeight: '700',
   },
   exportPreviewFrame: {
@@ -2311,6 +2306,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
   exportPrimaryBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: Theme.isDark ? Theme.colors.textDark : Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
   },
 });

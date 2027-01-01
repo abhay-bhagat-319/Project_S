@@ -81,10 +81,10 @@ const DARK_PALETTE: Palette = {
   overlayDeep: '#05060A',       // Fullscreen lightbox backdrop base
 
   // Brand & pastel accents
-  primary: '#8B78FF',           // Primary violet
-  primaryDeep: '#312E81',       // Deep indigo fill (background download pill)
-  onPrimary: '#FFFFFF',         // High-contrast foreground on solid brand/semantic buttons
-  lavender: '#E2DCFF',          // Pastel lavender
+  primary: '#14b4fc',           // Primary cyan-blue accent
+  primaryDeep: '#0B4F75',       // Deep cyan-blue fill (background download pill)
+  onPrimary: '#FFFFFF',         // High-contrast foreground on solid dark/semantic buttons
+  lavender: '#AEE6FF',          // Soft ice-blue complementary accent
   pink: '#F99FC6',              // Pastel pink
   heart: '#EC4899',             // Rose heart / sponsor accent
   mint: '#60CC77',              // Pastel mint
@@ -111,7 +111,7 @@ const DARK_PALETTE: Palette = {
   switchOutline: '#938F99',
   switchThumbOff: '#938F99',
   switchThumbOn: '#FFFFFF',
-  switchOnIcon: '#4F3BC2',
+  switchOnIcon: '#0B6FA4',
   switchOffIcon: '#2B2930',
 
   brandWhatsapp: '#25D366',     // Third-party WhatsApp logo green
@@ -130,10 +130,10 @@ const LIGHT_PALETTE: Palette = {
   overlayDeep: '#0F111A',       // Fullscreen lightbox backdrop base
 
   // Brand & accents tuned for contrast on light surfaces
-  primary: '#6D56F5',           // Crisp brand violet
-  primaryDeep: '#312E81',       // Deep indigo fill (background download pill)
-  onPrimary: '#FFFFFF',         // High-contrast foreground on solid brand/semantic buttons
-  lavender: '#5B47D6',          // Accessible deep violet accent for light backgrounds
+  primary: '#14b4fc',           // Primary cyan-blue accent
+  primaryDeep: '#0B4F75',       // Deep cyan-blue fill (background download pill)
+  onPrimary: '#FFFFFF',         // High-contrast foreground on solid dark/semantic buttons
+  lavender: '#0284C7',          // Accessible deep cyan-blue accent for light backgrounds
   pink: '#DB2777',              // Accessible rose-pink
   heart: '#DB2777',             // Rose heart / sponsor accent
   mint: '#16A34A',              // Crisp accessible mint/green
@@ -160,7 +160,7 @@ const LIGHT_PALETTE: Palette = {
   switchOutline: '#79747E',
   switchThumbOff: '#79747E',
   switchThumbOn: '#FFFFFF',
-  switchOnIcon: '#4F3BC2',
+  switchOnIcon: '#0B6FA4',
   switchOffIcon: '#E6E0EC',
 
   brandWhatsapp: '#16A34A',     // Accessible WhatsApp green on light surface

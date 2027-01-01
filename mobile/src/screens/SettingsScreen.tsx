@@ -503,11 +503,6 @@ const createStyles = (Theme: AppTheme) => ({
     borderColor: Theme.colors.border,
     paddingHorizontal: Theme.spacing.padding,
     marginBottom: Theme.spacing.gap * 1.5,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
-    shadowRadius: 8,
-    elevation: Theme.isDark ? 4 : 2,
   },
   settingItem: {
     flexDirection: 'row' as const,
@@ -571,7 +566,7 @@ const createStyles = (Theme: AppTheme) => ({
     marginTop: 6,
   },
   saveBtnText: {
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontSize: 14,
     fontWeight: 'bold' as const,
   },

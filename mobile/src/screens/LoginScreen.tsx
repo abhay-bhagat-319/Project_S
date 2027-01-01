@@ -285,7 +285,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     marginTop: 8,
   },
   loginBtnText: {
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontSize: 16,
     fontWeight: 'bold',
   },

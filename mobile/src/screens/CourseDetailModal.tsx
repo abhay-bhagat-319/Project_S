@@ -391,7 +391,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     borderRadius: Theme.radii.pill,
   },
   codeBadgeText: {
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontWeight: 'bold',
     fontSize: 12,
   },

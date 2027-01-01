@@ -168,11 +168,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: Theme.radii.xl,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 8,
     borderWidth: 1,
   },
   downloadingContainer: {

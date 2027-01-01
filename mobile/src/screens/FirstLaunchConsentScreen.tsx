@@ -225,7 +225,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
           accessibilityState={{ checked }}
         >
           <View style={[styles.checkboxBox, checked && styles.checkboxBoxChecked]}>
-            {checked && <Ionicons name="checkmark" size={16} color={theme.colors.onPrimary} />}
+            {checked && <Ionicons name="checkmark" size={16} color={theme.colors.textDark} />}
           </View>
           <Text style={styles.checkboxText}>
             I understand that tapping &ldquo;OK, I understand&rdquo; sends one anonymized ping solely
@@ -250,7 +250,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
           accessibilityState={{ disabled: !checked || submitting }}
         >
           {submitting ? (
-            <ActivityIndicator size="small" color={theme.colors.onPrimary} />
+            <ActivityIndicator size="small" color={theme.colors.textDark} />
           ) : (
             <>
               <Text
@@ -264,7 +264,7 @@ export default function FirstLaunchConsentScreen({ onAccepted }: FirstLaunchCons
               <Ionicons
                 name="arrow-forward"
                 size={18}
-                color={checked ? theme.colors.onPrimary : theme.colors.textSecondary}
+                color={checked ? theme.colors.textDark : theme.colors.textSecondary}
                 style={{ marginLeft: 8 }}
               />
             </>
@@ -475,7 +475,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     borderColor: Theme.colors.border,
   },
   confirmBtnText: {
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontSize: 16,
     fontWeight: 'bold',
   },

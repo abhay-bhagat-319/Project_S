@@ -199,11 +199,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     marginBottom: Theme.spacing.gap,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
-    shadowRadius: 8,
-    elevation: Theme.isDark ? 4 : 2,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -283,16 +278,9 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     paddingRight: 10, // Full padding on trailing text side
     borderRadius: Theme.radii.pill,
     gap: 6,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 2,
   },
   actionButtonDisabled: {
     opacity: 0.4,
-    elevation: 0,
-    shadowOpacity: 0,
   },
   infoButton: {
     flex: 1.3,

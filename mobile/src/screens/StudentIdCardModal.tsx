@@ -942,11 +942,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
   },
   cardShadowFrame: {
     borderRadius: Theme.radii.lg,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.45,
-    shadowRadius: 18,
-    elevation: 10,
   },
   flipHint: {
     color: withAlpha(Theme.colors.onPrimary, 0.78),
@@ -978,7 +973,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     fontWeight: '600',
   },
   sidePillTextActive: {
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontWeight: '700',
   },
   syncNudge: {
@@ -1012,7 +1007,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     backgroundColor: Theme.colors.primary,
   },
   syncNowText: {
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontSize: 12,
     fontWeight: '700',
   },

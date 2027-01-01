@@ -375,7 +375,7 @@ export default function UpdateModal({
               >
                 {isDownloading ? (
                   <View style={styles.btnRow}>
-                    <ActivityIndicator size="small" color={theme.colors.onPrimary} style={{ marginRight: 8 }} />
+                    <ActivityIndicator size="small" color={theme.colors.textDark} style={{ marginRight: 8 }} />
                     <Text style={styles.primaryBtnText}>Downloading ({Math.round(progress * 100)}%)...</Text>
                   </View>
                 ) : (
@@ -383,10 +383,10 @@ export default function UpdateModal({
                     <Ionicons
                       name={isApkCached ? 'shield-checkmark-outline' : 'cloud-download-outline'}
                       size={18}
-                      color={theme.colors.onPrimary}
+                      color={isApkCached ? theme.colors.onPrimary : theme.colors.textDark}
                       style={{ marginRight: 6 }}
                     />
-                    <Text style={styles.primaryBtnText}>
+                    <Text style={[styles.primaryBtnText, isApkCached && { color: theme.colors.onPrimary }]}>
                       {isApkCached
                         ? 'Install Now'
                         : !hasVerifiedChecksum
@@ -698,22 +698,12 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
   },
   primaryBtn: {
     backgroundColor: Theme.colors.primary,
-    shadowColor: Theme.colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
   },
   downloadingBtn: {
     backgroundColor: withAlpha(Theme.colors.primary, 0.85),
   },
   installBtn: {
     backgroundColor: Theme.colors.successDeep, // Green for instant install
-    shadowColor: Theme.colors.successDeep,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
   },
   tertiaryActionBtn: {
     backgroundColor: 'transparent',
@@ -735,7 +725,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
   primaryBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
   },
   gitHubLink: {
     flexDirection: 'row',

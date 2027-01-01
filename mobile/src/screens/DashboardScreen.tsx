@@ -15,7 +15,7 @@ const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface DashboardScreenProps {
   profileData: ProfileData | null;
-  onNavigateToTab?: (tab: 'Profile' | 'Attendance' | 'Courses' | 'Settings') => void;
+  onNavigateToTab?: (tab: 'Profile' | 'Attendance' | 'Courses' | 'Portal' | 'Settings') => void;
   onOpenAcademicSchedules?: () => void;
   onOpenReports?: () => void;
   onOpenTimetable?: () => void;
@@ -558,11 +558,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     borderWidth: 1,
     borderColor: Theme.colors.border,
     marginBottom: Theme.spacing.gap * 1.5,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
-    shadowRadius: 8,
-    elevation: 4,
   },
   avatarContainer: {
     width: 80,
@@ -651,11 +646,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     borderColor: Theme.colors.border,
     minHeight: 68,
     position: 'relative',
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 2,
   },
   quickActionIconContainer: {
     width: 30,
@@ -687,7 +677,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     paddingVertical: 1.5,
     borderRadius: Theme.radii.sm,
     zIndex: 10,
-    elevation: 3,
   },
   soonPillText: {
     color: Theme.colors.textPrimary,
@@ -705,11 +694,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     width: '48%',
     borderRadius: Theme.radii.widget,
     overflow: 'hidden',
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
-    shadowRadius: 8,
-    elevation: 4,
   },
   progressBadge: {
     width: '100%',
@@ -750,11 +734,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     paddingVertical: Theme.spacing.padding,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: Theme.isDark ? 0.25 : 0.08,
-    shadowRadius: 8,
-    elevation: 4,
   },
   chartLegend: {
     flexDirection: 'row',

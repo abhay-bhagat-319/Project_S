@@ -1192,7 +1192,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     color: Theme.colors.textSecondary,
   },
   modeTabTextActive: {
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
   },
   classFiltersBlock: {
     paddingHorizontal: 16,
@@ -1362,7 +1362,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     justifyContent: 'center',
   },
   dropdownDoneBtnText: {
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1406,11 +1406,6 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     borderColor: Theme.colors.border,
     padding: 14,
     gap: 8,
-    shadowColor: Theme.colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    elevation: 0,
   },
   roomHeader: {
     flexDirection: 'row',
@@ -1642,7 +1637,7 @@ const createStyles = (Theme: AppTheme) => StyleSheet.create({
     backgroundColor: Theme.colors.primary,
   },
   retryBtnText: {
-    color: Theme.colors.onPrimary,
+    color: Theme.colors.textDark,
     fontWeight: '700',
     fontSize: 14,
   },
